@@ -202,6 +202,9 @@ body:not(.locked) .gate{display:none}
 .gatecard h2{margin:0;font:700 26px var(--display)}
 .gatebrand{margin:0;font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:#b3261e;font-weight:700}
 .gatecard label{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px;color:#5d6672}
+.kbtog{display:flex;gap:0;border:1px solid #c9ced6;border-radius:var(--r);overflow:hidden;align-self:flex-start;margin-top:-4px}
+.kbtog button{min-height:40px;padding:0 14px;border:0;background:#fff;color:#5d6672;font-size:14px;font-weight:600}
+.kbtog button[aria-pressed="true"]{background:#1b1f24;color:#fff}
 .gatecard input{min-height:var(--tap);font-size:17px;background:#fff;color:#1b1f24;border:1px solid #c9ced6;border-radius:var(--r);padding:0 12px;width:100%}
 .gatecard .note{color:#5d6672;margin:0}
 .gatecard .warn{min-height:1.2em;color:#b3261e;margin:0}
@@ -362,6 +365,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <p class="note" id="gateHint"></p>
     <label id="gateUserLbl"><span>Username</span><input id="gateUser" type="text" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
     <label id="gatePwLbl"><span>Password or PIN</span><input id="gatePw" type="password" name="password" required></label>
+    <div class="kbtog" id="gateKb" role="group" aria-label="Keyboard for the password"><button type="button" data-kb="text" aria-pressed="true">ABC Password</button><button type="button" data-kb="pin" aria-pressed="false">123 PIN</button></div>
     <label hidden><span>Type the password again</span><input id="gatePw2" type="password" autocomplete="new-password"></label>
     <div class="approve" id="gateApprove" hidden>
       <p class="note">Approved by an existing user</p>
@@ -425,7 +429,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.12.0';
+  const APPV = '2.12.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -2380,6 +2384,16 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const saveUsers = () => { udb.v = 3; store.set('users', udb); };
   const me = () => findUser(sess.get('user') || '');
   const GT = {gate: $('#gate'), form: $('#gateForm'), msg: $('#gateMsg'), btn: $('#gateBtn'), alt: $('#gateAlt'), user: $('#gateUser'), pw: $('#gatePw'), pw2: $('#gatePw2'), aUser: $('#gateAUser'), aPw: $('#gateAPw')};
+  // login keyboard toggle: "ABC Password" (letter keyboard) or "123 PIN" (number pad). Same field and same check - only the keyboard changes. Remembered on this device.
+  function setKb(mode, focus) {
+    const pinK = mode === 'pin';
+    for (const i of [GT.pw, GT.pw2, GT.aPw]) { if (pinK) { i.setAttribute('inputmode', 'numeric'); i.setAttribute('pattern', '[0-9]*'); } else { i.removeAttribute('inputmode'); i.removeAttribute('pattern'); } }
+    $('#gatePwLbl span').textContent = gmode === 'signin' ? (pinK ? 'PIN' : 'Password') : (pinK ? 'New PIN (4 digits or more)' : 'New password');
+    for (const b of $('#gateKb').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kb === mode));
+    store.set('kbmode', mode);
+    if (focus) { GT.pw.blur(); setTimeout(() => GT.pw.focus(), 30); }
+  }
+  $('#gateKb').addEventListener('click', (e) => { const b = e.target.closest('button[data-kb]'); if (b) setKb(b.dataset.kb, true); });
   function setMode(m, note) {
     gmode = !udb ? 'setup' : m;
     const T = {signin: ['Sign in', 'Argyle Fire District', 'Unlock', 'Create new user'],
@@ -2391,6 +2405,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     GT.user.value = gmode === 'signin' ? (store.get('lastuser', '') || '') : ''; GT.pw.value = GT.pw2.value = GT.aUser.value = GT.aPw.value = '';
     $('#gateUserLbl span').textContent = gmode === 'signin' ? 'Username' : 'New username'; $('#gatePwLbl span').textContent = gmode === 'signin' ? 'Password or PIN' : 'New password or PIN';
     GT.msg.textContent = note || ''; $('#splash').hidden = true; GT.gate.classList.add('signin'); PC.card.hidden = true; GT.form.hidden = false;
+    setKb(store.get('kbmode', 'text') === 'pin' ? 'pin' : 'text');
     setTimeout(() => (GT.user.value ? GT.pw : GT.user).focus(), 50);
   }
   // ---- lock screen: same splash, 4-digit PIN per user (separate from the full log in) ----
