@@ -429,7 +429,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.12.1';
+  const APPV = '2.12.2';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -831,12 +831,26 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const a = stable(inc), b = stable(cur); return a !== b && a > b;
   }
   const asMap = (x, keyf) => Array.isArray(x) ? Object.fromEntries(x.map((r) => [String(keyf(r)), r])) : (x || {});
+  // 2.12.2: two different dispatches must never share a call number. A record whose bryx_incident differs from the one already at that id
+  // never overwrites it: a guessed (provisional) one moves to the next free number, and a copy of a dispatch that already has its own call is dropped.
+  function clashFix(map, id, r) {
+    const cur = map[id]; if (!r.bryx_incident) return false;
+    const elsewhere = Object.values(map).find((x) => x && x.id !== id && !x.test && x.bryx_incident === r.bryx_incident);
+    if (elsewhere && r.cad_provisional) return true;                                     // duplicate of a dispatch that already has a call - drop it
+    if (!cur || !cur.bryx_incident || cur.bryx_incident === r.bryx_incident) return false;  // no clash
+    const nextId = () => String(Math.max(0, ...Object.values(map).filter((x) => x && !x.test).map((x) => x.num || 0)) + 1);
+    const move = (rec) => { const nid = nextId(); const m = Object.assign({}, JSON.parse(JSON.stringify(rec)), {id: nid, num: Number(nid), cad: rec.cad_provisional ? `2026-${nid.padStart(8, '0')}` : rec.cad, _mod: nowISO()}); m.history = (m.history || []).concat([{at: nowISO(), by: 'Sync', items: [`moved from call ${id} - that number belongs to another dispatch`]}]).slice(-40); map[nid] = m; addNotices([`Call ${id} clash fixed: ${rec.type || ''} ${rec.area || ''} moved to ${nid}${m.cad_provisional ? ' (CAD # still a guess)' : ''}`]); };
+    if (r.cad_provisional && !cur.cad_provisional) { if (!elsewhere) move(r); return true; }   // keep the real call here
+    if (cur.cad_provisional && !r.cad_provisional) { const dup = Object.values(map).some((x) => x && x.id !== id && x.bryx_incident === cur.bryx_incident); if (!dup) move(cur); map[id] = JSON.parse(JSON.stringify(r)); return true; }
+    return false;
+  }
   function mergeShared(j) {
     let n = 0;
     for (const c of COLLS) {
       const inc = asMap(j[c], (r) => c === 'mileage' ? (r.vehicle || r.id) : r.id); const map = S[c] || (S[c] = {});
       for (const [id, r] of Object.entries(inc)) {
         if (!r || (c === 'reports' && r.test)) continue;
+        if (c === 'reports' && clashFix(map, id, r)) { n++; continue; }
         if (c === 'devices') { const cur = map[id]; const ab = !cur || String(r.last_seen || '') > String(cur.last_seen || '') || (String(r.last_seen || '') === String(cur.last_seen || '') && stable(r) > stable(cur)); const m = ab ? Object.assign({}, cur || {}, r) : Object.assign({}, r, cur); if (r.revoked || (cur && cur.revoked)) { m.revoked = true; m.revoked_at = maxs(r.revoked_at, cur && cur.revoked_at); m.revoked_by = (ab ? r.revoked_by : cur && cur.revoked_by) || r.revoked_by || (cur && cur.revoked_by) || ''; } if (stable(m) !== stable(cur || {})) { map[id] = m; n++; } continue; }
         const cur = map[id]; if (!takeIn(c, cur, r)) continue;
         if ((c === 'crew' || c === 'apparatus') && cur) popStatus(c, cur, r);
@@ -854,6 +868,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     return o;
   }
   const sigOf = (o) => stable(COLLS.map((c) => asMap(o[c], (r) => c === 'mileage' ? (r.vehicle || r.id) : r.id)));
+  let sharedReady = false;
   async function syncShared() {
     let f = null, got = 0;
     if (cfg.sharedId) { try { f = await (await gd(`${API}/files/${cfg.sharedId}?fields=id,modifiedTime,trashed`)).json(); if (f.trashed) { f = null; cfg.sharedId = ''; } } catch (e) { if (e.code === 404) { cfg.sharedId = ''; f = null; } else throw e; } }
@@ -872,7 +887,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
         cfg.shared_sig = sigOf(mine); cfg.shared_by = cfg.device_name || DEV; cfg.shared_at = mine.updated_at;
       }
     }
-    outbox = []; store.set('outbox', outbox); dirty = false; store.set('dirty', false); saveCfg();
+    outbox = []; store.set('outbox', outbox); dirty = false; store.set('dirty', false); saveCfg(); sharedReady = true;
     return got;
   }
   // ----- device settings shared by all devices (a separate small Drive file, never read by Claude): the Google Maps key -----
@@ -948,6 +963,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
   async function checkBryx(manual) {
     if (!cfg.bryx_watch || bryxBusy || !navigator.onLine) return;
+    if (!sharedReady) return;   // 2.12.2: never add calls before this device has the shared file - otherwise numbers already in use look free
     if (!tokenOk() || !hasGmail()) { if (manual) { if (!(await signIn())) return; if (!hasGmail()) { cfg.bryx_err = 'Gmail permission was not given'; saveCfg(); renderSettings(); return; } } else return; }
     bryxBusy = true; let made = 0;
     try {
