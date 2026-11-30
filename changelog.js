@@ -1,0 +1,72 @@
+// Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
+// The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
+window.ST93_CHANGES = [
+  {v: '2.14.0', date: '2026-11-30', title: 'Change log and tidier Settings', items: [
+    'What\'s new: after each update the app shows what changed, once, after you sign in.',
+    'Updates is now always the first section in Settings, with What\'s new and Change log buttons.',
+    'Change log lists every update back to 1.8.0; tap a version to open it.',
+    'Every Settings section folds open or closed from its heading, and each device remembers how you left them.',
+    'The same history is kept as CHANGELOG.md in the app files.']},
+  {v: '2.13.0', date: '2026-11-30', title: 'Communications works with Dispatch', items: [
+    'New Communications division on the Command tab: the front door for every message. It sorts mail, links messages to calls and confirms CAD numbers.',
+    'Communications and Dispatch work every dispatch together: one dispatch = one call, and a guessed number is never reused.',
+    'CAD confirmation: calls with a guessed CAD number are checked against Bryx every hour until the real number comes in.',
+    'New quick orders: Inbox rundown, Confirm CAD #s, Draft a reply.',
+    'Send a reply is a signed step - nothing is sent without you.']},
+  {v: '2.12.2', date: '2026-11-30', title: 'Bryx watch fix', items: [
+    'The Bryx watch waits for the shared file to load before it adds calls, so it can no longer overwrite existing calls on a fresh sign-in.',
+    'A dispatch never takes another dispatch\'s call number: guessed numbers move to the next free one and duplicates are dropped.']},
+  {v: '2.12.1', date: '2026-11-29', title: 'Login keyboard toggle', items: [
+    'Switch the login between ABC Password and 123 PIN (number pad). Each device remembers your choice.']},
+  {v: '2.12.0', date: '2026-11-27', title: 'Assessment in notes, Completed reports locked', items: [
+    'Ages, vitals and assessment findings are allowed in notes for narratives (no patient names or dates of birth).',
+    'A report Completed in FireWorks is locked right away and its notes, narrative and sheet are removed from the app.']},
+  {v: '2.11.1', date: '2026-11-27', title: 'Test call numbers', items: [
+    'Test calls accept TESTREPORT-<letters/numbers>, so Claude-made test calls save without renaming.']},
+  {v: '2.11.0', date: '2026-11-27', title: 'Agents can work test calls', items: [
+    'Test calls appear in the Command call picker.',
+    'Test run (dry run) orders carry the made-up call details; nothing real is touched.',
+    'TEST quick orders and TEST pills.']},
+  {v: '2.10.1', date: '2026-11-27', title: 'Beginning mileage auto-fills', items: [
+    'Beginning mileage fills in from the last recorded ending reading (report Clear call, response-mode Clear and the Mileage tab).']},
+  {v: '2.10.0', date: '2026-11-27', title: 'Command tab', items: [
+    'Command tab: chain of command of agents (Duty Officer, Dispatch, Report Writer, QA / Safety, Logistics, App Engineer).',
+    'Issue orders, see each agent\'s chain of work, approve, return or reject signed steps.']},
+  {v: '2.9.2', date: '2026-11-26', title: 'Notifications bell', items: ['Notifications bell on the main screen.']},
+  {v: '2.9.1', date: '2026-11-26', title: 'Approved Narratives', items: ['The Awaiting C9 stage shows as Approved Narratives.']},
+  {v: '2.9.0', date: '2026-11-26', title: 'Tone builder', items: ['Build your own alert tones in Settings > Alert tone & read-out.']},
+  {v: '2.8.0', date: '2026-11-26', title: 'Alert tone and read-out', items: ['Audible alert tone with the call read out, and response steps read out.']},
+  {v: '2.7.5', date: '2026-11-26', title: 'Dashboard clock', items: ['24-hour clock under the AVFD title on the dashboard.']},
+  {v: '2.7.4', date: '2026-11-26', title: 'Name tags', items: ['INSIDE name tags sit above the station roof.']},
+  {v: '2.7.3', date: '2026-11-26', title: 'Night scene files', items: ['Version bump so every device picks up the night scene files.']},
+  {v: '2.7.2', date: '2026-11-26', title: 'Firehouse at night', items: [
+    'Firehouse scene at night - bay doors close and the crew go inside.',
+    'Blinking status light on a responding bay.']},
+  {v: '2.7.1', date: '2026-11-26', title: 'Sync fix', items: ['A reply from Claude that can\'t be read no longer stops sync.']},
+  {v: '2.7.0', date: '2026-11-26', title: 'Firehouse scene', items: ['AVFD dashboard firehouse scene and crew builder.']},
+  {v: '2.6.1', date: '2026-11-26', title: 'Flame strip', items: ['Dashboard flames scale with the share of active reports.']},
+  {v: '2.6.0', date: '2026-11-26', title: 'Arcade dashboard', items: ['AVFD arcade dashboard: 8-bit carousel, hero card, badges and flame strip.']},
+  {v: '2.5.1', date: '2026-11-26', title: 'Service pop-ups', items: ['Pop-ups when a vehicle or crew member goes in or out of service on another device.']},
+  {v: '2.5.0', date: '2026-11-26', title: 'Locked reports and deleting calls', items: [
+    'Completed reports (real and test) open locked - PIN to unlock.',
+    'Delete selected calls with a confirm and PIN; deletions sync to every device.']},
+  {v: '2.4.2', date: '2026-11-26', title: 'Maps key lock', items: ['Google Maps key: Save and lock, PIN to unlock and change.']},
+  {v: '2.4.1', date: '2026-11-26', title: 'New vehicle logs', items: ['Add new vehicle mileage logs (+ Vehicle log) with per-log tenths, hours and starting reading.']},
+  {v: '2.4.0', date: '2026-11-26', title: 'Monthly mileage logs', items: ['Mileage logs are monthly: scrollable list, no 16-row limit; a month closes on the first row of the next month.']},
+  {v: '2.3.1', date: '2026-11-26', title: 'Shared Maps key', items: ['Google Maps key shared across devices through a separate Drive settings file.']},
+  {v: '2.3.0', date: '2026-11-26', title: 'Street and satellite map', items: ['Google street and satellite layer on the zone map.']},
+  {v: '2.2.0', date: '2026-11-26', title: 'Crew import', items: ['Apparatus and assigned crew can be added to a call with a confirm (response mode and call sheet).']},
+  {v: '2.1.0', date: '2026-11-26', title: 'Big feature update', items: [
+    'Locked notes, lost-device switch, report change history, roles and progress steps.',
+    'Report checker, repeat addresses and address notes.',
+    'Progress dashboard, live backdrop, TV mode, response timeline, clean streak, apparatus checks and calendar link.']},
+  {v: '2.0.0', date: '2026-11-26', title: 'One shared data file', items: [
+    'Every device merges one shared Drive data file.',
+    '30-day cleanup, backup and restore.']},
+  {v: '1.9.1', date: '2026-11-26', title: 'Notification icons', items: ['Station 93 notification icons (Maltese cross badge for the status bar).']},
+  {v: '1.9.0', date: '2026-11-26', title: 'Bryx dispatch watch', items: ['The Bryx dispatch watch (Gmail, read-only) creates new calls in the app.']},
+  {v: '1.8.3', date: '2026-11-26', title: 'Test call mileage', items: ['Test calls: Clear call mileage is emptied and locked.']},
+  {v: '1.8.2', date: '2026-11-26', title: 'Test calls in response mode', items: ['Response mode for test calls, plus Save & Respond.']},
+  {v: '1.8.1', date: '2026-11-26', title: 'Test calls', items: ['Tests filter and test calls (TESTREPORT, tablet-only, never synced).']},
+  {v: '1.8.0', date: '2026-11-25', title: 'Response mode', items: ['Response mode: big call screen, one-tap times, quick notes, clear with mileage.']}
+];

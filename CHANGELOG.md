@@ -1,0 +1,169 @@
+# Station 93 change log
+
+Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
+
+## 2.14.0 - Change log and tidier Settings (2026-11-30)
+
+- What's new: after each update the app shows what changed, once, after you sign in.
+- Updates is now always the first section in Settings, with What's new and Change log buttons.
+- Change log lists every update back to 1.8.0; tap a version to open it.
+- Every Settings section folds open or closed from its heading, and each device remembers how you left them.
+- The same history is kept as CHANGELOG.md in the app files.
+
+## 2.13.0 - Communications works with Dispatch (2026-11-30)
+
+- New Communications division on the Command tab: the front door for every message. It sorts mail, links messages to calls and confirms CAD numbers.
+- Communications and Dispatch work every dispatch together: one dispatch = one call, and a guessed number is never reused.
+- CAD confirmation: calls with a guessed CAD number are checked against Bryx every hour until the real number comes in.
+- New quick orders: Inbox rundown, Confirm CAD #s, Draft a reply.
+- Send a reply is a signed step - nothing is sent without you.
+
+## 2.12.2 - Bryx watch fix (2026-11-30)
+
+- The Bryx watch waits for the shared file to load before it adds calls, so it can no longer overwrite existing calls on a fresh sign-in.
+- A dispatch never takes another dispatch's call number: guessed numbers move to the next free one and duplicates are dropped.
+
+## 2.12.1 - Login keyboard toggle (2026-11-29)
+
+- Switch the login between ABC Password and 123 PIN (number pad). Each device remembers your choice.
+
+## 2.12.0 - Assessment in notes, Completed reports locked (2026-11-27)
+
+- Ages, vitals and assessment findings are allowed in notes for narratives (no patient names or dates of birth).
+- A report Completed in FireWorks is locked right away and its notes, narrative and sheet are removed from the app.
+
+## 2.11.1 - Test call numbers (2026-11-27)
+
+- Test calls accept TESTREPORT-<letters/numbers>, so Claude-made test calls save without renaming.
+
+## 2.11.0 - Agents can work test calls (2026-11-27)
+
+- Test calls appear in the Command call picker.
+- Test run (dry run) orders carry the made-up call details; nothing real is touched.
+- TEST quick orders and TEST pills.
+
+## 2.10.1 - Beginning mileage auto-fills (2026-11-27)
+
+- Beginning mileage fills in from the last recorded ending reading (report Clear call, response-mode Clear and the Mileage tab).
+
+## 2.10.0 - Command tab (2026-11-27)
+
+- Command tab: chain of command of agents (Duty Officer, Dispatch, Report Writer, QA / Safety, Logistics, App Engineer).
+- Issue orders, see each agent's chain of work, approve, return or reject signed steps.
+
+## 2.9.2 - Notifications bell (2026-11-26)
+
+- Notifications bell on the main screen.
+
+## 2.9.1 - Approved Narratives (2026-11-26)
+
+- The Awaiting C9 stage shows as Approved Narratives.
+
+## 2.9.0 - Tone builder (2026-11-26)
+
+- Build your own alert tones in Settings > Alert tone & read-out.
+
+## 2.8.0 - Alert tone and read-out (2026-11-26)
+
+- Audible alert tone with the call read out, and response steps read out.
+
+## 2.7.5 - Dashboard clock (2026-11-26)
+
+- 24-hour clock under the AVFD title on the dashboard.
+
+## 2.7.4 - Name tags (2026-11-26)
+
+- INSIDE name tags sit above the station roof.
+
+## 2.7.3 - Night scene files (2026-11-26)
+
+- Version bump so every device picks up the night scene files.
+
+## 2.7.2 - Firehouse at night (2026-11-26)
+
+- Firehouse scene at night - bay doors close and the crew go inside.
+- Blinking status light on a responding bay.
+
+## 2.7.1 - Sync fix (2026-11-26)
+
+- A reply from Claude that can't be read no longer stops sync.
+
+## 2.7.0 - Firehouse scene (2026-11-26)
+
+- AVFD dashboard firehouse scene and crew builder.
+
+## 2.6.1 - Flame strip (2026-11-26)
+
+- Dashboard flames scale with the share of active reports.
+
+## 2.6.0 - Arcade dashboard (2026-11-26)
+
+- AVFD arcade dashboard: 8-bit carousel, hero card, badges and flame strip.
+
+## 2.5.1 - Service pop-ups (2026-11-26)
+
+- Pop-ups when a vehicle or crew member goes in or out of service on another device.
+
+## 2.5.0 - Locked reports and deleting calls (2026-11-26)
+
+- Completed reports (real and test) open locked - PIN to unlock.
+- Delete selected calls with a confirm and PIN; deletions sync to every device.
+
+## 2.4.2 - Maps key lock (2026-11-26)
+
+- Google Maps key: Save and lock, PIN to unlock and change.
+
+## 2.4.1 - New vehicle logs (2026-11-26)
+
+- Add new vehicle mileage logs (+ Vehicle log) with per-log tenths, hours and starting reading.
+
+## 2.4.0 - Monthly mileage logs (2026-11-26)
+
+- Mileage logs are monthly: scrollable list, no 16-row limit; a month closes on the first row of the next month.
+
+## 2.3.1 - Shared Maps key (2026-11-26)
+
+- Google Maps key shared across devices through a separate Drive settings file.
+
+## 2.3.0 - Street and satellite map (2026-11-26)
+
+- Google street and satellite layer on the zone map.
+
+## 2.2.0 - Crew import (2026-11-26)
+
+- Apparatus and assigned crew can be added to a call with a confirm (response mode and call sheet).
+
+## 2.1.0 - Big feature update (2026-11-26)
+
+- Locked notes, lost-device switch, report change history, roles and progress steps.
+- Report checker, repeat addresses and address notes.
+- Progress dashboard, live backdrop, TV mode, response timeline, clean streak, apparatus checks and calendar link.
+
+## 2.0.0 - One shared data file (2026-11-26)
+
+- Every device merges one shared Drive data file.
+- 30-day cleanup, backup and restore.
+
+## 1.9.1 - Notification icons (2026-11-26)
+
+- Station 93 notification icons (Maltese cross badge for the status bar).
+
+## 1.9.0 - Bryx dispatch watch (2026-11-26)
+
+- The Bryx dispatch watch (Gmail, read-only) creates new calls in the app.
+
+## 1.8.3 - Test call mileage (2026-11-26)
+
+- Test calls: Clear call mileage is emptied and locked.
+
+## 1.8.2 - Test calls in response mode (2026-11-26)
+
+- Response mode for test calls, plus Save & Respond.
+
+## 1.8.1 - Test calls (2026-11-26)
+
+- Tests filter and test calls (TESTREPORT, tablet-only, never synced).
+
+## 1.8.0 - Response mode (2026-11-25)
+
+- Response mode: big call screen, one-tap times, quick notes, clear with mileage.
