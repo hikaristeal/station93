@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Station 93</title>
@@ -26,7 +26,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121513;--panel:#1b1f1c;--sunk:#232825;--fg:#e7ebe8;--muted:#9aa49d;--line:#323833;--accent:#e2554b;--ok:#46b077;--warn:#e3a23f;--bad:#ef6359;--blue:#6a9be0;--gray:#8d968f;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#121513;--panel:#1b1f1c;--sunk:#232825;--fg:#e7ebe8;--muted:#9aa49d;--line:#323833;--accent:#e2554b;--ok:#46b077;--warn:#e3a23f;--bad:#ef6359;--blue:#6a9be0;--gray:#8d968f;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;max-width:100vw;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.top,.rail,.sheet .bar,.foot,.rtop{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.top{touch-action:none}.top h1,.top .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 var(--body);-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -432,7 +433,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.14.0';
+  const APPV = '2.15.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -913,6 +914,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const KEEP_DAYS = 30;
   function retention() {
     let n = 0; const now = Date.now(), lim = KEEP_DAYS * 86400000;
+    { // drafts kept for a reload: drop any for a call that is gone or Completed (locked), and anything older than 7 days
+      const gone = (k) => { const m = /^(call|resp|respclr):(.+)$/.exec(k); if (!m || m[2] === 'new') return false; const x = S.reports[m[2]]; return !x || x.locked || x.stage === 'Completed'; };
+      const old = (o) => !o || now - Date.parse(o.at || 0) > 7 * 86400000;
+      if (vault.keep) { let ch = false; for (const k of Object.keys(vault.keep)) if (gone(k) || old(vault.keep[k])) { delete vault.keep[k]; ch = true; } if (ch) saveVault(); }
+      const pk = store.get('keep', {}) || {}; let pc = false; for (const k of Object.keys(pk)) if (gone(k) || old(pk[k])) { delete pk[k]; pc = true; } if (pc) store.set('keep', pk); }
     for (const r of Object.values(S.reports)) {
       if (r.test) { if (now - Date.parse(r._mod || r.date || 0) > lim) { delete S.reports[r.id]; n++; } continue; }
       if (r.stage !== 'Completed') continue;
@@ -1058,6 +1064,39 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 
   // ----- #49 locked notes: one random data key, wrapped by each user's password; the raw key lives only in this tab's session -----
   let vaultSeq = 0;
+  // ----- keep: every field is saved as it changes, so a reload or surprise log out loses nothing (2.15.0) -----
+  // Text boxes (notes, narrative - can hold assessment findings) go only into the locked vault; other fields also go to plain storage when the vault is closed.
+  const KEEPERS = new Set();
+  function keepGet(k) { const a = DEK && vault.keep && vault.keep[k]; const b = (store.get('keep', {}) || {})[k]; return a && b ? (String(a.at) >= String(b.at) ? a : b) : (a || b || null); }
+  function keepPut(k, full, plain) {
+    const at = nowISO(); const pk = store.get('keep', {}) || {};
+    if (DEK) { vault.keep = vault.keep || {}; vault.keep[k] = Object.assign({at}, full); saveVault(); if (pk[k]) { delete pk[k]; store.set('keep', pk); } }
+    else { pk[k] = Object.assign({at}, plain); store.set('keep', pk); }
+  }
+  function keepDel(k) { if (vault.keep && vault.keep[k]) { delete vault.keep[k]; saveVault(); } const pk = store.get('keep', {}) || {}; if (pk[k]) { delete pk[k]; store.set('keep', pk); } }
+  function keepFlush() { KEEPERS.forEach((w) => { try { w(); } catch (e) { /* ignore */ } }); }
+  addEventListener('pagehide', keepFlush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepFlush(); });
+  // field keeper for a box of inputs (response mode, mileage row, ...): saves on every keystroke / pick, and every 3 s for values filled in automatically
+  function keepFields(box, key) {
+    const ctl = () => [...box.querySelectorAll('input,select,textarea')].filter((i) => !['password', 'file', 'button', 'submit', 'radio', 'hidden'].includes(i.type) && !i.readOnly && !i.disabled);
+    const kid = (i, n) => i.id || '#' + n;
+    const snap = () => { const v = {}, t = {}; ctl().forEach((i, n) => { (i.tagName === 'TEXTAREA' ? t : v)[kid(i, n)] = i.type === 'checkbox' ? i.checked : i.value; }); return {v, t}; };
+    let last = JSON.stringify(snap()), tm = 0;
+    const write = () => { clearTimeout(tm); tm = 0; if (!box.isConnected) { KEEPERS.delete(write); return; } const x = snap(), j = JSON.stringify(x); if (j === last) return; last = j; keepPut(key, {v: x.v, t: x.t}, {v: x.v}); };
+    const soon = () => { clearTimeout(tm); tm = setTimeout(write, 400); };
+    box.addEventListener('input', soon); box.addEventListener('change', soon);
+    const iv = setInterval(() => { if (!box.isConnected) { clearInterval(iv); KEEPERS.delete(write); return; } write(); }, 3000);
+    KEEPERS.add(write);
+    return {
+      write,
+      restore() { const k = keepGet(key); if (!k) return 0; const all = Object.assign({}, k.v || {}, k.t || {}); let n = 0;
+        ctl().forEach((i, idx) => { const id = kid(i, idx); if (!(id in all)) return; const val = all[id];
+          if (i.type === 'checkbox') { if (i.checked !== !!val) { i.checked = !!val; i.dispatchEvent(new Event('change', {bubbles: true})); n++; } }
+          else if (val !== '' && val != null && i.value !== val) { i.value = val; i.dispatchEvent(new Event('input', {bubbles: true})); n++; } });
+        last = JSON.stringify(snap()); return n; },
+      clear() { clearTimeout(tm); keepDel(key); last = JSON.stringify(snap()); }
+    };
+  }
   async function saveVault() {
     if (!DEK) return; const my = ++vaultSeq; const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, DEK, new TextEncoder().encode(JSON.stringify(vault))));
@@ -1517,7 +1556,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       if (isT) { t.test = true; if (r && r.test) t.test_call = testSnap(r); }
       saveTask(t, 'task.new', Object.assign({order, agent: a, report_id: t.report_id, cad: t.cad, precheck: pc.map((x) => x.text)}, isT ? {test: true, test_call: t.test_call || null} : {}));
       if (r) { r.history = (r.history || []).concat([{at, by: myName(), items: [`Order to ${AG[a].name}: ${order}`]}]).slice(-40); }
-      cmdDraft = ''; cmdTest = false; renderCommand(); toast(`${isT ? 'TEST order' : 'Order'} logged for ${AG[a].name} - goes to Claude with the next sync`);
+      cmdDraft = ''; store.set('cmdDraft', ''); cmdTest = false; renderCommand(); toast(`${isT ? 'TEST order' : 'Order'} logged for ${AG[a].name} - goes to Claude with the next sync`);
     };
     const bad = pc.filter((x) => x.lvl === 'bad');
     if (bad.length) confirmBox('QA pre-check', bad.map((x) => x.text).join('\n') + '\n\nFix it first, or give the order anyway?', 'Give the order anyway', go); else go();
@@ -1567,7 +1606,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const a of L(j.agents)) if (a && AG[a.id]) { S.agent_status[a.id] = {id: a.id, status: a.status || 'idle', note: a.note || '', at: a.at || g}; n++; }
     cmdCount(); return {n, notes};
   }
-  let cmdFilter = store.get('cmdFilter', 'open'), cmdOpen = null, cmdDraft = '', cmdCall = '', cmdAgent = 'duty';
+  let cmdFilter = store.get('cmdFilter', 'open'), cmdOpen = null, cmdDraft = store.get('cmdDraft', '') || '', cmdCall = '', cmdAgent = 'duty';
   function agBox(a) {
     const st = a.id === 'you' ? {status: 'command'} : (S.agent_status[a.id] || {status: 'idle'});
     const open = a.id === 'you' ? tWaiting().length : taskList().filter((t) => t.agent === a.id && !TCLOSED.includes(t.status)).length;
@@ -1591,7 +1630,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     // give an order
     const openCalls = Object.values(S.reports).filter((r) => !r.test && OPEN.includes(r.stage)).sort((a, b) => (b.num || 0) - (a.num || 0));
     if (cmdCall && !S.reports[cmdCall]) cmdCall = '';
-    const ta = el('textarea', {rows: 3, placeholder: 'e.g. Draft the 956 narrative from my notes, then QA it', 'aria-label': 'Order'}); ta.value = cmdDraft; ta.addEventListener('input', () => { cmdDraft = ta.value; });
+    const ta = el('textarea', {rows: 3, placeholder: 'e.g. Draft the 956 narrative from my notes, then QA it', 'aria-label': 'Order'}); ta.value = cmdDraft; ta.addEventListener('input', () => { cmdDraft = ta.value; store.set('cmdDraft', cmdDraft); });
     const testCalls = Object.values(S.reports).filter((r) => r.test && r.stage !== 'Completed').sort((a, b) => String(b._mod || '').localeCompare(String(a._mod || '')));
     const call = el('select', {'aria-label': 'Call this order is about'}, el('option', {value: '', text: 'No specific call'}), openCalls.map((r) => el('option', {value: r.id, text: `${r.num || r.id} · ${r.type || ''}${r.area ? ' · ' + r.area : ''}`})),
       testCalls.length ? el('optgroup', {label: 'Test calls (dry run)'}, testCalls.map((r) => el('option', {value: r.id, text: `TEST ${r.cad} · ${r.type || ''}${r.area ? ' · ' + r.area : ''}`}))) : null); call.value = cmdCall;
@@ -1757,9 +1796,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (orig && orig.locked) toast('Completed in FireWorks - locked. Patient details were removed from the app; FireWorks keeps the report.');
     const nextNum = Math.max(0, ...Object.values(S.reports).map((r) => r.num || 0)) + 1;
     const r = JSON.parse(JSON.stringify(orig || {id: null, num: nextNum, cad: `2026-${String(nextNum).padStart(8, '0')}`, date: new Date().toISOString().slice(0, 10), stage: 'Needs info', needs: 'Crew, notes, narrative', oic: lastName(ME), assigned_to: ME, unitcrew: [], district: 'ARGYLE'}));
+    const dk = 'call:' + (orig ? orig.id : 'new'); store.set('openCall', orig ? orig.id : 'new');
+    const dft = !(orig && orig.locked) && keepGet(dk); let restored = false;
+    if (dft && dft.d && (!orig || String(dft.at) > String(orig._mod || ''))) { Object.assign(r, dft.d, dft.t || {}); restored = true; }
     let unitcrew = Array.isArray(r.unitcrew) ? r.unitcrew : [];
     const nextTest = () => { let n = 1; const used = new Set(Object.values(S.reports).filter((x) => x.test).map((x) => x.cad)); while (used.has(n === 1 ? 'TESTREPORT' : 'TESTREPORT-' + n)) n++; return n === 1 ? 'TESTREPORT' : 'TESTREPORT-' + n; };
-    if (!orig && filter === 'Tests') { r.test = true; r.cad = nextTest(); r.needs = 'Test call'; }
+    if (!orig && !restored && filter === 'Tests') { r.test = true; r.cad = nextTest(); r.needs = 'Test call'; }
     let locOpen = !(r.area || r.la), statusOpen = false;
     const f = {}; // inputs
     const inp = (k, attrs) => { const i = el('input', Object.assign({type: 'text', id: 'f-' + k, value: r[k] == null ? '' : r[k]}, attrs || {})); f[k] = i; return i; };
@@ -1770,7 +1812,14 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       el('div', {class: 'body'}, body),
       el('div', {class: 'foot'}, el('button', {type: 'button', class: 'btn ghost', text: 'Close', onclick: close}), el('button', {type: 'button', class: 'btn', text: 'Save & Respond', onclick: async () => { const sv = await save(); if (sv) { close(); openResponse(sv.id, !body.inert); } }}), el('button', {type: 'button', class: 'btn primary', text: 'Save', onclick: () => save()})));
     host.append(sheet); document.body.style.overflow = 'hidden';
-    function close() { host.replaceChildren(); document.body.style.overflow = ''; }
+    function shut() { clearInterval(keepIv); KEEPERS.delete(keepWrite); store.set('openCall', ''); host.replaceChildren(); document.body.style.overflow = ''; }
+    function close() {
+      if (!orig && !r.id) { const x = snapCall(); const has = x && (x.t.notes.trim() || x.t.narrative.trim() || x.d.type.trim() || x.d.area.trim() || (x.d.unitcrew || []).length);
+        if (has) { confirmBox('Discard this new call?', 'It has not been saved yet. Discard what you typed, or go back and tap Save.', 'Discard', () => { keepDel(dk); shut(); }); return; }
+        keepDel(dk); shut(); return; }
+      if (!orig) { keepDel(dk); shut(); return; }
+      keepWrite(); if (autoT) { clearTimeout(autoT); autoT = 0; autoSave(); } keepDel(dk); shut();
+    }
 
     // Call basics
     body.append(el('div', {class: 'sec'}, el('h3', {text: 'Call'}), el('div', {class: 'grid'},
@@ -1873,12 +1922,33 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       body.parentNode.insertBefore(lockBar, body);
     }
 
-    function collect() {
+    // ----- autosave (2.15.0): every change is kept as you go; an open call is also saved to the record within a couple of seconds -----
+    function snapCall() {
+      if (!f.cad) return null;
+      const v = (k) => (f[k] ? f[k].value : '');
+      return {d: {cad: v('cad'), date: v('date'), type: v('type'), area: v('area'), la: v('la'), lo: v('lo'), zone: v('zone'), district: v('district'), oic: v('oic'), assigned_to: v('assigned_to'), stage: v('stage'), needs: v('needs'),
+        units: unitcrew.map((u) => u.unit).concat(units(v('others'))).join(', '), unitcrew: JSON.parse(JSON.stringify(unitcrew)), ntypes: r.ntypes || [], loc: r.loc || '', locmods: r.locmods || [], test: !!r.test},
+        t: {notes: notes.value, narrative: narr.value}};
+    }
+    let lastSnap = '', autoT = 0;
+    const editable = () => !(orig && orig.locked) && !body.inert;
+    async function autoSave() { autoT = 0; if (!orig || !editable() || !host.contains(sheet)) return; try { await save(null, true); } catch (e) { /* kept in the draft - saved on the next change */ } }
+    function keepWrite() {
+      if (!editable() || !host.contains(sheet)) return; const x = snapCall(); if (!x) return; const j = JSON.stringify(x); if (j === lastSnap) return; lastSnap = j;
+      keepPut(dk, x, {d: x.d}); if (orig) { clearTimeout(autoT); autoT = setTimeout(autoSave, 1500); }
+    }
+    let keepSoon = 0; const kick = () => { clearTimeout(keepSoon); keepSoon = setTimeout(keepWrite, 350); };
+    ['input', 'change', 'click'].forEach((ev) => sheet.addEventListener(ev, kick));
+    KEEPERS.add(keepWrite); const keepIv = setInterval(() => { if (!host.contains(sheet)) { clearInterval(keepIv); KEEPERS.delete(keepWrite); return; } keepWrite(); }, 3000);
+    setTimeout(() => { lastSnap = restored ? '' : JSON.stringify(snapCall()); if (restored) { toast(orig ? 'Restored changes you had not saved - they save again now' : 'Restored the new call you were writing'); keepWrite(); } }, 0);
+
+    function collect(quiet) {
+      const tst = quiet ? () => {} : toast;
       const cad = f.cad.value.trim().toUpperCase();
-      if (r.test) { if (!/^TESTREPORT(-[A-Z0-9]+)?$/.test(cad)) { toast('A test call number looks like TESTREPORT, TESTREPORT-2 or TESTREPORT-CLAUDE6'); return null; } }
-      else if (!/^2026-\d{8}$/.test(cad)) { toast('CAD # must look like 2026-00000957'); return null; }
+      if (r.test) { if (!/^TESTREPORT(-[A-Z0-9]+)?$/.test(cad)) { tst('A test call number looks like TESTREPORT, TESTREPORT-2 or TESTREPORT-CLAUDE6'); return null; } }
+      else if (!/^2026-\d{8}$/.test(cad)) { tst('CAD # must look like 2026-00000957'); return null; }
       const num = r.test ? 0 : Number(cad.slice(-3)); const rid = r.id || (r.test ? cad.toLowerCase() : String(num));
-      if (!r.id && S.reports[rid]) { toast(`CAD ${num} already exists - open it from the list`); return null; }
+      if (!r.id && S.reports[rid]) { tst(`CAD ${num} already exists - open it from the list`); return null; }
       const zone = f.zone.value.trim().toUpperCase(); const dist = f.district.value;
       const others = units(f.others.value);
       return {id: rid, cad, num, date: f.date.value, type: f.type.value.trim(), ntypes: r.ntypes || [], area: f.area.value.trim().replace(/^\d+[A-Z]?\s+/, ''), la: f.la.value ? Number(f.la.value) : null, lo: f.lo.value ? Number(f.lo.value) : null,
@@ -1887,21 +1957,25 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
         crew: unitcrew.map((u) => `${u.unit}: ${u.members.length ? u.members.map((m) => { const c = Object.values(S.crew).find((x) => x.name === m); return c && c.number && c.number !== '—' ? `${m} (#${c.number})` : m; }).join(' + ') : '(no crew)'}`).join('; '),
         oic: f.oic.value.trim(), assigned_to: f.assigned_to.value, stage: f.stage.value, needs: f.needs.value.trim(), notes: notes.value, narrative: narr.value};
     }
-    async function save(extra) {
-      if (orig && orig.locked) { toast('This report is Completed in FireWorks and locked - nothing to change here'); return null; }
-      const n = collect(); if (!n) return null;
+    async function save(extra, quiet) {
+      if (orig && orig.locked) { if (!quiet) toast('This report is Completed in FireWorks and locked - nothing to change here'); return null; }
+      const n = collect(quiet); if (!n) return null;
+      const base = (r.id && S.reports[r.id]) || orig;   // the record as it is now (autosaves update it while the sheet is open)
       if (n.assigned_to && n.assigned_to === chief() && n.oic !== lastName(n.assigned_to)) n.oic = lastName(n.assigned_to);
       const L = {ntypes: 'Incident types', loc: 'Location type', type: 'Type', zone: 'Zone', crew: 'Crew', oic: 'OIC', assigned_to: 'Assigned to', stage: 'Stage', needs: 'Needs', narrative: 'Narrative', notes: 'Notes', units: 'Units'};
-      const diff = orig ? Object.keys(L).filter((k) => JSON.stringify(orig[k] ?? '') !== JSON.stringify(n[k] ?? '')) : ['created'];
+      const diff = base ? Object.keys(L).filter((k) => JSON.stringify(base[k] ?? '') !== JSON.stringify(n[k] ?? '')) : ['created'];
+      if (quiet && base && !diff.length) return base;
       const val = (k) => k === 'ntypes' ? n.ntypes.map(ntLabel).join(' + ') : k === 'loc' ? ltLabel(n.loc) : n[k];
       const items = diff.map((k) => k === 'created' ? 'created on the tablet' : ['narrative', 'notes'].includes(k) ? L[k] + ' edited' : `${L[k]} → ${val(k) || '—'}`);
       Object.assign(n, extra || {}); if (r.test) n.test = true; n._mod = nowISO(); n._by = 'tablet';
-      n.history = (orig && orig.history || []).concat(items.length ? [{at: nowISO(), by: 'You (tablet)', items}] : []).slice(-40);
-      n.requests = (extra && extra.requests) || r.requests || [];
-      if (orig && orig.narrative_draft_pending && n.narrative.trim()) { n.narrative_draft_pending = false; n.requests = n.requests.concat([{action: 'stage_email', label: 'Stage the report email (draft only)', at: nowISO(), status: 'queued', send_approved: !!orig.send_approved}]); await queue(n, 'stage_email', 'Narrative reviewed on the tablet', {send_approved: !!orig.send_approved}); }
-      S.reports[n.id] = Object.assign({}, orig || {}, n); r.id = n.id;
+      { const h = (base && base.history || []).slice(); const lh = h[h.length - 1];
+        if (items.length) { if (quiet && lh && lh.auto && Date.now() - Date.parse(lh.at) < 30 * 60000) h[h.length - 1] = Object.assign({}, lh, {at: nowISO(), items: lh.items.filter((i) => !items.some((j) => j.split(' → ')[0] === i.split(' → ')[0])).concat(items)}); else h.push(Object.assign({at: nowISO(), by: 'You (tablet)', items}, quiet ? {auto: true} : {})); }
+        n.history = h.slice(-40); }
+      n.requests = (extra && extra.requests) || (base && base.requests) || r.requests || [];
+      if (!quiet && orig && orig.narrative_draft_pending && n.narrative.trim()) { n.narrative_draft_pending = false; n.requests = n.requests.concat([{action: 'stage_email', label: 'Stage the report email (draft only)', at: nowISO(), status: 'queued', send_approved: !!orig.send_approved}]); await queue(n, 'stage_email', 'Narrative reviewed on the tablet', {send_approved: !!orig.send_approved}); }
+      S.reports[n.id] = Object.assign({}, base || {}, n); r.id = n.id;
       await put('reports/' + n.id, S.reports[n.id]);
-      toast(`Saved ${n.num}`); return S.reports[n.id];
+      if (!quiet) { keepDel(dk); if (!orig) keepDel('call:new'); toast(`Saved ${n.num}`); } return S.reports[n.id];
     }
     async function clearCall(v, end, endh) {
       if (r.test) { const saved = await save(); if (!saved) return; await put('reports/' + saved.id, {cleared_at: nowISO(), needs: 'Test call - cleared (no mileage)'}, true); toast('Test call cleared - no mileage row added'); close(); render(); return; }
@@ -2013,6 +2087,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     store.set('resp', id); store.set('respOffer', ''); keepAwake(true);
     $('#respHost') && $('#respHost').remove();
     const host = el('div', {class: 'resp', id: 'respHost', role: 'dialog', 'aria-label': 'Response mode'}); document.body.append(host);
+    const rk = keepFields(host, 'resp:' + id);   // quick note and ending readings survive a redraw, reload or log out
     const save = async (f, msg) => { const was = Object.assign({}, r.resp || {}); f._mod = nowISO(); f._by = 'tablet'; Object.assign(r, f); await put('reports/' + id, f, true); if (msg) toast(msg); draw(); if (f.resp) STAMPS.forEach(([k]) => { if (f.resp[k] && f.resp[k] !== was[k]) sayResponse(r, k, f.resp[k]); }); };
     if (!r.crew_import_done && !(r.unitcrew || []).some((u) => (u.members || []).length)) setTimeout(() => crewPicker(r, r.unitcrew, {
       onDone: async (pk) => { const uc = mergeCrew(r.unitcrew, pk); const deps = Object.values(S.apparatus).map((a) => a.unit).concat(['AVFD', 'POV']); const others = units(r.units).filter((x) => !deps.includes(x)); const f2 = {unitcrew: uc, units: [...new Set(uc.map((u) => u.unit).concat(units(r.units)).concat(others))].join(', '), crew: crewTextOf(uc), crew_import_done: true, history: (r.history || []).concat([{at: nowISO(), by: 'You (response)', items: ['Crew added from apparatus assignments: ' + crewTextOf(pk)]}]).slice(-40)}; await save(f2, 'Crew added: ' + pk.map((p2) => p2.unit).join(', ')); },
@@ -2020,7 +2095,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     function draw() {
       const resp = r.resp || {};
       const note = el('textarea', {id: 'respNote', placeholder: 'Quick note - what you see, what you did (no patient names)', rows: '2'});
-      const addNote = async () => { const t = note.value.trim(); if (!t) return; const line = `${hhmm(nowISO())} - ${t}`; await save({notes: (r.notes ? r.notes.replace(/\s+$/, '') + '\n' : '') + line}, 'Note added'); };
+      const addNote = async () => { const t = note.value.trim(); if (!t) return; note.value = ''; rk.write(); const line = `${hhmm(nowISO())} - ${t}`; await save({notes: (r.notes ? r.notes.replace(/\s+$/, '') + '\n' : '') + line}, 'Note added'); };
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const mic = SR ? el('button', {type: 'button', class: 'btn', text: '🎤 Talk', 'aria-label': 'Dictate a note', onclick: () => { try { const rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.onresult = (e) => { note.value = (note.value + ' ' + e.results[0][0].transcript).trim(); }; rec.onerror = () => toast('Dictation is not available - use the keyboard mic'); rec.start(); toast('Listening…'); } catch (e) { toast('Dictation is not available - use the keyboard mic'); } }}) : null;
       host.replaceChildren(
@@ -2047,12 +2122,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       const end = el('input', {type: 'text', id: 'respEnd', inputmode: 'decimal', placeholder: 'Ending reading'}); const endH = el('input', {type: 'text', id: 'respEndH', inputmode: 'numeric', placeholder: 'Ending hours'});
       const begR = el('input', {type: 'text', id: 'respBeg', readonly: true, title: 'Beginning = last recorded ending reading'}); const begRH = el('input', {type: 'text', id: 'respBegH', readonly: true, title: 'Beginning hours = last recorded ending hours'});
       const info = el('p', {class: 'note'}); const sync = () => { const b = begOf(sel.value); begR.value = b.mi; begRH.value = b.h; info.textContent = `${milDec(sel.value) ? sel.value + ' needs tenths (000000.0). ' : ''}${b.mi ? 'Beginning is the ' + b.from + '.' : 'No earlier reading for this unit.'}`; endH.hidden = !milHrs(sel.value); begRH.closest && begRH.parentElement && (begRH.parentElement.hidden = !milHrs(sel.value)); if (endH.parentElement) endH.parentElement.hidden = !milHrs(sel.value); };
-      sel.addEventListener('change', sync);
+      sel.addEventListener('change', () => { sync(); });
       modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Clear the call'}, el('h2', {text: `Clear call ${r.num}`}), el('div', {class: 'grid'}, el('label', {}, 'Unit', sel), el('label', {}, 'Beginning reading', begR), el('label', {}, 'Ending reading', end), el('label', {}, 'Beginning hours', begRH), el('label', {}, 'Ending hours', endH)), info,
         el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn ghost', text: 'Clear without mileage', onclick: () => finish(null)}), el('button', {type: 'button', class: 'btn primary', text: 'Clear call', onclick: () => finish(sel.value)}))));
-      sync();
+      sync(); const ck = keepFields($('#modalHost .box'), 'respclr:' + id); if (ck.restore()) { sync(); toast('Restored the readings you had typed'); }
       async function finish(v) {
-        let row = null;
+        let row = null; ck.clear();
         if (r.test) v = null;
         if (v) {
           const m = S.mileage[v]; const e = end.value.trim(); const dec = milDec(v);
@@ -2069,10 +2144,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
         await save(f);
         const me = Object.values(S.crew).find((c) => c.name === ME);
         if (me && me.status !== 'In service') { await setStatus('crew', me, 'In service'); for (const u of units(me.assigned)) { const a = Object.values(S.apparatus).find((x) => x.unit === u); if (a && a.status !== 'In service') await setStatus('apparatus', a, 'In service'); } }
-        store.set('resp', ''); keepAwake(false); host.remove(); render();
+        store.set('resp', ''); keepAwake(false); rk.clear(); host.remove(); render();
         toast(`Call ${r.num} cleared${row ? ` · ${v} row added (${row.beg || '?'} → ${row.end})` : ''} · you are in service`);
       }
     }
+    const draw0 = draw; draw = function () { draw0(); rk.restore(); };   // eslint-disable-line no-func-assign
     draw();
   }
 
@@ -2130,6 +2206,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       }}))));
   }
   let milV = store.get('milV', 'A903'), milMonth = '';
+  let milKeep = null;
   function renderMileage() {
     const v = $('#v-mileage'); v.replaceChildren();
     const vehs = Object.keys(S.mileage).sort(); if (!vehs.length) { v.append(el('div', {class: 'empty', text: S.ready ? 'No mileage logs yet.' : 'Loading mileage…'})); return; }
@@ -2155,10 +2232,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
           if (!/^\d\d\/\d\d\/\d\d$/.test(row.date)) { toast('Date looks like 11/26/26'); return; }
           if (dec && (!tenthsRe(milV).test(row.beg) || !tenthsRe(milV).test(row.end))) { toast(`${milV} needs tenths: 000000.0`); return; }
           if (!row.purpose) { toast('Add a purpose'); return; }
-          const doIt = async () => { await addMileRow(milV, row); toast(`${milV} row added`); renderMileage(); };
+          const doIt = async () => { await addMileRow(milV, row); if (milKeep) milKeep.clear(); toast(`${milV} row added`); renderMileage(); };
           const probs = []; if (Number(row.end) <= Number(row.beg)) probs.push('End is not higher than begin.'); { const lb = begOf(milV).mi; if (lb && row.beg !== lb) probs.push(`Begin ${row.beg} doesn't match the last end ${lb}.`); } if (Number(row.end) - Number(row.beg) > 200) probs.push('Over 200 miles in one row.');
           if (probs.length) confirmBox('Check the readings', probs.join(' ') + ' Add it anyway?', 'Add row', doIt); else doIt();
         }}), el('span', {class: 'note', text: 'Clear call adds rows automatically. The first row of a new month starts that month\'s log.'}))));
+      { const det = v.lastElementChild; const mk2 = keepFields(det, 'mil:' + milV); if (mk2.restore()) det.open = true; milKeep = mk2; }
     } else v.append(el('p', {class: 'note', style: 'margin-top:10px', text: viewing.month ? 'Finished month - read only.' : 'Finished page from the old 16-row log - read only.'}));
     const fmtR = (x, h) => x === '' || x == null ? '' : x + (hrs && h ? ' / ' + h : '');
     const tb = el('tbody', {}, rows.length ? rows.map((r, i) => el('tr', {}, el('td', {class: 'n', text: String(i + 1)}), el('td', {class: 'n', text: r.date || ''}), el('td', {class: 'n', text: fmtR(r.beg, r.beg_h)}), el('td', {class: 'n', text: fmtR(r.end, r.end_h)}), el('td', {class: 'n', text: diff(r) == null ? '' : dec ? diff(r).toFixed(1) : String(diff(r))}), el('td', {text: r.purpose || ''}), el('td', {text: r.comments || ''}), el('td', {class: 'n', text: r.initials || ''}))) : [el('tr', {}, el('td', {colspan: '8', class: 'note', text: 'No rows yet this month.'}))]);
@@ -2239,6 +2317,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     inputs.o2_yes.addEventListener('change', () => { if (inputs.o2_yes.checked) inputs.o2_no.checked = false; }); inputs.o2_no.addEventListener('change', () => { if (inputs.o2_no.checked) inputs.o2_yes.checked = false; });
     const collect = () => { const o = {cad}; for (const [k, i] of Object.entries(inputs)) o[k] = i.type === 'checkbox' ? i.checked : i.value; o.saved_at = nowISO(); return o; };
     const saveAs = async (status) => { const o = collect(); if (status) o.status = status; vault.sheets[cad] = o; saveVault(); if (status && rid) { await put('reports/' + rid, {sheet: status, _mod: nowISO(), _by: 'tablet'}, true); if (S.reports[rid]) S.reports[rid].sheet = status; } toast(status ? `Sheet marked ${status}` : 'Saved on this tablet'); };
+    let asT = 0; const asKeep = () => { clearTimeout(asT); asT = 0; if (!DEK || !host.isConnected) return; const o = collect(); const was = (vault.sheets || {})[cad] || {}; if (was.status) o.status = was.status; vault.sheets[cad] = o; saveVault(); };
+    host.addEventListener('input', () => { clearTimeout(asT); asT = setTimeout(asKeep, 500); }); host.addEventListener('change', () => { clearTimeout(asT); asT = setTimeout(asKeep, 300); });
+    KEEPERS.add(() => { if (asT) asKeep(); });
     const copy = async () => { const o = collect(); const lines = []; for (const [title, fields] of AS) { const parts = fields.map((fd) => fd.type === 'check' ? (o[fd.name] ? fd.label : '') : (o[fd.name] ? `${fd.label}: ${o[fd.name]}` : '')).filter(Boolean); if (parts.length) lines.push(`${title} - ${parts.join('; ')}`); } const t = `Assessment ${cad}\n` + lines.join('\n'); try { await navigator.clipboard.writeText(t); toast('Findings copied'); } catch (e) { modal(el('div', {class: 'box'}, el('h2', {text: 'Copy findings'}), el('textarea', {rows: '10', readonly: true}, t), el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn', text: 'Close', onclick: closeModal})))); } };
     const sh = el('div', {class: 'sheet', style: 'z-index:30', role: 'dialog', 'aria-label': 'Assessment sheet'},
       el('div', {class: 'bar'}, el('button', {type: 'button', class: 'btn ghost', text: '← Back', onclick: () => sh.remove()}), el('h2', {text: 'Assessment · ' + cad}), el('span', {class: 'grow'}), el('span', {class: 'note', text: v.status ? 'Status: ' + v.status : v.saved_at ? 'Saved ' + fmtWhen(v.saved_at) : 'New sheet'})),
@@ -2479,7 +2560,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     sess.set('locked', '1'); showPin('unlock', u, reason === 'Locked.' ? '' : reason);
   }
   function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); closeModal(); setMode('signin', reason); }
-  function unlockApp(u) { setTimeout(maybeWhatsNew, 700); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60);
+  function unlockApp(u) { setTimeout(maybeWhatsNew, 700); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
     if (pendingOpen) { const id = pendingOpen; pendingOpen = ''; setTimeout(() => openFromPop(id), 50); }
     if (new URLSearchParams(location.search).get('tv') === '1' && !$('#tvHost')) setTimeout(openTV, 400); }
   function shake(t) { GT.form.classList.remove('shake'); void GT.form.offsetWidth; GT.form.classList.add('shake'); GT.msg.textContent = t; }

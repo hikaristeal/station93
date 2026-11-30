@@ -2,6 +2,16 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.15.0 - Everything saves as you go; phone screen locked in place (2026-11-30)
+
+- Every field saves the moment you type or pick something - and every few seconds for values the app fills in itself (zone, crew, readings).
+- An open call saves to the record within a couple of seconds, so a reload, surprise log out or dead battery loses nothing. Its change history groups those saves into one line.
+- After a reload the app reopens the call you had open and puts back anything not yet saved, with a short note saying so.
+- Kept as you go: the call sheet (including picks like crew and incident types), a new call you have not saved yet, response-mode quick notes and ending readings, the mileage Add a row form, the Command order box and assessment sheets.
+- Notes, narratives and assessment details are kept only in the locked (encrypted) store on the device; leftovers for Completed calls are cleared.
+- Closing a new call that has not been saved now asks before throwing it away.
+- Phone: the screen no longer zooms or slides around - pinch-zoom is off and holding the header no longer selects or drags the page.
+
 ## 2.14.0 - Change log and tidier Settings (2026-11-30)
 
 - What's new: after each update the app shows what changed, once, after you sign in.

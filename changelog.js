@@ -1,6 +1,14 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.15.0', date: '2026-11-30', title: 'Everything saves as you go; phone screen locked in place', items: [
+    'Every field saves the moment you type or pick something - and every few seconds for values the app fills in itself (zone, crew, readings).',
+    'An open call saves to the record within a couple of seconds, so a reload, surprise log out or dead battery loses nothing. Its change history groups those saves into one line.',
+    'After a reload the app reopens the call you had open and puts back anything not yet saved, with a short note saying so.',
+    'Kept as you go: the call sheet (including picks like crew and incident types), a new call you have not saved yet, response-mode quick notes and ending readings, the mileage Add a row form, the Command order box and assessment sheets.',
+    'Notes, narratives and assessment details are kept only in the locked (encrypted) store on the device; leftovers for Completed calls are cleared.',
+    'Closing a new call that has not been saved now asks before throwing it away.',
+    'Phone: the screen no longer zooms or slides around - pinch-zoom is off and holding the header no longer selects or drags the page.']},
   {v: '2.14.0', date: '2026-11-30', title: 'Change log and tidier Settings', items: [
     'What\'s new: after each update the app shows what changed, once, after you sign in.',
     'Updates is now always the first section in Settings, with What\'s new and Change log buttons.',
