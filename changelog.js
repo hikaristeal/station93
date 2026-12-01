@@ -1,6 +1,12 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.15.2', date: '2026-11-30', title: 'Report Clear call picks your apparatus', items: [
+    'Clear call in the report picks the apparatus you are on: your unit on the call, then your assigned unit, then EG906. A903 is picked only when you are on it.',
+    'Begin miles and Begin hours show that unit\'s current beginning (the last entry\'s ending) - on test calls too, locked.',
+    'The grey example text in the End boxes is gone.',
+    'Picking crew on the call switches the Clear call unit to match, unless you chose a unit yourself.',
+    'Response-mode Clear uses the same pick.']},
   {v: '2.15.1', date: '2026-11-30', title: 'Mileage runs on its own', items: [
     'Mileage logs are left out of save-as-you-go: the Clear box readings and the mileage Add a row form are never restored from a saved draft.',
     'Beginning mileage and hours always come from the newest entry\'s ending mileage and hours - after each new entry, the next Beginning is that entry\'s ending.',

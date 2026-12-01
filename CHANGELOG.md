@@ -2,6 +2,14 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.15.2 - Report Clear call picks your apparatus (2026-11-30)
+
+- Clear call in the report picks the apparatus you are on: your unit on the call, then your assigned unit, then EG906. A903 is picked only when you are on it.
+- Begin miles and Begin hours show that unit's current beginning (the last entry's ending) - on test calls too, locked.
+- The grey example text in the End boxes is gone.
+- Picking crew on the call switches the Clear call unit to match, unless you chose a unit yourself.
+- Response-mode Clear uses the same pick.
+
 ## 2.15.1 - Mileage runs on its own (2026-11-30)
 
 - Mileage logs are left out of save-as-you-go: the Clear box readings and the mileage Add a row form are never restored from a saved draft.
