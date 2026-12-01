@@ -2,6 +2,14 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.15.1 - Mileage runs on its own (2026-11-30)
+
+- Mileage logs are left out of save-as-you-go: the Clear box readings and the mileage Add a row form are never restored from a saved draft.
+- Beginning mileage and hours always come from the newest entry's ending mileage and hours - after each new entry, the next Beginning is that entry's ending.
+- Mileage tab: Begin miles and Begin hours are shown read-only and fill in by themselves.
+- If the newest entry has no ending hours, Beginning hours carry from the newest entry that has them.
+- Any mileage values kept by 2.15.0 are cleared.
+
 ## 2.15.0 - Everything saves as you go; phone screen locked in place (2026-11-30)
 
 - Every field saves the moment you type or pick something - and every few seconds for values the app fills in itself (zone, crew, readings).

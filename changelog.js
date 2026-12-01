@@ -1,6 +1,12 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.15.1', date: '2026-11-30', title: 'Mileage runs on its own', items: [
+    'Mileage logs are left out of save-as-you-go: the Clear box readings and the mileage Add a row form are never restored from a saved draft.',
+    'Beginning mileage and hours always come from the newest entry\'s ending mileage and hours - after each new entry, the next Beginning is that entry\'s ending.',
+    'Mileage tab: Begin miles and Begin hours are shown read-only and fill in by themselves.',
+    'If the newest entry has no ending hours, Beginning hours carry from the newest entry that has them.',
+    'Any mileage values kept by 2.15.0 are cleared.']},
   {v: '2.15.0', date: '2026-11-30', title: 'Everything saves as you go; phone screen locked in place', items: [
     'Every field saves the moment you type or pick something - and every few seconds for values the app fills in itself (zone, crew, readings).',
     'An open call saves to the record within a couple of seconds, so a reload, surprise log out or dead battery loses nothing. Its change history groups those saves into one line.',

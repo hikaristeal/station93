@@ -433,7 +433,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.15.0';
+  const APPV = '2.15.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -915,7 +915,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   function retention() {
     let n = 0; const now = Date.now(), lim = KEEP_DAYS * 86400000;
     { // drafts kept for a reload: drop any for a call that is gone or Completed (locked), and anything older than 7 days
-      const gone = (k) => { const m = /^(call|resp|respclr):(.+)$/.exec(k); if (!m || m[2] === 'new') return false; const x = S.reports[m[2]]; return !x || x.locked || x.stage === 'Completed'; };
+      const gone = (k) => { if (/^(mil|respclr):/.test(k)) return true; const m = /^(call|resp):(.+)$/.exec(k); if (!m || m[2] === 'new') return false; const x = S.reports[m[2]]; return !x || x.locked || x.stage === 'Completed'; };
       const old = (o) => !o || now - Date.parse(o.at || 0) > 7 * 86400000;
       if (vault.keep) { let ch = false; for (const k of Object.keys(vault.keep)) if (gone(k) || old(vault.keep[k])) { delete vault.keep[k]; ch = true; } if (ch) saveVault(); }
       const pk = store.get('keep', {}) || {}; let pc = false; for (const k of Object.keys(pk)) if (gone(k) || old(pk[k])) { delete pk[k]; pc = true; } if (pc) store.set('keep', pk); }
@@ -1075,6 +1075,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
   function keepDel(k) { if (vault.keep && vault.keep[k]) { delete vault.keep[k]; saveVault(); } const pk = store.get('keep', {}) || {}; if (pk[k]) { delete pk[k]; store.set('keep', pk); } }
   function keepFlush() { KEEPERS.forEach((w) => { try { w(); } catch (e) { /* ignore */ } }); }
+  { const pk = store.get('keep', {}) || {}; const ks = Object.keys(pk).filter((k) => /^(mil|respclr):/.test(k)); if (ks.length) { ks.forEach((k) => delete pk[k]); store.set('keep', pk); } }   // mileage is never kept (11/30)
   addEventListener('pagehide', keepFlush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepFlush(); });
   // field keeper for a box of inputs (response mode, mileage row, ...): saves on every keystroke / pick, and every 3 s for values filled in automatically
   function keepFields(box, key) {
@@ -2125,9 +2126,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       sel.addEventListener('change', () => { sync(); });
       modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Clear the call'}, el('h2', {text: `Clear call ${r.num}`}), el('div', {class: 'grid'}, el('label', {}, 'Unit', sel), el('label', {}, 'Beginning reading', begR), el('label', {}, 'Ending reading', end), el('label', {}, 'Beginning hours', begRH), el('label', {}, 'Ending hours', endH)), info,
         el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn ghost', text: 'Clear without mileage', onclick: () => finish(null)}), el('button', {type: 'button', class: 'btn primary', text: 'Clear call', onclick: () => finish(sel.value)}))));
-      sync(); const ck = keepFields($('#modalHost .box'), 'respclr:' + id); if (ck.restore()) { sync(); toast('Restored the readings you had typed'); }
+      sync();   // mileage runs on its own (11/30): Beginning is always the last entry's ending, never a kept value
       async function finish(v) {
-        let row = null; ck.clear();
+        let row = null;
         if (r.test) v = null;
         if (v) {
           const m = S.mileage[v]; const e = end.value.trim(); const dec = milDec(v);
@@ -2179,7 +2180,8 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   function begOf(v) {
     const m = S.mileage[v]; if (!m) return {mi: '', h: '', from: ''};
     const last = (m.rows || []).slice().reverse().find((x) => x && String(x.end || '') !== '');
-    if (last) return {mi: String(last.end), h: String(last.end_h || ''), from: 'last ending ' + (last.date || '')};
+    if (last) { const lh = String(last.end_h || '') || String(((m.rows || []).slice().reverse().find((x) => x && String(x.end_h || '') !== '') || {}).end_h || '');
+      return {mi: String(last.end), h: lh, from: 'last ending ' + (last.date || '')}; }
     const arch = Object.entries(S.mileage_archive || {}).filter(([k, x]) => (x.vehicle || k.split('-')[0]) === v).map(([, x]) => x).sort((a, b) => (Number(b.page) || 0) - (Number(a.page) || 0))[0];
     const al = arch && (arch.rows || []).slice().reverse().find((x) => x && String(x.end || '') !== '');
     if (al) return {mi: String(al.end), h: String(al.end_h || ''), from: 'last ending ' + (al.date || '')};
@@ -2206,7 +2208,6 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       }}))));
   }
   let milV = store.get('milV', 'A903'), milMonth = '';
-  let milKeep = null;
   function renderMileage() {
     const v = $('#v-mileage'); v.replaceChildren();
     const vehs = Object.keys(S.mileage).sort(); if (!vehs.length) { v.append(el('div', {class: 'empty', text: S.ready ? 'No mileage logs yet.' : 'Loading mileage…'})); return; }
@@ -2226,17 +2227,16 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       const d = new Date(); const today = `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}/${String(d.getFullYear()).slice(2)}`;
       const fi = {}; const mk = (k, ph, val, w) => { fi[k] = el('input', {type: 'text', placeholder: ph, value: val || '', inputmode: /beg|end/.test(k) ? 'decimal' : null}); return el('label', {class: w || ''}, ph, fi[k]); };
       v.append(el('details', {class: 'sec', style: 'margin-top:12px'}, el('summary', {}, el('b', {text: `Add a row - ${milV}`})), el('div', {class: 'grid', style: 'margin-top:10px'},
-        mk('date', 'Date', today), mk('beg', dec ? 'Begin (000000.0)' : 'Begin miles', begOf(milV).mi), mk('end', dec ? 'End (000000.0)' : 'End miles'), hrs ? mk('end_h', 'End hours') : el('span'),
-        mk('purpose', 'Purpose', '', 'span2'), mk('comments', 'Comments', '', 'span2')), el('div', {class: 'row', style: 'margin-top:8px'}, el('button', {type: 'button', class: 'btn primary', text: 'Add row', onclick: async () => {
-          const row = {date: fi.date.value.trim(), beg: fi.beg.value.trim(), end: fi.end.value.trim(), beg_h: begOf(milV).h, end_h: fi.end_h ? fi.end_h.value.trim() : '', purpose: fi.purpose.value.trim(), comments: fi.comments.value.trim(), initials: myInitials()};
+        mk('date', 'Date', today), mk('beg', dec ? 'Begin (000000.0)' : 'Begin miles', begOf(milV).mi), hrs ? mk('beg_h', 'Begin hours', begOf(milV).h) : el('span'), mk('end', dec ? 'End (000000.0)' : 'End miles'), hrs ? mk('end_h', 'End hours') : el('span'),
+        mk('purpose', 'Purpose', '', 'span2'), mk('comments', 'Comments', '', 'span2')), (() => { ['beg', 'beg_h'].forEach((k) => { if (fi[k]) { fi[k].readOnly = true; fi[k].title = 'Beginning = the last entry\'s ending - fills in by itself'; } }); return ''; })(), el('div', {class: 'row', style: 'margin-top:8px'}, el('button', {type: 'button', class: 'btn primary', text: 'Add row', onclick: async () => {
+          const row = {date: fi.date.value.trim(), beg: begOf(milV).mi, end: fi.end.value.trim(), beg_h: begOf(milV).h, end_h: fi.end_h ? fi.end_h.value.trim() : '', purpose: fi.purpose.value.trim(), comments: fi.comments.value.trim(), initials: myInitials()};
           if (!/^\d\d\/\d\d\/\d\d$/.test(row.date)) { toast('Date looks like 11/26/26'); return; }
           if (dec && (!tenthsRe(milV).test(row.beg) || !tenthsRe(milV).test(row.end))) { toast(`${milV} needs tenths: 000000.0`); return; }
           if (!row.purpose) { toast('Add a purpose'); return; }
-          const doIt = async () => { await addMileRow(milV, row); if (milKeep) milKeep.clear(); toast(`${milV} row added`); renderMileage(); };
+          const doIt = async () => { await addMileRow(milV, row); toast(`${milV} row added`); renderMileage(); };
           const probs = []; if (Number(row.end) <= Number(row.beg)) probs.push('End is not higher than begin.'); { const lb = begOf(milV).mi; if (lb && row.beg !== lb) probs.push(`Begin ${row.beg} doesn't match the last end ${lb}.`); } if (Number(row.end) - Number(row.beg) > 200) probs.push('Over 200 miles in one row.');
           if (probs.length) confirmBox('Check the readings', probs.join(' ') + ' Add it anyway?', 'Add row', doIt); else doIt();
         }}), el('span', {class: 'note', text: 'Clear call adds rows automatically. The first row of a new month starts that month\'s log.'}))));
-      { const det = v.lastElementChild; const mk2 = keepFields(det, 'mil:' + milV); if (mk2.restore()) det.open = true; milKeep = mk2; }
     } else v.append(el('p', {class: 'note', style: 'margin-top:10px', text: viewing.month ? 'Finished month - read only.' : 'Finished page from the old 16-row log - read only.'}));
     const fmtR = (x, h) => x === '' || x == null ? '' : x + (hrs && h ? ' / ' + h : '');
     const tb = el('tbody', {}, rows.length ? rows.map((r, i) => el('tr', {}, el('td', {class: 'n', text: String(i + 1)}), el('td', {class: 'n', text: r.date || ''}), el('td', {class: 'n', text: fmtR(r.beg, r.beg_h)}), el('td', {class: 'n', text: fmtR(r.end, r.end_h)}), el('td', {class: 'n', text: diff(r) == null ? '' : dec ? diff(r).toFixed(1) : String(diff(r))}), el('td', {text: r.purpose || ''}), el('td', {text: r.comments || ''}), el('td', {class: 'n', text: r.initials || ''}))) : [el('tr', {}, el('td', {colspan: '8', class: 'note', text: 'No rows yet this month.'}))]);
