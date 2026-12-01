@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.16.0 - Device IDs tied to the encryption (2026-12-01)
+
+- Each device's ID is now a fingerprint of its own encryption key (starts with k). It is set the first time the device is unlocked with a password after this update; the old ID is kept on file as replaced.
+- A new device ID means a new key: the locked notes, narratives and sheets are re-encrypted under it, and you confirm with your password. Other sign-ins on that device re-link the next time they sign in.
+- Claude can rename a device or order a new device ID when you ask in a chat. Only that device acts on it, once, and only while it is unlocked.
+- Replaced device IDs are hidden from the Devices list.
+
 ## 2.15.2 - Report Clear call picks your apparatus (2026-11-30)
 
 - Clear call in the report picks the apparatus you are on: your unit on the call, then your assigned unit, then EG906. A903 is picked only when you are on it.

@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.16.0', date: '2026-12-01', title: 'Device IDs tied to the encryption', items: [
+    'Each device\'s ID is now a fingerprint of its own encryption key (starts with k). It is set the first time the device is unlocked with a password after this update; the old ID is kept on file as replaced.',
+    'A new device ID means a new key: the locked notes, narratives and sheets are re-encrypted under it, and you confirm with your password. Other sign-ins on that device re-link the next time they sign in.',
+    'Claude can rename a device or order a new device ID when you ask in a chat. Only that device acts on it, once, and only while it is unlocked.',
+    'Replaced device IDs are hidden from the Devices list.']},
   {v: '2.15.2', date: '2026-11-30', title: 'Report Clear call picks your apparatus', items: [
     'Clear call in the report picks the apparatus you are on: your unit on the call, then your assigned unit, then EG906. A903 is picked only when you are on it.',
     'Begin miles and Begin hours show that unit\'s current beginning (the last entry\'s ending) - on test calls too, locked.',

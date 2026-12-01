@@ -433,7 +433,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.15.2';
+  const APPV = '2.16.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -816,6 +816,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const x of j.notices || []) if (x && x.text) { notes.push(String(x.text)); if (!/nothing new/i.test(x.text)) pop('other', 'Station 93', String(x.text), ''); }
     for (const dn of j.requests_done || []) if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()});
     if (j.tasks || j.agents) { const t = applyTasks(j); n += t.n; notes.push(...t.notes); }   // Command tab: agent tasks + roster status
+    // device orders from Claude (Alex asked in a chat): queued here, carried out only while this device is unlocked with its key (runDevOrder)
+    cfg.seen_dev = cfg.seen_dev || [];
+    for (const dc of L(j.devices)) { if (!dc || (dc.id !== DEV && !(cfg.old_ids || []).includes(dc.id))) continue; const key = `${dc.id}|${dc.new_id ? 'new' : ''}|${dc.name || ''}|${g}`; if (cfg.seen_dev.includes(key)) continue; cfg.seen_dev.push(key);
+      cfg.dev_order = {name: typeof dc.name === 'string' ? dc.name.trim().slice(0, 40) : '', new_id: !!dc.new_id, at: g || nowISO()}; saveCfg(); n++;
+      notes.push(dc.new_id ? `New device ID${cfg.dev_order.name ? ' and name ' + cfg.dev_order.name : ''} for this device - confirm with your password` : `Rename this device to ${cfg.dev_order.name}`); setTimeout(runDevOrder, 900); }
+    cfg.seen_dev = cfg.seen_dev.slice(-50);
     if (j.applied_through_tablet) { outbox = outbox.filter((c) => newer(c.at, j.applied_through_tablet)); store.set('outbox', outbox); }
     purgeDeleted(); addNotices(notes); return n;
   }
@@ -824,7 +830,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // Newest record wins (reports by _mod; crew/apparatus by status/assignment time; mileage by page then rows);
   // exact ties are broken the same way on every device so they always agree. Claude only reads it and answers with replies.
   const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status'];
-  const DEV = (() => { let d = store.get('device', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
+  let DEV = (() => { let d = store.get('device', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
   const stable = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x);
   const maxs = (...a) => a.filter(Boolean).sort().pop() || '';
   const recKey = (c, r) => c === 'reports' ? (r._mod || '') : c === 'crew' || c === 'apparatus' ? maxs(r.status_at, r.assigned_at, r._mod) : c === 'requests' ? maxs(r.updated_at, r.done_at, r.at) : c === 'tasks' ? maxs(r._mod, r.updated_at, r.at) : (r._mod || r.at || '');
@@ -880,7 +886,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const pull = async (mod) => { const j = await getJSON(cfg.sharedId); got += mergeShared(j); cfg.shared_mod = mod; cfg.shared_sig = sigOf(j); cfg.shared_by = j.device_name || j.updated_by || ''; cfg.shared_at = j.updated_at || mod; persist(); };
     if (f && f.modifiedTime !== cfg.shared_mod) await pull(f.modifiedTime);
     if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by);
-    { const d0 = S.devices[DEV]; const nm = cfg.device_name || ''; const un = (me() || {}).username || ''; if (!d0 || d0.name !== nm || d0.user !== un || Date.now() - Date.parse(d0.last_seen || 0) > 6 * 3600000) S.devices[DEV] = Object.assign({}, d0 || {}, {id: DEV, name: nm, user: un, last_seen: nowISO(), created_at: (d0 && d0.created_at) || nowISO()}); }
+    { const d0 = S.devices[DEV]; const nm = cfg.device_name || ''; const un = (me() || {}).username || ''; if (!(d0 && d0.retired) && (!d0 || d0.name !== nm || d0.user !== un || Date.now() - Date.parse(d0.last_seen || 0) > 6 * 3600000)) S.devices[DEV] = Object.assign({}, d0 || {}, {id: DEV, name: nm, user: un, last_seen: nowISO(), created_at: (d0 && d0.created_at) || nowISO()}); }
     let mine = sharedPayload();
     if (sigOf(mine) !== cfg.shared_sig) {
       if (cfg.sharedId) { const m = await (await gd(`${API}/files/${cfg.sharedId}?fields=modifiedTime`)).json(); if (m.modifiedTime !== cfg.shared_mod) { await pull(m.modifiedTime); if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by); mine = sharedPayload(); } }   // another device saved a moment ago
@@ -1118,6 +1124,40 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   async function unwrapFor(u, pw) { if (!u || !u.wrap) return null; try { const k = await kekFor(u.username, pw, unb64big(u.wrap.salt)); return new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64big(u.wrap.iv)}, k, unb64big(u.wrap.ct))); } catch (e) { return null; } }
   const sessRaw = () => { const r = sess.get('dek'); try { return r ? unb64big(r) : null; } catch (e) { return null; } };
   async function useRaw(raw) { DEK = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); sess.set('dek', b64big(raw)); }
+  // ----- device identity tied to the encryption (2.16.0): the device ID is a fingerprint of this device's vault key -----
+  // A new ID needs a new key: the locked notes are re-encrypted under it, confirmed with the password. Old IDs stay on file as replaced.
+  async function fpOf(raw) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...new TextEncoder().encode('Station 93 device id\n'), ...raw]))); return 'k' + [...h.slice(0, 5)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  async function bindDevice(raw) {
+    const fid = await fpOf(raw); if (fid === DEV) { if (S.devices[DEV] && !S.devices[DEV].key_bound) S.devices[DEV] = Object.assign({}, S.devices[DEV], {key_bound: true}); return fid; }
+    const old = S.devices[DEV] || {}; const t = nowISO(); const prev = DEV;
+    S.devices[fid] = Object.assign({}, old, {id: fid, name: cfg.device_name || old.name || '', last_seen: t, created_at: (S.devices[fid] && S.devices[fid].created_at) || t, prev_id: prev, key_bound: true}); delete S.devices[fid].retired; delete S.devices[fid].replaced_by;   // a signed-out (revoked) device stays revoked under its new ID
+    if (S.devices[prev]) S.devices[prev] = Object.assign({}, old, {id: prev, retired: true, replaced_by: fid, last_seen: t});
+    cfg.old_ids = [...new Set((cfg.old_ids || []).concat(prev))].slice(-10); saveCfg();
+    DEV = fid; store.set('device', fid); persist(); return fid;
+  }
+  async function rekeyDevice(u, pw) {
+    const oldRaw = await unwrapFor(u, pw); if (!oldRaw || !DEK || !vaultReady) return false;
+    const raw = crypto.getRandomValues(new Uint8Array(32));
+    await useRaw(raw); await saveVault();                      // locked notes now encrypted under the new key
+    await wrapFor(u, pw, raw); for (const x of (udb.users || [])) if (x !== u) delete x.wrap; saveUsers();   // other sign-ins on this device re-link at their next sign-in
+    await bindDevice(raw); return true;
+  }
+  function runDevOrder() {
+    const o = cfg.dev_order; if (!o) return; if (!DEK || !vaultReady) return;   // waits until this device is unlocked with its key
+    if (o.name) cfg.device_name = o.name;
+    if (!o.new_id) { cfg.dev_order = null; saveCfg(); if (S.devices[DEV]) S.devices[DEV] = Object.assign({}, S.devices[DEV], {name: cfg.device_name, last_seen: nowISO()}); persist(); toast(`This device is now ${cfg.device_name}`); setTimeout(() => syncNow(false), 300); return; }
+    saveCfg(); if ($('#modalHost').children.length || document.body.classList.contains('locked')) { clearTimeout(runDevOrder.t); runDevOrder.t = setTimeout(runDevOrder, 4000); return; }
+    const u = me(); if (!u) return; const pw = el('input', {type: 'password', autocomplete: 'current-password', 'aria-label': 'Password'}); const msg = el('p', {class: 'note'});
+    const go = async () => { msg.textContent = 'Working…'; const ok = await rekeyDevice(u, pw.value); pw.value = '';
+      if (!ok) { msg.textContent = 'That password did not unlock this device. Try again.'; return; }
+      cfg.dev_order = null; saveCfg(); closeModal(); toast(`${cfg.device_name || 'This device'} has a new ID (${DEV}) and a new key`); setTimeout(() => syncNow(false), 300); };
+    pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'New device ID'}, el('h2', {text: 'New device ID'}),
+      el('p', {text: `Claude has an order from you to give this device a new ID${o.name ? ' and name it ' + o.name : ''}. The ID comes from this device's encryption key, so it gets a new key and your locked notes are re-encrypted with it. Enter your password to confirm.`}),
+      el('label', {}, 'Password for ' + u.username, pw), msg,
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Later', onclick: () => { closeModal(); toast('Asks again next time you unlock'); }}), el('button', {type: 'button', class: 'btn primary', text: 'Confirm', onclick: go}))));
+    setTimeout(() => pw.focus(), 50);
+  }
   async function keysAfterLogin(u, pw) {
     let raw = await unwrapFor(u, pw);
     if (!raw) {
@@ -1125,10 +1165,10 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       raw = crypto.getRandomValues(new Uint8Array(32)); await wrapFor(u, pw, raw); saveUsers();
     }
     await useRaw(raw); const ok = await openVault();
-    if (!ok) toast('Could not open the locked notes with this sign-in'); else setTimeout(() => syncNow(false), 300);
+    if (!ok) toast('Could not open the locked notes with this sign-in'); else { await bindDevice(raw); setTimeout(() => syncNow(false), 300); setTimeout(runDevOrder, 1500); }
     return ok;
   }
-  async function keysFromSession() { const raw = sessRaw(); if (!raw) return false; try { await useRaw(raw); const ok = await openVault(); if (ok) setTimeout(() => syncNow(false), 300); return ok; } catch (e) { return false; } }
+  async function keysFromSession() { const raw = sessRaw(); if (!raw) return false; try { await useRaw(raw); const ok = await openVault(); if (ok) { await bindDevice(raw); setTimeout(() => syncNow(false), 300); setTimeout(runDevOrder, 1500); } return ok; } catch (e) { return false; } }
   function dropKeys() { sess.set('dek', null); DEK = null; vaultReady = false; vault = {notes: {}, sheets: {}, addr: {}}; if (hasVault()) for (const r of Object.values(S.reports)) { delete r.notes; delete r.narrative; } }
 
   // ----- #52 roles (labels on this device's users; they guide the screens, they are not a hard lock) -----
@@ -1144,7 +1184,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     throw Object.assign(new Error('This device was signed out'), {code: 'wiped'});
   }
   function devicesSection() {
-    const list = Object.values(S.devices || {}).sort((a, b) => String(b.last_seen).localeCompare(String(a.last_seen)));
+    const list = Object.values(S.devices || {}).filter((d) => !d.retired).sort((a, b) => String(b.last_seen).localeCompare(String(a.last_seen)));
     return el('div', {class: 'sec'}, el('h3', {text: 'Devices'}),
       el('p', {class: 'note', text: 'Every device that has synced Station 93. If a tablet or phone is lost, sign it out here: the next time it connects it clears all its Station 93 data, including locked notes. Also remove its Google access at myaccount.google.com > Security > Your connections to third-party apps.'}),
       list.length ? el('ul', {class: 'userlist'}, list.map((d) => el('li', {}, el('span', {class: 'grow', text: `${d.name || 'Unnamed device'}${d.id === DEV ? ' · this device' : ''}${d.user ? ' · ' + d.user : ''} · last seen ${fmtWhen(d.last_seen)}${d.revoked ? ' · SIGNED OUT ' + fmtWhen(d.revoked_at) : ''}`}),
@@ -2569,7 +2609,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     sess.set('locked', '1'); showPin('unlock', u, reason === 'Locked.' ? '' : reason);
   }
   function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); closeModal(); setMode('signin', reason); }
-  function unlockApp(u) { setTimeout(maybeWhatsNew, 700); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
+  function unlockApp(u) { setTimeout(maybeWhatsNew, 700); setTimeout(runDevOrder, 2500); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
     if (pendingOpen) { const id = pendingOpen; pendingOpen = ''; setTimeout(() => openFromPop(id), 50); }
     if (new URLSearchParams(location.search).get('tv') === '1' && !$('#tvHost')) setTimeout(openTV, 400); }
   function shake(t) { GT.form.classList.remove('shake'); void GT.form.offsetWidth; GT.form.classList.add('shake'); GT.msg.textContent = t; }
