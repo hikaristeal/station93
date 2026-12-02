@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.18.1', date: '2026-12-02', title: 'Under Review locked on the Calls list', items: [
+    'Calls under review show locked on the main Calls list: 🔒 Under Review pill, purple bar and tint.',
+    'They cannot be selected for bulk changes while under review, and tapping one opens it read-only (PIN to unlock).',
+    'New Under Review count tile at the top of the Calls list.']},
   {v: '2.18.0', date: '2026-12-02', title: 'Chat with the Command Staff', items: [
     'New chat on the Command tab: message the Command Staff - all of them or one division - and tie a message to a call if you want.',
     'Messages go out with the sync; the Command Staff answer at the next hourly sync (about :40 past each hour), and you get a notification.',

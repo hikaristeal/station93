@@ -60,7 +60,7 @@ button{cursor:pointer}
 .chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 input[type=search],input[type=text],input[type=number],input[type=date],select,textarea{min-height:var(--tap);border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:0 12px;width:100%}
 textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
 .tile{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:12px 14px;text-align:left;min-height:84px}
 .tile b{display:block;font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
 .tile span{font-size:12px;color:var(--muted)}
@@ -79,6 +79,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .call .right{text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:300px}
 .pill{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap}
 .age{color:var(--warn);font-weight:600;font-size:12px}
+.call.b-review{--bar:#A98BF5}.call.lockd{background:color-mix(in srgb,#A98BF5 7%,var(--panel))}.call.lockd .pick input{opacity:.35}.call .lk{margin-right:4px}
 .call.b-needs{--bar:var(--warn)}.call.b-draft,.call.b-c9{--bar:var(--blue)}.call.b-ready{--bar:var(--ok)}.call.b-blocked{--bar:var(--bad)}.call.b-done{--bar:var(--gray)}
 .empty{border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--muted)}
 .bulk{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--blue);border-radius:var(--r);padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -438,7 +439,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.18.0';
+  const APPV = '2.18.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -1765,7 +1766,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (!S.ready && !all.length) { v.append(el('div', {class: 'empty', text: 'No calls on this tablet yet. Open Settings, connect Google Drive, then tap Sync now.'})); return; }
     const chips = el('div', {class: 'row'}, [['', 'All open'], ...STAGES.map((s) => [s, SL(s)]), ['Mine', 'Assigned to me'], ['Tests', 'Tests']].map(([k, l]) => el('button', {type: 'button', class: 'chip' + (filter === k ? ' on' : ''), text: l, onclick: () => { filter = k; store.set('filter', k); renderCalls(); }})));
     const search = el('input', {type: 'search', id: 'q', placeholder: 'Search CAD, street, type…', value: q, 'aria-label': 'Search calls'}); search.addEventListener('input', () => { q = search.value; renderList(); });
-    const tiles = el('div', {class: 'tiles'}, ['Needs info', 'Awaiting C9', 'Ready to Complete', 'Blocked'].map((s) => { const n = all.filter((r) => r.stage === s).length; return el('button', {type: 'button', class: 'tile' + (s === 'Ready to Complete' && n ? ' hot' : ''), onclick: () => { filter = s; renderCalls(); }}, el('b', {class: 'c-' + CLS[s], text: String(n)}), el('span', {text: SL(s)})); }));
+    const tiles = el('div', {class: 'tiles'}, ['Needs info', 'Under Review', 'Awaiting C9', 'Ready to Complete', 'Blocked'].map((s) => { const n = all.filter((r) => r.stage === s).length; return el('button', {type: 'button', class: 'tile' + (s === 'Ready to Complete' && n ? ' hot' : ''), onclick: () => { filter = s; renderCalls(); }}, el('b', {class: 'c-' + CLS[s], text: String(n)}), el('span', {text: SL(s)})); }));
     const rb = respondBar(); if (rb) v.append(rb);
     v.append(el('div', {class: 'row'}, el('div', {style: 'flex:1;min-width:220px'}, search), el('button', {type: 'button', class: 'btn primary', text: '+ New call', onclick: () => openCall(null)})), tiles, streakChip(), chips, el('div', {id: 'bulkHost', style: 'margin-top:12px'}), el('div', {class: 'list', id: 'callList', style: 'margin-top:4px'}));
     const nts = store.get('notices', []);
@@ -1784,12 +1785,14 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const r of rows) {
       const cls = CLS[r.stage] || 'done'; const old = ['Needs info', 'Draft staged'].includes(r.stage) && ageDays(r) >= 7;
       const nt = (r.ntypes || [])[0];
-      const cb = el('input', {type: 'checkbox', 'aria-label': `Select ${r.num}`, checked: picked.has(r.id)}); cb.addEventListener('click', (e) => e.stopPropagation()); cb.addEventListener('change', () => { cb.checked ? picked.add(r.id) : picked.delete(r.id); renderBulk(); });
-      list.append(el('div', {class: 'call b-' + cls, role: 'button', tabindex: '0', onclick: () => openCall(r.id), onkeydown: (e) => { if (e.key === 'Enter') openCall(r.id); }},
+      const rv = r.stage === 'Under Review';   // locked on the list too (2.18.1): no bulk select, opens read-only
+      if (rv) picked.delete(r.id);
+      const cb = el('input', {type: 'checkbox', 'aria-label': rv ? `${r.num} is under review - locked` : `Select ${r.num}`, title: rv ? 'Under review - locked until Claude hands it back' : '', checked: !rv && picked.has(r.id), disabled: rv}); cb.addEventListener('click', (e) => e.stopPropagation()); cb.addEventListener('change', () => { cb.checked ? picked.add(r.id) : picked.delete(r.id); renderBulk(); });
+      list.append(el('div', {class: 'call b-' + cls + (rv ? ' lockd' : ''), role: 'button', tabindex: '0', 'aria-label': rv ? `Call ${r.num || r.id}, under review, locked` : null, onclick: () => openCall(r.id), onkeydown: (e) => { if (e.key === 'Enter') openCall(r.id); }},
         el('label', {class: 'pick', onclick: (e) => e.stopPropagation()}, cb),
         el('div', {class: 'num'}, r.test ? 'TEST' : String(r.num || r.id), el('small', {text: r.test ? (r.cad === 'TESTREPORT' ? '#1' : '#' + r.cad.split('-')[1]) : fmtDate(r.date)})),
         el('div', {class: 'what'}, el('b', {text: r.type || 'Call'}), el('div', {class: 'meta'}, [r.area, r.zone && r.zone !== '—' ? r.zone : '', r.oic ? 'OIC ' + r.oic : '', nt ? ntLabel(nt) : ''].filter(Boolean).join(' · '), (() => { const k = r.test ? 0 : repeatsOf(r).length; return k >= 2 ? el('span', {class: 'reppill', text: ` · ↻ ${k + 1} calls here in 90 days`}) : null; })()), r.test || r.stage === "Other's report" ? null : stepsBar(r)),
-        el('div', {class: 'right'}, el('span', {class: 'pill c-' + cls, text: SL(r.stage) || '—'}), el('div', {class: 'needs'}, r.needs || '', old ? el('span', {class: 'age', text: ` ${ageDays(r)} days`}) : null))));
+        el('div', {class: 'right'}, el('span', {class: 'pill c-' + cls, text: (rv ? '🔒 ' : '') + (SL(r.stage) || '—')}), el('div', {class: 'needs'}, r.needs || '', old ? el('span', {class: 'age', text: ` ${ageDays(r)} days`}) : null))));
     }
     renderBulk();
   }

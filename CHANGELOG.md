@@ -2,6 +2,12 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.18.1 - Under Review locked on the Calls list (2026-12-02)
+
+- Calls under review show locked on the main Calls list: 🔒 Under Review pill, purple bar and tint.
+- They cannot be selected for bulk changes while under review, and tapping one opens it read-only (PIN to unlock).
+- New Under Review count tile at the top of the Calls list.
+
 ## 2.18.0 - Chat with the Command Staff (2026-12-02)
 
 - New chat on the Command tab: message the Command Staff - all of them or one division - and tie a message to a call if you want.
