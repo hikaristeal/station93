@@ -279,6 +279,10 @@ body.bd-night .app{filter:brightness(.88)}
 .sigdetail{white-space:pre-wrap;background:var(--sunk);border-radius:8px;padding:10px;margin:0;font-size:13px;max-height:240px;overflow:auto}
 .sec.hot{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
 .testpill{background:var(--warn);color:#111;font-weight:700}.chip.testchip{border-color:var(--warn);color:var(--warn)}
+.chatlog{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}
+.cmsg{max-width:82%;padding:9px 12px;border-radius:14px;background:var(--panel2,rgba(127,127,127,.12));border:1px solid var(--line);white-space:pre-wrap;word-wrap:break-word;line-height:1.4}
+.cmsg.me{align-self:flex-end;background:color-mix(in srgb,var(--blue) 22%,transparent);border-color:color-mix(in srgb,var(--blue) 45%,transparent)}
+.cmsg .who{display:block;font-size:12px;font-weight:700;opacity:.8;margin-bottom:2px}.cmsg .when{display:block;font-size:11px;opacity:.6;margin-top:4px}.cmsg.pending .when::after{content:' · waiting for the next sync'}
 .task{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:inset 5px 0 0 var(--bar,var(--line));text-align:left;width:100%;min-height:var(--tap)}
 .task .meta{color:var(--muted);font-size:13px}
 .task.b-needs{--bar:var(--warn)}.task.b-draft,.task.b-c9{--bar:var(--blue)}.task.b-ready{--bar:var(--ok)}.task.b-blocked{--bar:var(--bad)}.task.b-done{--bar:var(--gray)}
@@ -434,7 +438,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.17.0';
+  const APPV = '2.18.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -459,14 +463,14 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   function refreshMe() { const m = meRec(); if (m) { ME = m.name; store.set('me', ME); $('#subT').textContent = `Argyle Fire · ${m.name}${m.number ? ' #' + m.number : ''}`; } }
 
   // ---------- state: kept on this tablet, synced through Google Drive ----------
-  const S = {reports: {}, crew: {}, apparatus: {}, mileage: {}, mileage_archive: {}, requests: {}, servicelog: {}, checks: {}, devices: {}, deleted: {}, tasks: {}, agent_status: {}, ready: false};
+  const S = {reports: {}, crew: {}, apparatus: {}, mileage: {}, mileage_archive: {}, requests: {}, servicelog: {}, checks: {}, devices: {}, deleted: {}, tasks: {}, agent_status: {}, chat: {}, ready: false};
   let DEK = null, vaultReady = false, vault = {notes: {}, sheets: {}, addr: {}};
   const hasVault = () => { try { return !!localStorage.getItem('st93t.secret'); } catch (e) { return false; } };
   let net = 'wait', view = 'calls';
   (function loadLocal() { const d = store.get('data', null); if (d) { Object.assign(S, d); S.ready = true; } })();
   // notes and narratives are kept encrypted on the device (#49); the plain data file never holds them once a user has signed in
   const persist = () => {
-    const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status};
+    const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status, chat: S.chat};
     const strip = () => { const rs = {}, notes = {}; for (const [id, r] of Object.entries(S.reports)) { if (r.notes || r.narrative) { notes[id] = {n: r.notes || '', x: r.narrative || ''}; const c = Object.assign({}, r); delete c.notes; delete c.narrative; rs[id] = c; } else rs[id] = r; } return {rs, notes}; };
     if (vaultReady && DEK) { const x = strip(); vault.notes = x.notes; store.set('data', Object.assign({reports: x.rs}, base)); saveVault(); }
     else if (hasVault()) store.set('data', Object.assign({reports: strip().rs}, base));
@@ -820,7 +824,10 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const m of j.mileage || []) { const cur = S.mileage[m.vehicle]; if (!cur || m.page > cur.page || (m.page === cur.page && (m.rows || []).length >= (cur.rows || []).length)) { if (cur && (m.rows || []).length > (cur.rows || []).length) pop('other', `${m.vehicle} mileage`, `Row ${m.rows.length} added`, ''); if (cur && (m.rows || []).length > (cur.rows || []).length) notes.push(`${m.vehicle} mileage: row ${m.rows.length} added`); S.mileage[m.vehicle] = Object.assign(cur || {}, m); n++; } }
     for (const x of j.notices || []) if (x && x.text) { notes.push(String(x.text)); if (!/nothing new/i.test(x.text)) pop('other', 'Station 93', String(x.text), ''); }
     for (const dn of j.requests_done || []) if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()});
-    if (j.tasks || j.agents) { const t = applyTasks(j); n += t.n; notes.push(...t.notes); }   // Command tab: agent tasks + roster status
+    if (j.tasks || j.agents) { const t = applyTasks(j); n += t.n; notes.push(...t.notes); }
+    for (const m of L(j.chat)) { if (!m || !m.id || !m.text) continue; const mid = String(m.id); if (S.chat[mid]) continue;   // Command Staff chat (2.18.0)
+      const fromId = AG[m.from] ? m.from : 'duty'; S.chat[mid] = {id: mid, at: m.at || g || nowISO(), _mod: m.at || g || nowISO(), from: fromId, by: AG[fromId].name, to: 'you', text: String(m.text).slice(0, 4000), reply_to: m.reply_to || '', report_id: m.report_id ? String(m.report_id) : ''}; n++;
+      pop('claude', `${AG[fromId].name}: ${String(m.text).slice(0, 60)}`, 'Command Staff chat - open the Command tab', ''); }   // Command tab: agent tasks + roster status
     // device orders from Claude (Alex asked in a chat): queued here, carried out only while this device is unlocked with its key (runDevOrder)
     cfg.seen_dev = cfg.seen_dev || [];
     for (const dc of L(j.devices)) { if (!dc || (dc.id !== DEV && !(cfg.old_ids || []).includes(dc.id))) continue; const key = `${dc.id}|${dc.new_id ? 'new' : ''}|${dc.name || ''}|${g}`; if (cfg.seen_dev.includes(key)) continue; cfg.seen_dev.push(key);
@@ -834,7 +841,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // ----- ONE shared data file on Drive (sync/station93-data.json): every device (tablet, phone, PC) merges it itself -----
   // Newest record wins (reports by _mod; crew/apparatus by status/assignment time; mileage by page then rows);
   // exact ties are broken the same way on every device so they always agree. Claude only reads it and answers with replies.
-  const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status'];
+  const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status', 'chat'];
   let DEV = (() => { let d = store.get('device', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
   const stable = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x);
   const maxs = (...a) => a.filter(Boolean).sort().pop() || '';
@@ -925,6 +932,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const KEEP_DAYS = 30;
   function retention() {
     let n = 0; const now = Date.now(), lim = KEEP_DAYS * 86400000;
+    { const ms = Object.values(S.chat || {}).sort((a, b) => String(b.at).localeCompare(String(a.at))); ms.forEach((m, i) => { if (i >= 300 || now - Date.parse(m.at || 0) > 30 * 86400000) { delete S.chat[m.id]; n++; } }); }
     { // drafts kept for a reload: drop any for a call that is gone or Completed (locked), and anything older than 7 days
       const gone = (k) => { if (/^(mil|respclr):/.test(k)) return true; const m = /^(call|resp):(.+)$/.exec(k); if (!m || m[2] === 'new') return false; const x = S.reports[m[2]]; return !x || x.locked || x.stage === 'Completed'; };
       const old = (o) => !o || now - Date.parse(o.at || 0) > 7 * 86400000;
@@ -1568,7 +1576,8 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const taskList = () => Object.values(S.tasks || {});
   const tWaiting = () => taskList().filter((t) => t.status === 'awaiting_you');
   const callName = (id) => { const r = id && S.reports[id]; return r ? `${r.num || r.id}${r.type ? ' · ' + r.type : ''}` : ''; };
-  function cmdCount() { const b = $('#cmdCount'); if (!b) return; const w = tWaiting().length; b.textContent = w > 9 ? '9+' : String(w); b.hidden = !w; }
+  function chatUnread() { const seen = store.get('chatSeen', '') || ''; return Object.values(S.chat || {}).filter((m) => m.from !== 'you' && String(m.at) > seen).length; }
+  function cmdCount() { const b = $('#cmdCount'); if (!b) return; const w = tWaiting().length + chatUnread(); b.textContent = w > 9 ? '9+' : String(w); b.hidden = !w; }
   // QA's first look, on the tablet even offline
   const PHI = [[/\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/i, 'an age'], [/\b(?:bp|blood pressure)\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}/i, 'a blood pressure'], [/\b(?:hr|pulse|resp|rr|spo2|sp02|o2 sat|gcs|bgl|glucose|cbg)\s*[:=]?\s*\d{1,3}/i, 'a vital sign'], [/\b(?:[Mm]rs?|[Mm]s|[Mm]iss)\.?\s+[A-Z][a-z]+/, 'what looks like a name'], [/\b(?:dob|d\.o\.b\.|born)\b/i, 'a date of birth']];
   function precheck(r, order) {
@@ -1691,6 +1700,26 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       ta, el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'Call', call), el('label', {class: 'span2'}, 'To', who)),
       el('label', {class: 'row', style: 'gap:10px;flex-direction:row;align-items:center;min-height:var(--tap)'}, tbox, el('span', {}, el('b', {text: 'Test run'}), ' - dry run. The agents work it end to end, but no FireWorks, Gmail, mileage, memory or real call is touched.')),
       pcl, el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Orders go to Claude with the next sync. No patient names, ages or vitals in an order.'}), el('button', {type: 'button', class: 'btn primary', text: 'Issue order', onclick: () => issueOrder(ta.value, who.value, call.value, tbox.checked)})));
+    // chat with the Command Staff (2.18.0): messages ride in the shared file; the Command Staff answer at the next hourly sync
+    const msgs = Object.values(S.chat || {}).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-60);
+    const log = el('div', {class: 'chatlog', role: 'log', 'aria-label': 'Chat with the Command Staff'});
+    if (!msgs.length) log.append(el('p', {class: 'note', text: 'No messages yet. Ask the Command Staff anything about the app, your calls or the week - they answer at the next hourly sync.'}));
+    const answered = new Set(msgs.filter((m) => m.from !== 'you').map((m) => m.reply_to).filter(Boolean));
+    for (const m of msgs) { const mine = m.from === 'you';
+      log.append(el('div', {class: 'cmsg' + (mine ? ' me' : '') + (mine && !answered.has(m.id) && !msgs.some((x) => x.from !== 'you' && String(x.at) > String(m.at)) ? ' pending' : '')},
+        el('span', {class: 'who', text: mine ? `You → ${m.to === 'all' ? 'Command Staff' : (AG[m.to] ? AG[m.to].name : 'Command Staff')}` : (m.by || (AG[m.from] ? AG[m.from].name : 'Command Staff'))}),
+        m.report_id && S.reports[m.report_id] ? el('span', {class: 'note', text: `Call ${callName(m.report_id)} · `}) : null, m.text, el('span', {class: 'when', text: fmtWhen(m.at)}))); }
+    const cta = el('textarea', {rows: 2, placeholder: 'Message the Command Staff', 'aria-label': 'Message'}); cta.value = store.get('chatDraft', '') || ''; cta.addEventListener('input', () => store.set('chatDraft', cta.value));
+    const cto = el('select', {'aria-label': 'Send to'}, el('option', {value: 'all', text: 'All Command Staff'}), AGENTS.map((a) => el('option', {value: a.id, text: a.name}))); cto.value = store.get('chatTo', 'all') || 'all'; cto.addEventListener('change', () => store.set('chatTo', cto.value));
+    const ccall = el('select', {'aria-label': 'About a call'}, el('option', {value: '', text: 'No specific call'}), openCalls.map((r) => el('option', {value: r.id, text: `${r.num || r.id} · ${r.type || ''}`})));
+    const sendChat = () => { const text = cta.value.trim(); if (!text) { toast('Type a message first'); return; } const at = nowISO(); const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      S.chat[id] = {id, at, _mod: at, from: 'you', by: myName(), to: cto.value, text: text.slice(0, 4000), report_id: ccall.value || '', device: DEV};
+      cta.value = ''; store.set('chatDraft', ''); persist(); markDirty(); setNet(net === 'bad' || net === 'tap' ? net : 'warn'); schedulePush(); renderCommand(); toast('Sent - the Command Staff answer at the next hourly sync'); };
+    cta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChat(); } });
+    const chatSec = el('div', {class: 'sec'}, el('h3', {text: 'Chat with the Command Staff'}), log, cta,
+      el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'To', cto), el('label', {class: 'span2'}, 'About', ccall)),
+      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Answers come with the hourly sync (about :40 past each hour). Chat is for questions and talk - orders that change things still go through "Give an order". No patient names in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
+    setTimeout(() => { log.scrollTop = log.scrollHeight; const last = msgs.filter((m) => m.from !== 'you').pop(); if (last && String(last.at) > String(store.get('chatSeen', '') || '')) { store.set('chatSeen', last.at); cmdCount(); } }, 0);
     // chain of command
     const chain = el('div', {class: 'sec'}, el('h3', {text: 'Chain of command'}), el('p', {class: 'note', text: 'Orders go down, reports come up.'}),
       el('div', {class: 'chain'}, el('div', {class: 'chainrow'}, agBox(you)), el('div', {class: 'chainline'}), el('div', {class: 'chainrow'}, agBox(AG.duty)), el('div', {class: 'chainline'}), el('div', {class: 'chainrow divs'}, AGENTS.filter((a) => a.to === 'duty').map(agBox))),
@@ -1717,7 +1746,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       el('div', {class: 'row'}, [['open', 'Open'], ['you', 'Waiting on you'], ['done', 'Closed'], ['all', 'All']].map(([k, l]) => el('button', {type: 'button', class: 'chip' + (cmdFilter === k ? ' on' : ''), text: `${l} (${all.filter(F[k]).length})`, onclick: () => { cmdFilter = k; store.set('cmdFilter', k); renderCommand(); }}))), list);
     v.replaceChildren(el('div', {class: 'wrap'},
       el('div', {class: 'row'}, el('div', {class: 'grow'}, el('h2', {style: 'margin:0;font:700 24px/1 var(--display)', text: 'Command'}), el('p', {class: 'note', text: 'Your AI crew. They run in Claude and report back through the sync.'})), el('button', {type: 'button', class: 'btn', text: 'Sync now', onclick: () => syncNow(true)})),
-      el('div', {class: 'cmdgrid'}, el('div', {style: 'display:flex;flex-direction:column;gap:14px'}, inbox, order), chain), board));
+      el('div', {class: 'cmdgrid'}, el('div', {style: 'display:flex;flex-direction:column;gap:14px'}, inbox, chatSec, order), chain), board));
     cmdCount();
   }
 

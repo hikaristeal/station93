@@ -2,6 +2,14 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.18.0 - Chat with the Command Staff (2026-12-02)
+
+- New chat on the Command tab: message the Command Staff - all of them or one division - and tie a message to a call if you want.
+- Messages go out with the sync; the Command Staff answer at the next hourly sync (about :40 past each hour), and you get a notification.
+- Unanswered messages show "waiting for the next sync"; unread answers count on the Command tab badge.
+- Chat is for questions and talk - orders that change things still go through Give an order and your signature.
+- Your unsent message and the To choice are kept if the app reloads. Chat older than 30 days is cleared.
+
 ## 2.17.0 - Under Review status (2026-12-02)
 
 - New report status: Under Review (purple), between Needs info and Draft staged.
