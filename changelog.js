@@ -1,6 +1,12 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.17.0', date: '2026-12-02', title: 'Under Review status', items: [
+    'New report status: Under Review (purple), between Needs info and Draft staged.',
+    'OK to Complete (after you pick the narrative) moves the report to Under Review and PIN-locks it while Claude and the agents review it.',
+    'When Claude hands it back with its next status (Draft staged, Approved Narratives or Needs info), the report unlocks by itself and you get a notice.',
+    'You can still unlock it with your PIN if you need to change something during the review; response mode and bulk changes ask for the PIN too.',
+    'Under Review counts as open and has its own filter chip on the Calls tab.']},
   {v: '2.16.0', date: '2026-12-01', title: 'Device IDs tied to the encryption', items: [
     'Each device\'s ID is now a fingerprint of its own encryption key (starts with k). It is set the first time the device is unlocked with a password after this update; the old ID is kept on file as replaced.',
     'A new device ID means a new key: the locked notes, narratives and sheets are re-encrypted under it, and you confirm with your password. Other sign-ins on that device re-link the next time they sign in.',

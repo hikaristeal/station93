@@ -65,7 +65,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .tile b{display:block;font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
 .tile span{font-size:12px;color:var(--muted)}
 .tile.hot{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
-.c-needs{color:var(--warn)}.c-draft,.c-c9{color:var(--blue)}.c-ready{color:var(--ok)}.c-blocked{color:var(--bad)}.c-done{color:var(--gray)}
+.c-needs{color:var(--warn)}.c-review{color:#A98BF5}.c-draft,.c-c9{color:var(--blue)}.c-ready{color:var(--ok)}.c-blocked{color:var(--bad)}.c-done{color:var(--gray)}
 .list{display:flex;flex-direction:column;gap:8px}
 .call{display:grid;grid-template-columns:44px 64px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 10px 0;box-shadow:inset 5px 0 0 var(--bar,var(--line));min-height:68px;text-align:left;width:100%}
 .call .pick{display:flex;justify-content:center;align-self:stretch;align-items:center}
@@ -235,6 +235,7 @@ body:not(.locked) .gate{display:none}
 .svc.lockb{display:inline-flex;align-items:center;gap:6px}.svc.lockb svg{width:18px;height:18px}
 .userlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.userlist li{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line)}
 /* v2.1 */
+.lockbar.rev{border-left-color:#A98BF5}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}.lockbar{flex-direction:row;flex-wrap:wrap;align-items:center;border-left:6px solid var(--gray);margin-bottom:14px;max-width:1100px;margin-left:auto;margin-right:auto}.wrap.ro{opacity:.72}
 .mscroll{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}.mscroll .mtable{border:0;border-radius:0;overflow:visible}.mscroll thead th{position:sticky;top:0;background:var(--panel);z-index:1;box-shadow:inset 0 -1px 0 var(--line)}.mscroll tfoot td{position:sticky;bottom:0;background:var(--sunk);font-weight:700}
 .gmapwrap{touch-action:auto}.gmapwrap>div{width:100%;height:100%}
@@ -433,7 +434,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.16.0';
+  const APPV = '2.17.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -444,10 +445,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3000); };
   const store = {get(k, d) { try { const v = localStorage.getItem('st93t.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { if (window.__st93wiped) return; try { localStorage.setItem('st93t.' + k, JSON.stringify(v)); } catch (e) { /* storage off */ } }};
 
-  const STAGES = ['Needs info', 'Draft staged', 'Awaiting C9', 'Ready to Complete', 'Blocked', "Other's report", 'Completed'];
-  const OPEN = STAGES.slice(0, 5);
+  const STAGES = ['Needs info', 'Under Review', 'Draft staged', 'Awaiting C9', 'Ready to Complete', 'Blocked', "Other's report", 'Completed'];
+  const OPEN = STAGES.slice(0, 6);
+  const LOCKED_ST = (st) => st === 'Completed' || st === 'Under Review';   // these open PIN-locked (2.17.0)
   const SL = (x) => x === 'Awaiting C9' ? 'Approved Narratives' : x; // display name only - the stored stage stays 'Awaiting C9'
-  const CLS = {'Needs info': 'needs', 'Draft staged': 'draft', 'Awaiting C9': 'c9', 'Ready to Complete': 'ready', 'Blocked': 'blocked', "Other's report": 'done', 'Completed': 'done'};
+  const CLS = {'Needs info': 'needs', 'Under Review': 'review', 'Draft staged': 'draft', 'Awaiting C9': 'c9', 'Ready to Complete': 'ready', 'Blocked': 'blocked', "Other's report": 'done', 'Completed': 'done'};
   let ME = store.get('me', '');
   const meRec = () => Object.values(S.crew).find((c) => c.mine) || Object.values(S.crew).find((c) => c.name === ME) || null;
   const lastName = (n) => String(n || '').trim().split(/\s+/).pop() || '';
@@ -804,6 +806,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       if (newer(cur._mod, g)) continue; // changed here after Claude wrote this
       if (inc.narrative_by_claude && inc.narrative && inc.narrative !== cur.narrative) { inc.narrative_draft_pending = true; pop('claude', `${cur.num || id}: narrative ready to check`, 'Drafted by Claude from your notes - open it and press Save', id); notes.push(`${cur.num || id}: narrative drafted by Claude - open it, check it, press Save`); }
       if (Array.isArray(done)) for (const dn of done) { if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()}); const q2 = (cur.requests || []).find((x) => x.action === dn.action && x.status !== 'done'); if (q2) { q2.status = dn.status || 'done'; q2.done_at = dn.at; if (dn.note) q2.note = dn.note; pop('claude', `${cur.num || id}: ${q2.label || q2.action} - ${q2.status}`, dn.note || '', id); notes.push(`${cur.num || id}: ${q2.label || q2.action} - ${q2.status}${dn.note ? ' (' + dn.note + ')' : ''}`); } }
+      // Under Review (2.17.0): Claude hands the report back with its next status and that unlocks it. A hand-back without a status (an older Claude prompt) still unlocks it.
+      if (cur.stage === 'Under Review' && !inc.stage && (inc.narrative_by_claude || (Array.isArray(done) && done.some((dn) => dn.action === 'review_complete' && dn.status !== 'queued')))) { inc.stage = 'Needs info'; inc.needs = inc.needs || (inc.narrative_by_claude ? "Claude's narrative is back - check it, press Save, then OK to Complete" : 'Back from review - see the notes from Claude'); }
+      if (cur.stage === 'Under Review' && inc.stage && inc.stage !== 'Under Review') notes.push(`${cur.num || id}: review finished - unlocked (${SL(inc.stage)})`);
       if (inc.stage && inc.stage !== cur.stage) pop(inc.stage === 'Ready to Complete' ? 'approval' : 'other', `${cur.num || id}: ${inc.stage}`, inc.needs || '', id);
       if (inc.stage && inc.stage !== cur.stage) notes.push(`${cur.num || id}: ${inc.stage}${inc.needs ? ' - ' + inc.needs : ''}`);
       Object.assign(cur, inc); if (g && !newer(cur._mod, g)) cur._mod = g; n++;
@@ -1391,7 +1396,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const rk = el('input', {class: 'rk', type: 'text', value: cfg.rank || '', placeholder: 'Rank / title (tap to set)', 'aria-label': 'Your rank or title'});
     rk.addEventListener('change', () => { cfg.rank = rk.value.trim(); saveCfg(); toast('Saved'); });
     const mx = Math.max(1, ...OPEN.map((s2) => open.filter((r) => r.stage === s2).length));
-    const SC = {'Needs info': '#F28C28', 'Draft staged': '#FFD23F', 'Awaiting C9': '#4A8FE0', 'Ready to Complete': '#3FB26B', 'Blocked': '#E0524A'};
+    const SC = {'Needs info': '#F28C28', 'Under Review': '#A98BF5', 'Draft staged': '#FFD23F', 'Awaiting C9': '#4A8FE0', 'Ready to Complete': '#3FB26B', 'Blocked': '#E0524A'};
     const bars = OPEN.map((s2) => { const n = open.filter((r) => r.stage === s2).length; const on = Math.round(n / mx * 10); return el('button', {type: 'button', class: 'a-bar', style: 'background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left', onclick: then(() => { filter = s2; store.set('filter', s2); show('calls'); })}, el('span', {class: 'a-bl', text: SL(s2)}), el('span', {class: 'a-cells'}, Array.from({length: 10}, (_, k) => el('i', {style: k < on ? 'background:' + SC[s2] : ''}))), el('b', {class: 'a-bn p2', style: 'color:' + SC[s2], text: String(n)})); });
     const overdue = R.filter((r) => ['Needs info', 'Draft staged'].includes(r.stage) && ageDays(r) >= 7).length;
     const ap = Object.values(S.apparatus).filter((a) => a.unit).sort((a, b) => a.unit.localeCompare(b.unit));
@@ -1769,7 +1774,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
         const stage = st.value, who = as.value, needs = nd.value.trim(); if (!stage && !who && !needs) { toast('Pick a stage, a person or type what it needs'); return; }
         const list = [...picked].map((id) => S.reports[id]).filter(Boolean);
         const extra = stage === 'Completed' ? ' This only marks them in the app - it does not Complete them in FireWorks.' : stage === 'Ready to Complete' ? ' Use this once 913 or C9 has approved them.' : '';
-        if (list.some((x) => x.stage === 'Completed') && !renderBulk.ok) { askPin('Unlock completed reports', 'Some selected reports are Completed.').then((ok) => { if (ok) { renderBulk.ok = true; try { h.querySelector('.btn.primary').click(); } finally { renderBulk.ok = false; } } }); return; }
+        if (list.some((x) => LOCKED_ST(x.stage)) && !renderBulk.ok) { askPin('Unlock locked reports', 'Some selected reports are Completed or under review.').then((ok) => { if (ok) { renderBulk.ok = true; try { h.querySelector('.btn.primary').click(); } finally { renderBulk.ok = false; } } }); return; }
         confirmBox(`Change ${list.length} report${list.length > 1 ? 's' : ''}?`, `${list.map((r) => r.num).join(', ')}: ${[stage && 'stage → ' + stage, who && 'assigned → ' + (who === '-' ? 'nobody' : who), needs && 'needs → ' + needs].filter(Boolean).join(', ')}.${extra}`, 'Apply', async () => {
           for (const r of list) { const f = {}; const items = []; if (stage && r.stage !== stage) { f.stage = stage; items.push('Stage → ' + stage); } if (needs) { f.needs = needs; items.push('Needs → ' + needs); } if (who) { f.assigned_to = who === '-' ? '' : who; items.push('Assigned to → ' + (f.assigned_to || '—')); if (f.assigned_to && f.assigned_to === chief()) f.oic = lastName(f.assigned_to); }
             if (!items.length) continue; f._mod = nowISO(); f._by = 'tablet'; f.history = (r.history || []).concat([{at: nowISO(), by: 'You (bulk)', items}]).slice(-40); Object.assign(r, f); await put('reports/' + r.id, f, true); }
@@ -1956,11 +1961,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     // History
     if ((r.history || []).length) body.append(el('details', {class: 'sec'}, el('summary', {}, el('b', {text: 'Change history'})), el('ul', {class: 'hist'}, r.history.slice().reverse().map((h) => el('li', {}, el('b', {text: `${fmtWhen(h.at)} · ${h.by}: `}), (h.items || []).join(' · '))))));
     // Completed reports (real and test) open locked; the signed-in user's PIN unlocks them for this sheet
-    if (orig && orig.stage === 'Completed') {
+    if (orig && LOCKED_ST(orig.stage)) {
+      const rev = orig.stage === 'Under Review';
       const hide = [...sheet.querySelectorAll('.foot button, .bar button')].filter((x) => /^(Save|Save & Respond|Respond)$/.test(x.textContent)); hide.forEach((x) => { x.hidden = true; });
       body.inert = true; body.classList.add('ro');
-      const lockBar = el('div', {class: 'sec lockbar'}, el('b', {text: '🔒 Completed - locked'}), el('span', {class: 'note', text: 'Unlock with your PIN to change anything on this report.'}), el('span', {class: 'grow'}),
-        el('button', {type: 'button', class: 'btn primary', text: 'Unlock', onclick: async () => { if (await askPin('Unlock this report', `${orig.test ? 'Test call ' + orig.cad : 'Call ' + (orig.num || orig.cad)} is Completed.`)) { body.inert = false; body.classList.remove('ro'); lockBar.remove(); hide.forEach((x) => { x.hidden = false; }); toast('Unlocked - press Save to keep any changes'); } }}));
+      const lockBar = el('div', {class: 'sec lockbar' + (rev ? ' rev' : '')}, el('b', {text: rev ? '🔒 Under review - locked' : '🔒 Completed - locked'}), el('span', {class: 'note', text: rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status. Unlock with your PIN only if you need to change something now.' : 'Unlock with your PIN to change anything on this report.'}), el('span', {class: 'grow'}),
+        el('button', {type: 'button', class: 'btn primary', text: 'Unlock', onclick: async () => { if (await askPin('Unlock this report', `${orig.test ? 'Test call ' + orig.cad : 'Call ' + (orig.num || orig.cad)} is ${rev ? 'under review by Claude' : 'Completed'}.`)) { body.inert = false; body.classList.remove('ro'); lockBar.remove(); hide.forEach((x) => { x.hidden = false; }); toast('Unlocked - press Save to keep any changes'); } }}));
       body.parentNode.insertBefore(lockBar, body);
     }
 
@@ -2041,7 +2047,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       const n = collect(); if (!n) return; const again = !!okToComplete.force;
       if (r.test) { toast('Test calls are never sent to Claude - nothing to complete'); return; }
       const prior = (r.requests || []).filter((q) => q.action === 'review_complete' && q.status !== 'done' && q.status !== 'cancelled').pop();
-      const staged = /draft staged|awaiting|ready to complete|completed/i.test(r.stage || '') || r.email_sent;
+      const staged = /under review|draft staged|awaiting|ready to complete|completed/i.test(r.stage || '') || r.email_sent;
       if ((prior || staged) && !again) {
         const why = prior ? `It was already handed to Claude ${new Date(prior.at).toLocaleString([], {month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'})} and is still ${prior.status}.` : `It is already at "${r.stage}"${r.email_sent ? ' and the email was sent' : ''}.`;
         confirmBox('Already with Claude', why + ' Claude checks Gmail first and updates the existing draft instead of making a second one. Hand it over again anyway?', 'Hand over again', () => { okToComplete.force = true; try { okToComplete(); } finally { okToComplete.force = false; } });
@@ -2058,7 +2064,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       const prov = el('input', {type: 'radio', name: 'okn', id: 'okp', checked: hasN, disabled: !hasN}); const gen = el('input', {type: 'radio', name: 'okn', id: 'okg', checked: !hasN && hasNotes, disabled: !hasNotes});
       const send = el('input', {type: 'checkbox', id: 'oks', style: 'width:22px;height:22px'});
       modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'OK to Complete'}, el('h2', {text: `OK to Complete · ${n.cad}`}), el('p', {class: 'note', text: `${n.type || 'Call'}${n.area ? ' · ' + n.area : ''}${n.crew ? ' · ' + n.crew : ''}`}),
-        el('p', {text: 'Claude reviews the call for gaps, stages the report email as a Gmail draft, and lines up FireWorks - Completing once 913 or C9 approves, while you are signed in.'}),
+        el('p', {text: 'The report goes to Under Review and is PIN-locked while Claude and the agents review it for gaps, stage the report email as a Gmail draft and line up FireWorks (Completing once 913 or C9 approves, while you are signed in). It unlocks by itself when Claude hands it back.'}),
         el('label', {class: 'radio', for: 'okp'}, prov, el('div', {}, el('b', {text: 'Use provided narrative'}), hasN ? el('div', {class: 'preview', text: n.narrative}) : el('div', {class: 'note', text: 'No narrative written yet.'}))),
         el('label', {class: 'radio', for: 'okg'}, gen, el('div', {}, el('b', {text: 'Use generated narrative'}), el('div', {class: 'note', text: hasNotes ? 'Claude writes it from your notes only; it comes back here for you to check.' : 'Add notes first.'}))),
         el('label', {class: 'radio', for: 'oks'}, send, el('div', {}, el('b', {text: 'Approved to send once it is staged'}), el('div', {class: 'note', text: 'Claude sends approved drafts only when you say "send" in a chat. The hourly check never sends.'}))),
@@ -2067,9 +2073,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
           const choice = {narrative_choice: prov.checked ? 'provided' : 'generated', send_approved: send.checked};
           const req = {action: 'review_complete', label: 'OK to Complete - review, stage, FireWorks', at: nowISO(), status: 'queued', note: choice.narrative_choice === 'provided' ? 'Use provided narrative' : 'Use generated narrative', ...choice, dedupe_key: n.cad, repeat: again};
           (r.requests || []).forEach((q) => { if (q.action === 'review_complete' && q.status === 'queued') q.status = 'superseded'; });
-          const saved = await save({stage: 'Draft staged', needs: `With Claude for review · ${choice.narrative_choice === 'provided' ? 'your narrative' : 'generated narrative'}${choice.send_approved ? ' · approved to send' : ''}`, send_approved: choice.send_approved, requests: (r.requests || []).concat([req])});
+          const saved = await save({stage: 'Under Review', review_at: nowISO(), review_prev: r.stage || 'Needs info', needs: `Under review by Claude and the agents · ${choice.narrative_choice === 'provided' ? 'your narrative' : 'generated narrative'}${choice.send_approved ? ' · approved to send' : ''}`, send_approved: choice.send_approved, requests: (r.requests || []).concat([req])});
           if (!saved) return; await queue(saved, 'review_complete', req.note, Object.assign({}, choice, {dedupe_key: n.cad, repeat: req.repeat}));
-          closeModal(); close(); render(); toast('Handed to Claude - picked up at the next sync');
+          closeModal(); close(); render(); toast('Under review - locked until Claude hands it back');
         }}))));
     }
   }
@@ -2125,7 +2131,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
   function openResponse(id, unlocked) {
     const r = S.reports[id]; if (!r) { toast('That call is not on this tablet yet'); return; }
-    if (r.stage === 'Completed' && !unlocked) { askPin('Unlock this report', `Call ${r.num || r.cad} is Completed.`).then((ok) => { if (ok) openResponse(id, true); }); return; }
+    if (LOCKED_ST(r.stage) && !unlocked) { askPin('Unlock this report', `Call ${r.num || r.cad} is ${r.stage === 'Under Review' ? 'under review by Claude' : 'Completed'}.`).then((ok) => { if (ok) openResponse(id, true); }); return; }
     store.set('resp', id); store.set('respOffer', ''); keepAwake(true);
     $('#respHost') && $('#respHost').remove();
     const host = el('div', {class: 'resp', id: 'respHost', role: 'dialog', 'aria-label': 'Response mode'}); document.body.append(host);

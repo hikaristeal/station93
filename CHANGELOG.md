@@ -2,6 +2,14 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.17.0 - Under Review status (2026-12-02)
+
+- New report status: Under Review (purple), between Needs info and Draft staged.
+- OK to Complete (after you pick the narrative) moves the report to Under Review and PIN-locks it while Claude and the agents review it.
+- When Claude hands it back with its next status (Draft staged, Approved Narratives or Needs info), the report unlocks by itself and you get a notice.
+- You can still unlock it with your PIN if you need to change something during the review; response mode and bulk changes ask for the PIN too.
+- Under Review counts as open and has its own filter chip on the Calls tab.
+
 ## 2.16.0 - Device IDs tied to the encryption (2026-12-01)
 
 - Each device's ID is now a fingerprint of its own encryption key (starts with k). It is set the first time the device is unlocked with a password after this update; the old ID is kept on file as replaced.
