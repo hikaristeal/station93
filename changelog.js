@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.19.1', date: '2026-12-03', title: 'Bell: Mark all as read', items: [
+    'The bell\'s "Clear all" is now "Mark all as read": the updates stay in the list and the badge clears.',
+    'Opening the bell no longer marks everything read; new updates stay highlighted until you tap one or press Mark all as read.']},
   {v: '2.19.0', date: '2026-12-03', title: 'Reminders', items: [
     'Reminders show at the top of the Calls tab with the day, time and place - Claude adds them when you ask in a chat, and you get a notification.',
     'Each reminder clears itself at the first sync after it ends, the same day; Dismiss clears one early.',

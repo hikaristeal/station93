@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.19.1 - Bell: Mark all as read (2026-12-03)
+
+- The bell's "Clear all" is now "Mark all as read": the updates stay in the list and the badge clears.
+- Opening the bell no longer marks everything read; new updates stay highlighted until you tap one or press Mark all as read.
+
 ## 2.19.0 - Reminders (2026-12-03)
 
 - Reminders show at the top of the Calls tab with the day, time and place - Claude adds them when you ask in a chat, and you get a notification.

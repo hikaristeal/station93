@@ -440,7 +440,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.19.0';
+  const APPV = '2.19.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -568,13 +568,16 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // ----- notifications bell (header): everything the syncs, Bryx watch and Claude report, newest first -----
   const BELL_KIND = {call: 'New call', approval: 'Approval', claude: 'From Claude', status: 'Service', other: 'Update'};
   function bellAdd(kind, title, body, id) { const L = store.get('bell', []); L.push({at: nowISO(), kind: kind || 'other', title: String(title || ''), body: String(body || ''), id: id ? String(id) : ''}); store.set('bell', L.slice(-80)); bellCount(); }
-  function bellCount() { const b = document.getElementById('bellCount'); if (!b) return; const seen = store.get('bell_seen', ''); const n = store.get('bell', []).filter((x) => x.at > seen).length; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); const btn = document.getElementById('bellBtn'); if (btn) btn.setAttribute('aria-label', n ? `Updates, ${n} new` : 'Updates'); }
-  function openBell() {
-    const seen = store.get('bell_seen', ''); const L = store.get('bell', []).slice().reverse(); store.set('bell_seen', nowISO()); bellCount();
+  function bellCount() { const b = document.getElementById('bellCount'); if (!b) return; const seen = store.get('bell_seen', ''); const rd = new Set(store.get('bell_read', []) || []); const n = store.get('bell', []).filter((x) => x.at > seen && !rd.has(x.at + '|' + x.title)).length; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); const btn = document.getElementById('bellBtn'); if (btn) btn.setAttribute('aria-label', n ? `Updates, ${n} new` : 'Updates'); }
+  function openBell() {   // 2.19.1: opening no longer clears anything; "Mark all as read" keeps the list and clears the badge
+    const seen = store.get('bell_seen', ''); const L = store.get('bell', []).slice().reverse(); const rd = new Set(store.get('bell_read', []) || []);
+    const key = (x) => x.at + '|' + x.title; const isNew = (x) => x.at > seen && !rd.has(key(x));
+    const markOne = (x) => { if (!isNew(x)) return; const r = (store.get('bell_read', []) || []).concat([key(x)]).slice(-200); store.set('bell_read', r); bellCount(); };
+    const unread = L.filter(isNew).length;
     modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Updates'},
-      el('div', {class: 'row'}, el('h2', {text: 'Updates', style: 'margin:0'}), el('span', {class: 'grow'}), L.length ? el('button', {type: 'button', class: 'btn ghost', text: 'Clear all', onclick: () => { store.set('bell', []); bellCount(); closeModal(); toast('Updates cleared'); }}) : null, el('button', {type: 'button', class: 'btn', text: 'Close', onclick: closeModal})),
-      L.length ? el('ul', {class: 'bell-list'}, L.slice(0, 60).map((x) => el('li', {class: x.at > seen ? 'new' : ''},
-        el('button', {type: 'button', 'aria-label': `${BELL_KIND[x.kind] || 'Update'}: ${x.title}${x.id ? ', open the call' : ''}`, onclick: () => { if (x.id && S.reports[x.id]) { closeModal(); show('calls'); openCall(x.id); } }},
+      el('div', {class: 'row'}, el('h2', {text: unread ? `Updates (${unread} new)` : 'Updates', style: 'margin:0'}), el('span', {class: 'grow'}), unread ? el('button', {type: 'button', class: 'btn ghost', text: 'Mark all as read', onclick: () => { store.set('bell_seen', nowISO()); store.set('bell_read', []); bellCount(); closeModal(); openBell(); toast('All marked as read'); }}) : null, el('button', {type: 'button', class: 'btn', text: 'Close', onclick: closeModal})),
+      L.length ? el('ul', {class: 'bell-list'}, L.slice(0, 60).map((x) => el('li', {class: isNew(x) ? 'new' : ''},
+        el('button', {type: 'button', 'aria-label': `${BELL_KIND[x.kind] || 'Update'}: ${x.title}${x.id ? ', open the call' : ''}`, onclick: (e) => { markOne(x); const li = e.currentTarget.closest('li'); if (li) li.classList.remove('new'); if (x.id && S.reports[x.id]) { closeModal(); show('calls'); openCall(x.id); } }},
           el('b', {text: x.title}), x.body ? el('span', {class: 'note', text: x.body}) : null),
         el('span', {class: 'bk', text: `${BELL_KIND[x.kind] || 'Update'} · ${fmtWhen(x.at)}`})))) : el('p', {class: 'note', text: 'No updates yet. New calls, approvals, service changes and messages from Claude show up here.'})));
   }
