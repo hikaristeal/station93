@@ -79,6 +79,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .call .right{text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:300px}
 .pill{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap}
 .age{color:var(--warn);font-weight:600;font-size:12px}
+.rembox .remrow{display:flex;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.rembox .remrow:first-of-type{border-top:0}.remic{font-size:22px}
 .call.b-review{--bar:#A98BF5}.call.lockd{background:color-mix(in srgb,#A98BF5 7%,var(--panel))}.call.lockd .pick input{opacity:.35}.call .lk{margin-right:4px}
 .call.b-needs{--bar:var(--warn)}.call.b-draft,.call.b-c9{--bar:var(--blue)}.call.b-ready{--bar:var(--ok)}.call.b-blocked{--bar:var(--bad)}.call.b-done{--bar:var(--gray)}
 .empty{border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;color:var(--muted)}
@@ -439,7 +440,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.18.1';
+  const APPV = '2.19.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -464,14 +465,14 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   function refreshMe() { const m = meRec(); if (m) { ME = m.name; store.set('me', ME); $('#subT').textContent = `Argyle Fire · ${m.name}${m.number ? ' #' + m.number : ''}`; } }
 
   // ---------- state: kept on this tablet, synced through Google Drive ----------
-  const S = {reports: {}, crew: {}, apparatus: {}, mileage: {}, mileage_archive: {}, requests: {}, servicelog: {}, checks: {}, devices: {}, deleted: {}, tasks: {}, agent_status: {}, chat: {}, ready: false};
+  const S = {reports: {}, crew: {}, apparatus: {}, mileage: {}, mileage_archive: {}, requests: {}, servicelog: {}, checks: {}, devices: {}, deleted: {}, tasks: {}, agent_status: {}, chat: {}, reminders: {}, ready: false};
   let DEK = null, vaultReady = false, vault = {notes: {}, sheets: {}, addr: {}};
   const hasVault = () => { try { return !!localStorage.getItem('st93t.secret'); } catch (e) { return false; } };
   let net = 'wait', view = 'calls';
   (function loadLocal() { const d = store.get('data', null); if (d) { Object.assign(S, d); S.ready = true; } })();
   // notes and narratives are kept encrypted on the device (#49); the plain data file never holds them once a user has signed in
   const persist = () => {
-    const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status, chat: S.chat};
+    const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status, chat: S.chat, reminders: S.reminders};
     const strip = () => { const rs = {}, notes = {}; for (const [id, r] of Object.entries(S.reports)) { if (r.notes || r.narrative) { notes[id] = {n: r.notes || '', x: r.narrative || ''}; const c = Object.assign({}, r); delete c.notes; delete c.narrative; rs[id] = c; } else rs[id] = r; } return {rs, notes}; };
     if (vaultReady && DEK) { const x = strip(); vault.notes = x.notes; store.set('data', Object.assign({reports: x.rs}, base)); saveVault(); }
     else if (hasVault()) store.set('data', Object.assign({reports: strip().rs}, base));
@@ -826,6 +827,10 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const x of j.notices || []) if (x && x.text) { notes.push(String(x.text)); if (!/nothing new/i.test(x.text)) pop('other', 'Station 93', String(x.text), ''); }
     for (const dn of j.requests_done || []) if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()});
     if (j.tasks || j.agents) { const t = applyTasks(j); n += t.n; notes.push(...t.notes); }
+    for (const m of L(j.reminders)) { if (!m || !m.id || !m.start) continue; const rid = String(m.id); const cur = S.reminders[rid]; if (cur && (cur.cleared || newer(cur._mod, g))) continue;
+      S.reminders[rid] = {id: rid, title: String(m.title || 'Reminder').slice(0, 120), start: m.start, end: m.end || '', location: String(m.location || '').slice(0, 120), note: String(m.note || '').slice(0, 300), by: m.by || 'Claude', at: m.at || g, _mod: g || nowISO()}; n++;
+      if (!cur) pop('other', `Reminder: ${S.reminders[rid].title}`, remWhen(S.reminders[rid]), ''); }
+    for (const rid of L(j.reminders_clear)) { const m = S.reminders[String(rid)]; if (m && !m.cleared) { S.reminders[m.id] = Object.assign({}, m, {cleared: true, cleared_at: g || nowISO(), cleared_by: 'Claude (sync)', _mod: g || nowISO()}); n++; } }
     for (const m of L(j.chat)) { if (!m || !m.id || !m.text) continue; const mid = String(m.id); if (S.chat[mid]) continue;   // Command Staff chat (2.18.0)
       const fromId = AG[m.from] ? m.from : 'duty'; S.chat[mid] = {id: mid, at: m.at || g || nowISO(), _mod: m.at || g || nowISO(), from: fromId, by: AG[fromId].name, to: 'you', text: String(m.text).slice(0, 4000), reply_to: m.reply_to || '', report_id: m.report_id ? String(m.report_id) : ''}; n++;
       pop('claude', `${AG[fromId].name}: ${String(m.text).slice(0, 60)}`, 'Command Staff chat - open the Command tab', ''); }   // Command tab: agent tasks + roster status
@@ -842,7 +847,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // ----- ONE shared data file on Drive (sync/station93-data.json): every device (tablet, phone, PC) merges it itself -----
   // Newest record wins (reports by _mod; crew/apparatus by status/assignment time; mileage by page then rows);
   // exact ties are broken the same way on every device so they always agree. Claude only reads it and answers with replies.
-  const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status', 'chat'];
+  const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status', 'chat', 'reminders'];
   let DEV = (() => { let d = store.get('device', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
   const stable = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x);
   const maxs = (...a) => a.filter(Boolean).sort().pop() || '';
@@ -892,6 +897,23 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
   const sigOf = (o) => stable(COLLS.map((c) => asMap(o[c], (r) => c === 'mileage' ? (r.vehicle || r.id) : r.id)));
   let sharedReady = false;
+  // ----- reminders (2.19.0): appointments and to-dos Claude or you add; each clears itself at the first sync after it ends -----
+  const remActive = () => Object.values(S.reminders || {}).filter((m) => m && !m.cleared).sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')));
+  function clearDueReminders() {
+    const now = Date.now(); let n = 0;
+    for (const m of Object.values(S.reminders || {})) { if (!m || m.cleared) continue; const end = Date.parse(m.end || m.start || ''); if (end && now >= end) { const t = nowISO(); S.reminders[m.id] = Object.assign({}, m, {cleared: true, cleared_at: t, cleared_by: 'auto (sync)', _mod: t}); n++; } }
+    for (const m of Object.values(S.reminders || {})) if (m && m.cleared && now - Date.parse(m.cleared_at || 0) > 7 * 86400000) { delete S.reminders[m.id]; n++; }
+    if (n) persist(); return n;
+  }
+  function dismissReminder(id) { const m = S.reminders[id]; if (!m) return; const t = nowISO(); S.reminders[id] = Object.assign({}, m, {cleared: true, cleared_at: t, cleared_by: myName(), _mod: t}); persist(); markDirty(); schedulePush(); render(); }
+  const remWhen = (m) => { const a = new Date(m.start), b = m.end ? new Date(m.end) : null; if (isNaN(a)) return ''; const d = a.toLocaleDateString(undefined, {weekday: 'short', month: 'numeric', day: 'numeric'}); const t = (x) => x.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}); return `${d} · ${t(a)}${b && !isNaN(b) ? '–' + t(b) : ''}`; };
+  function remindersBox() {
+    const list = remActive(); if (!list.length) return null;
+    return el('div', {class: 'sec rembox', style: 'margin:12px 0'}, el('h3', {text: `Reminders (${list.length})`}),
+      list.map((m) => el('div', {class: 'remrow'}, el('span', {class: 'remic', 'aria-hidden': 'true', text: '🔔'}), el('div', {class: 'grow'}, el('b', {text: m.title || 'Reminder'}), el('div', {class: 'note', text: [remWhen(m), m.location].filter(Boolean).join(' · ')}), m.note ? el('div', {class: 'note', text: m.note}) : null),
+        el('button', {type: 'button', class: 'btn ghost', text: 'Dismiss', onclick: () => confirmBox('Dismiss this reminder?', m.title || '', 'Dismiss', () => dismissReminder(m.id))}))),
+      el('p', {class: 'note', text: 'Each reminder clears itself at the first sync after it ends.'}));
+  }
   async function syncShared() {
     let f = null, got = 0;
     if (cfg.sharedId) { try { f = await (await gd(`${API}/files/${cfg.sharedId}?fields=id,modifiedTime,trashed`)).json(); if (f.trashed) { f = null; cfg.sharedId = ''; } } catch (e) { if (e.code === 404) { cfg.sharedId = ''; f = null; } else throw e; } }
@@ -900,6 +922,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (f && f.modifiedTime !== cfg.shared_mod) await pull(f.modifiedTime);
     if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by);
     { const d0 = S.devices[DEV]; const nm = cfg.device_name || ''; const un = (me() || {}).username || ''; if (!(d0 && d0.retired) && (!d0 || d0.name !== nm || d0.user !== un || Date.now() - Date.parse(d0.last_seen || 0) > 6 * 3600000)) S.devices[DEV] = Object.assign({}, d0 || {}, {id: DEV, name: nm, user: un, last_seen: nowISO(), created_at: (d0 && d0.created_at) || nowISO()}); }
+    clearDueReminders();   // reminders clear themselves at the first sync after they end, the same day (2.19.0)
     let mine = sharedPayload();
     if (sigOf(mine) !== cfg.shared_sig) {
       if (cfg.sharedId) { const m = await (await gd(`${API}/files/${cfg.sharedId}?fields=modifiedTime`)).json(); if (m.modifiedTime !== cfg.shared_mod) { await pull(m.modifiedTime); if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by); mine = sharedPayload(); } }   // another device saved a moment ago
@@ -1768,7 +1791,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const search = el('input', {type: 'search', id: 'q', placeholder: 'Search CAD, street, type…', value: q, 'aria-label': 'Search calls'}); search.addEventListener('input', () => { q = search.value; renderList(); });
     const tiles = el('div', {class: 'tiles'}, ['Needs info', 'Under Review', 'Awaiting C9', 'Ready to Complete', 'Blocked'].map((s) => { const n = all.filter((r) => r.stage === s).length; return el('button', {type: 'button', class: 'tile' + (s === 'Ready to Complete' && n ? ' hot' : ''), onclick: () => { filter = s; renderCalls(); }}, el('b', {class: 'c-' + CLS[s], text: String(n)}), el('span', {text: SL(s)})); }));
     const rb = respondBar(); if (rb) v.append(rb);
-    v.append(el('div', {class: 'row'}, el('div', {style: 'flex:1;min-width:220px'}, search), el('button', {type: 'button', class: 'btn primary', text: '+ New call', onclick: () => openCall(null)})), tiles, streakChip(), chips, el('div', {id: 'bulkHost', style: 'margin-top:12px'}), el('div', {class: 'list', id: 'callList', style: 'margin-top:4px'}));
+    v.append(el('div', {class: 'row'}, el('div', {style: 'flex:1;min-width:220px'}, search), el('button', {type: 'button', class: 'btn primary', text: '+ New call', onclick: () => openCall(null)})), remindersBox(), tiles, streakChip(), chips, el('div', {id: 'bulkHost', style: 'margin-top:12px'}), el('div', {class: 'list', id: 'callList', style: 'margin-top:4px'}));
     const nts = store.get('notices', []);
     if (nts.length) v.insertBefore(el('div', {class: 'sec', style: 'margin-bottom:12px'}, el('h3', {}, `From Claude (${nts.length})`, el('span', {class: 'grow'}), el('button', {type: 'button', class: 'link', text: 'Clear', onclick: () => { store.set('notices', []); renderCalls(); }})), el('ul', {class: 'hist'}, nts.slice().reverse().slice(0, 8).map((x) => el('li', {}, el('b', {text: fmtWhen(x.at) + ' '}), x.text)))), v.firstChild);
     renderList();

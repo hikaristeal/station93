@@ -2,6 +2,12 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.19.0 - Reminders (2026-12-03)
+
+- Reminders show at the top of the Calls tab with the day, time and place - Claude adds them when you ask in a chat, and you get a notification.
+- Each reminder clears itself at the first sync after it ends, the same day; Dismiss clears one early.
+- Reminders sync to every device; cleared ones are dropped after 7 days.
+
 ## 2.18.1 - Under Review locked on the Calls list (2026-12-02)
 
 - Calls under review show locked on the main Calls list: 🔒 Under Review pill, purple bar and tint.
