@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.20.1', date: '2026-12-03', title: 'Are you sure? on Dismiss and Done', items: [
+    'Dismiss on a reminder and Done on a Department Tasks/Events item now ask "Are you sure?" before clearing it.']},
   {v: '2.20.0', date: '2026-12-03', title: 'Assignments and Department Tasks/Events', items: [
     'The count tiles on the Calls tab sit inside a bordered ASSIGNMENTS box.',
     'New white Department Tasks/Events tile and filter for station-only items - regular service, station events, appointments and tasks. They never go into FireWorks or report emails.',

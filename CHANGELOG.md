@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.20.1 - Are you sure? on Dismiss and Done (2026-12-03)
+
+- Dismiss on a reminder and Done on a Department Tasks/Events item now ask "Are you sure?" before clearing it.
+
 ## 2.20.0 - Assignments and Department Tasks/Events (2026-12-03)
 
 - The count tiles on the Calls tab sit inside a bordered ASSIGNMENTS box.

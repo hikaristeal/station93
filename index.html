@@ -443,7 +443,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.20.0';
+  const APPV = '2.20.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -917,7 +917,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const list = remActive(); if (!list.length) return null;
     return el('div', {class: 'sec rembox', style: 'margin:12px 0'}, el('h3', {text: `Reminders (${list.length})`}),
       list.map((m) => el('div', {class: 'remrow'}, el('span', {class: 'remic', 'aria-hidden': 'true', text: '🔔'}), el('div', {class: 'grow'}, el('b', {text: m.title || 'Reminder'}), el('div', {class: 'note', text: [remWhen(m), m.location].filter(Boolean).join(' · ')}), m.note ? el('div', {class: 'note', text: m.note}) : null),
-        el('button', {type: 'button', class: 'btn ghost', text: 'Dismiss', onclick: () => confirmBox('Dismiss this reminder?', m.title || '', 'Dismiss', () => dismissReminder(m.id))}))),
+        el('button', {type: 'button', class: 'btn ghost', text: 'Dismiss', onclick: () => confirmBox('Are you sure?', 'Dismiss this reminder: ' + (m.title || ''), 'Dismiss', () => dismissReminder(m.id))}))),
       el('p', {class: 'note', text: 'Each reminder clears itself at the first sync after it ends.'}));
   }
   // ----- Department Tasks/Events (2.20.0): station-only items (regular service, station events, tasks) kept with the reminders; added from + New call -----
@@ -958,7 +958,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const m of rows) { const k = EVK[m.kind] || EVK.event;
       list.append(el('div', {class: 'evrow ' + (m.kind || 'event')}, el('span', {class: 'evic', 'aria-hidden': 'true', text: k.ic}),
         el('div', {}, el('b', {text: m.title || 'Item'}), el('div', {class: 'note', text: [k.label, remWhen(m), m.unit, m.location].filter(Boolean).join(' · ')}), m.note ? el('div', {class: 'note', text: m.note}) : null),
-        el('div', {class: 'row', style: 'gap:6px'}, el('button', {type: 'button', class: 'btn ghost', style: 'color:#1d1d1d', text: 'Edit', onclick: () => eventForm(m.kind, m)}), el('button', {type: 'button', class: 'btn ghost', style: 'color:#1d1d1d', text: 'Done', onclick: () => confirmBox('Mark this done?', m.title || '', 'Done', () => dismissReminder(m.id))})))); }
+        el('div', {class: 'row', style: 'gap:6px'}, el('button', {type: 'button', class: 'btn ghost', style: 'color:#1d1d1d', text: 'Edit', onclick: () => eventForm(m.kind, m)}), el('button', {type: 'button', class: 'btn ghost', style: 'color:#1d1d1d', text: 'Done', onclick: () => confirmBox('Are you sure?', 'Mark this done: ' + (m.title || ''), 'Done', () => dismissReminder(m.id))})))); }
   }
   async function syncShared() {
     let f = null, got = 0;
