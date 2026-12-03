@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.20.0 - Assignments and Department Tasks/Events (2026-12-03)
+
+- The count tiles on the Calls tab sit inside a bordered ASSIGNMENTS box.
+- New white Department Tasks/Events tile and filter for station-only items - regular service, station events, appointments and tasks. They never go into FireWorks or report emails.
+- + New call now asks what you are adding: a Call, Regular service or a Station event (title, type, apparatus, date, start/end, location, notes).
+- Department items can be edited or marked Done, and each one clears itself at the first sync after it ends. Reminders Claude adds land here too.
+
 ## 2.19.1 - Bell: Mark all as read (2026-12-03)
 
 - The bell's "Clear all" is now "Mark all as read": the updates stay in the list and the badge clears.

@@ -60,11 +60,14 @@ button{cursor:pointer}
 .chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 input[type=search],input[type=text],input[type=number],input[type=date],select,textarea{min-height:var(--tap);border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:0 12px;width:100%}
 textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0}
 .tile{border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:12px 14px;text-align:left;min-height:84px}
 .tile b{display:block;font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
 .tile span{font-size:12px;color:var(--muted)}
 .tile.hot{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.assign{border:2px solid var(--line);border-radius:calc(var(--r) + 4px);padding:10px 12px 12px;margin:14px 0;position:relative}.assign>h3{margin:0 0 8px;font:700 13px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.assign .tiles{margin:0}
+.tile.dept{background:#fff;color:#1d1d1d;border:1px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 30%,transparent)}.tile.dept b{color:#1d1d1d}.tile.dept span{color:#444}.tile.on{outline:3px solid var(--blue);outline-offset:1px}
+.evrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:#fff;color:#1d1d1d;border-radius:var(--r);padding:12px 14px;border-left:6px solid #9aa0a6}.evrow .note{color:#555}.evrow.task{border-left-color:#d4a017}.evrow.svc{border-left-color:#3b82f6}.evrow .evic{font-size:24px}
 .c-needs{color:var(--warn)}.c-review{color:#A98BF5}.c-draft,.c-c9{color:var(--blue)}.c-ready{color:var(--ok)}.c-blocked{color:var(--bad)}.c-done{color:var(--gray)}
 .list{display:flex;flex-direction:column;gap:8px}
 .call{display:grid;grid-template-columns:44px 64px 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 10px 0;box-shadow:inset 5px 0 0 var(--bar,var(--line));min-height:68px;text-align:left;width:100%}
@@ -440,7 +443,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.19.1';
+  const APPV = '2.20.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -831,7 +834,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     for (const dn of j.requests_done || []) if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()});
     if (j.tasks || j.agents) { const t = applyTasks(j); n += t.n; notes.push(...t.notes); }
     for (const m of L(j.reminders)) { if (!m || !m.id || !m.start) continue; const rid = String(m.id); const cur = S.reminders[rid]; if (cur && (cur.cleared || newer(cur._mod, g))) continue;
-      S.reminders[rid] = {id: rid, title: String(m.title || 'Reminder').slice(0, 120), start: m.start, end: m.end || '', location: String(m.location || '').slice(0, 120), note: String(m.note || '').slice(0, 300), by: m.by || 'Claude', at: m.at || g, _mod: g || nowISO()}; n++;
+      S.reminders[rid] = {id: rid, title: String(m.title || 'Reminder').slice(0, 120), start: m.start, end: m.end || '', location: String(m.location || '').slice(0, 120), note: String(m.note || '').slice(0, 300), kind: EVK[m.kind] ? m.kind : 'event', dept: m.dept !== false, unit: m.unit || '', by: m.by || 'Claude', at: m.at || g, _mod: g || nowISO()}; n++;
       if (!cur) pop('other', `Reminder: ${S.reminders[rid].title}`, remWhen(S.reminders[rid]), ''); }
     for (const rid of L(j.reminders_clear)) { const m = S.reminders[String(rid)]; if (m && !m.cleared) { S.reminders[m.id] = Object.assign({}, m, {cleared: true, cleared_at: g || nowISO(), cleared_by: 'Claude (sync)', _mod: g || nowISO()}); n++; } }
     for (const m of L(j.chat)) { if (!m || !m.id || !m.text) continue; const mid = String(m.id); if (S.chat[mid]) continue;   // Command Staff chat (2.18.0)
@@ -909,13 +912,53 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (n) persist(); return n;
   }
   function dismissReminder(id) { const m = S.reminders[id]; if (!m) return; const t = nowISO(); S.reminders[id] = Object.assign({}, m, {cleared: true, cleared_at: t, cleared_by: myName(), _mod: t}); persist(); markDirty(); schedulePush(); render(); }
-  const remWhen = (m) => { const a = new Date(m.start), b = m.end ? new Date(m.end) : null; if (isNaN(a)) return ''; const d = a.toLocaleDateString(undefined, {weekday: 'short', month: 'numeric', day: 'numeric'}); const t = (x) => x.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}); return `${d} · ${t(a)}${b && !isNaN(b) ? '–' + t(b) : ''}`; };
+  const remWhen = (m) => { const a = new Date(m.start), b = m.end ? new Date(m.end) : null; if (isNaN(a)) return ''; if (m.allday) return a.toLocaleDateString(undefined, {weekday: 'short', month: 'numeric', day: 'numeric'}) + ' · all day'; const d = a.toLocaleDateString(undefined, {weekday: 'short', month: 'numeric', day: 'numeric'}); const t = (x) => x.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}); return `${d} · ${t(a)}${b && !isNaN(b) ? '–' + t(b) : ''}`; };
   function remindersBox() {
     const list = remActive(); if (!list.length) return null;
     return el('div', {class: 'sec rembox', style: 'margin:12px 0'}, el('h3', {text: `Reminders (${list.length})`}),
       list.map((m) => el('div', {class: 'remrow'}, el('span', {class: 'remic', 'aria-hidden': 'true', text: '🔔'}), el('div', {class: 'grow'}, el('b', {text: m.title || 'Reminder'}), el('div', {class: 'note', text: [remWhen(m), m.location].filter(Boolean).join(' · ')}), m.note ? el('div', {class: 'note', text: m.note}) : null),
         el('button', {type: 'button', class: 'btn ghost', text: 'Dismiss', onclick: () => confirmBox('Dismiss this reminder?', m.title || '', 'Dismiss', () => dismissReminder(m.id))}))),
       el('p', {class: 'note', text: 'Each reminder clears itself at the first sync after it ends.'}));
+  }
+  // ----- Department Tasks/Events (2.20.0): station-only items (regular service, station events, tasks) kept with the reminders; added from + New call -----
+  const EVK = {svc: {label: 'Regular service', ic: '🔧'}, event: {label: 'Station event', ic: '📅'}, task: {label: 'Task', ic: '✔'}};
+  function newWhat() {
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'What are you adding?'}, el('h2', {text: 'What are you adding?'}),
+      el('div', {style: 'display:flex;flex-direction:column;gap:10px'},
+        el('button', {type: 'button', class: 'btn primary', style: 'justify-content:flex-start', text: '🚒  Call - a dispatch or incident report', onclick: () => { closeModal(); openCall(null); }}),
+        el('button', {type: 'button', class: 'btn', style: 'justify-content:flex-start', text: '🔧  Regular service - apparatus or station maintenance', onclick: () => { closeModal(); eventForm('svc'); }}),
+        el('button', {type: 'button', class: 'btn', style: 'justify-content:flex-start', text: '📅  Station event - training, meeting, appointment, task', onclick: () => { closeModal(); eventForm('event'); }})),
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}))));
+  }
+  function eventForm(kind, cur) {
+    const pad = (n) => String(n).padStart(2, '0'); const loc = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const st = cur && cur.start ? new Date(cur.start) : null, en = cur && cur.end ? new Date(cur.end) : null;
+    const f = {title: el('input', {type: 'text', maxlength: 120, value: (cur && cur.title) || ''}), kind: el('select', {}, Object.entries(EVK).map(([k, v]) => el('option', {value: k, text: v.label}))),
+      date: el('input', {type: 'date', value: st ? loc(st) : loc(new Date())}), t1: el('input', {type: 'time', value: st ? hm(st) : ''}), t2: el('input', {type: 'time', value: en ? hm(en) : ''}),
+      unit: el('select', {}, el('option', {value: '', text: 'Station (no apparatus)'}), Object.keys(S.mileage || {}).sort().map((u) => el('option', {value: u, text: u}))),
+      where: el('input', {type: 'text', maxlength: 120, value: (cur && cur.location) || 'Station 93'}), note: el('textarea', {rows: 2, maxlength: 300})};
+    f.kind.value = (cur && cur.kind) || kind || 'event'; f.unit.value = (cur && cur.unit) || ''; f.note.value = (cur && cur.note) || '';
+    const save = () => { const title = f.title.value.trim(); if (!title) { toast('Give it a title'); f.title.focus(); return; } if (!f.date.value) { toast('Pick the date'); return; }
+      const s1 = new Date(`${f.date.value}T${f.t1.value || '00:00'}`), e1 = f.t2.value ? new Date(`${f.date.value}T${f.t2.value}`) : new Date(`${f.date.value}T23:59`);
+      if (e1 < s1) { toast('The end time is before the start'); return; }
+      const t = nowISO(); const id = (cur && cur.id) || 'ev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      S.reminders[id] = Object.assign({}, cur || {}, {id, kind: f.kind.value, dept: true, title, start: s1.toISOString(), end: e1.toISOString(), allday: !f.t1.value, unit: f.unit.value, location: f.where.value.trim(), note: f.note.value.trim(), by: (cur && cur.by) || myName(), at: (cur && cur.at) || t, _mod: t});
+      persist(); markDirty(); schedulePush(); closeModal(); filter = 'Dept'; store.set('filter', 'Dept'); render(); toast(`${EVK[f.kind.value].label} added - it clears itself after it ends`); };
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': cur ? 'Edit department item' : 'New department item'}, el('h2', {text: cur ? 'Edit department item' : (kind === 'svc' ? 'New regular service' : 'New station event')}),
+      el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'Title', f.title), el('label', {}, 'Type', f.kind), el('label', {}, 'Apparatus', f.unit), el('label', {}, 'Date', f.date), el('label', {}, 'Location', f.where), el('label', {}, 'Start (blank = all day)', f.t1), el('label', {}, 'End', f.t2), el('label', {class: 'span2'}, 'Notes', f.note)),
+      el('p', {class: 'note', text: 'Department-only items - they never go into FireWorks or report emails. Each one clears itself at the first sync after it ends.'}),
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn primary', text: cur ? 'Save' : 'Add', onclick: save}))));
+    setTimeout(() => f.title.focus(), 50);
+  }
+  function renderDept(ql) {
+    const list = $('#callList'); list.replaceChildren(); picked.clear(); renderBulk();
+    const rows = remActive().filter((m) => !ql || [m.title, m.location, m.note, m.unit].join(' ').toLowerCase().includes(ql));
+    list.append(el('div', {class: 'row', style: 'margin:4px 0 8px'}, el('span', {class: 'note grow', text: 'Department Tasks/Events - station-only items, not reports.'}), el('button', {type: 'button', class: 'btn', text: '+ Add', onclick: () => newWhat()})));
+    if (!rows.length) { list.append(el('div', {class: 'empty', text: 'Nothing scheduled. Use + New call > Regular service or Station event.'})); return; }
+    for (const m of rows) { const k = EVK[m.kind] || EVK.event;
+      list.append(el('div', {class: 'evrow ' + (m.kind || 'event')}, el('span', {class: 'evic', 'aria-hidden': 'true', text: k.ic}),
+        el('div', {}, el('b', {text: m.title || 'Item'}), el('div', {class: 'note', text: [k.label, remWhen(m), m.unit, m.location].filter(Boolean).join(' · ')}), m.note ? el('div', {class: 'note', text: m.note}) : null),
+        el('div', {class: 'row', style: 'gap:6px'}, el('button', {type: 'button', class: 'btn ghost', style: 'color:#1d1d1d', text: 'Edit', onclick: () => eventForm(m.kind, m)}), el('button', {type: 'button', class: 'btn ghost', style: 'color:#1d1d1d', text: 'Done', onclick: () => confirmBox('Mark this done?', m.title || '', 'Done', () => dismissReminder(m.id))})))); }
   }
   async function syncShared() {
     let f = null, got = 0;
@@ -1790,17 +1833,19 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const v = $('#v-calls'); v.replaceChildren();
     const all = Object.values(S.reports).filter((r) => !r.test);
     if (!S.ready && !all.length) { v.append(el('div', {class: 'empty', text: 'No calls on this tablet yet. Open Settings, connect Google Drive, then tap Sync now.'})); return; }
-    const chips = el('div', {class: 'row'}, [['', 'All open'], ...STAGES.map((s) => [s, SL(s)]), ['Mine', 'Assigned to me'], ['Tests', 'Tests']].map(([k, l]) => el('button', {type: 'button', class: 'chip' + (filter === k ? ' on' : ''), text: l, onclick: () => { filter = k; store.set('filter', k); renderCalls(); }})));
+    const chips = el('div', {class: 'row'}, [['', 'All open'], ...STAGES.map((s) => [s, SL(s)]), ['Mine', 'Assigned to me'], ['Dept', 'Department Tasks/Events'], ['Tests', 'Tests']].map(([k, l]) => el('button', {type: 'button', class: 'chip' + (filter === k ? ' on' : ''), text: l, onclick: () => { filter = k; store.set('filter', k); renderCalls(); }})));
     const search = el('input', {type: 'search', id: 'q', placeholder: 'Search CAD, street, type…', value: q, 'aria-label': 'Search calls'}); search.addEventListener('input', () => { q = search.value; renderList(); });
-    const tiles = el('div', {class: 'tiles'}, ['Needs info', 'Under Review', 'Awaiting C9', 'Ready to Complete', 'Blocked'].map((s) => { const n = all.filter((r) => r.stage === s).length; return el('button', {type: 'button', class: 'tile' + (s === 'Ready to Complete' && n ? ' hot' : ''), onclick: () => { filter = s; renderCalls(); }}, el('b', {class: 'c-' + CLS[s], text: String(n)}), el('span', {text: SL(s)})); }));
+    const tiles = el('div', {class: 'assign', role: 'group', 'aria-label': 'Assignments'}, el('h3', {text: 'Assignments'}), el('div', {class: 'tiles'}, ['Needs info', 'Under Review', 'Awaiting C9', 'Ready to Complete', 'Blocked'].map((s) => { const n = all.filter((r) => r.stage === s).length; return el('button', {type: 'button', class: 'tile' + (s === 'Ready to Complete' && n ? ' hot' : '') + (filter === s ? ' on' : ''), onclick: () => { filter = s; store.set('filter', s); renderCalls(); }}, el('b', {class: 'c-' + CLS[s], text: String(n)}), el('span', {text: SL(s)})); }),
+      el('button', {type: 'button', class: 'tile dept' + (filter === 'Dept' ? ' on' : ''), onclick: () => { filter = 'Dept'; store.set('filter', 'Dept'); renderCalls(); }}, el('b', {text: String(remActive().length)}), el('span', {text: 'Department Tasks/Events'}))));
     const rb = respondBar(); if (rb) v.append(rb);
-    v.append(el('div', {class: 'row'}, el('div', {style: 'flex:1;min-width:220px'}, search), el('button', {type: 'button', class: 'btn primary', text: '+ New call', onclick: () => openCall(null)})), remindersBox(), tiles, streakChip(), chips, el('div', {id: 'bulkHost', style: 'margin-top:12px'}), el('div', {class: 'list', id: 'callList', style: 'margin-top:4px'}));
+    v.append(el('div', {class: 'row'}, el('div', {style: 'flex:1;min-width:220px'}, search), el('button', {type: 'button', class: 'btn primary', text: '+ New call', onclick: () => newWhat()})), (filter === 'Dept' ? '' : (remindersBox() || '')), tiles, streakChip(), chips, el('div', {id: 'bulkHost', style: 'margin-top:12px'}), el('div', {class: 'list', id: 'callList', style: 'margin-top:4px'}));
     const nts = store.get('notices', []);
     if (nts.length) v.insertBefore(el('div', {class: 'sec', style: 'margin-bottom:12px'}, el('h3', {}, `From Claude (${nts.length})`, el('span', {class: 'grow'}), el('button', {type: 'button', class: 'link', text: 'Clear', onclick: () => { store.set('notices', []); renderCalls(); }})), el('ul', {class: 'hist'}, nts.slice().reverse().slice(0, 8).map((x) => el('li', {}, el('b', {text: fmtWhen(x.at) + ' '}), x.text)))), v.firstChild);
     renderList();
   }
   function renderList() {
     const ql = q.toLowerCase();
+    if (filter === 'Dept') { renderDept(ql); return; }
     const rows = Object.values(S.reports).sort((a, b) => (b.num || 0) - (a.num || 0)).filter((r) => {
       if (filter === 'Tests') { if (!r.test) return false; } else if (r.test) return false; else if (filter === 'Mine') { if (!(r.assigned_to === ME && OPEN.includes(r.stage))) return false; } else if (filter) { if (r.stage !== filter) return false; } else if (!OPEN.includes(r.stage)) return false;
       return !ql || [r.cad, r.type, r.area, r.units, r.needs, r.num].join(' ').toLowerCase().includes(ql);
