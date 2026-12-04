@@ -443,7 +443,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.20.1';
+  const APPV = '2.20.2';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -896,7 +896,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     purgeDeleted(); return n;
   }
   function sharedPayload(tests) {
-    const o = {v: 1, app: 'Station 93', updated_at: nowISO(), updated_by: DEV, device_name: cfg.device_name || '', sync_requested_at: cfg.sync_requested_at || null};
+    const o = Object.assign({}, store.get('shared_extra', {}), {v: 1, app: 'Station 93', updated_at: nowISO(), updated_by: DEV, device_name: cfg.device_name || '', sync_requested_at: cfg.sync_requested_at || null});   // 2.20.2: keeps parts of the file this version doesn't know
     for (const c of COLLS) o[c] = c === 'reports' ? Object.fromEntries(Object.entries(S.reports).filter(([, r]) => tests || !r.test)) : (S[c] || {});
     const sl = Object.values(o.servicelog); if (sl.length > 500) o.servicelog = Object.fromEntries(sl.sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-500).map((r) => [r.id, r]));
     return o;
@@ -964,7 +964,8 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     let f = null, got = 0;
     if (cfg.sharedId) { try { f = await (await gd(`${API}/files/${cfg.sharedId}?fields=id,modifiedTime,trashed`)).json(); if (f.trashed) { f = null; cfg.sharedId = ''; } } catch (e) { if (e.code === 404) { cfg.sharedId = ''; f = null; } else throw e; } }
     if (!f) { f = (await find(`name='${SHARED}' and '${cfg.syncId}' in parents`))[0] || null; if (f) cfg.sharedId = f.id; }
-    const pull = async (mod) => { const j = await getJSON(cfg.sharedId); got += mergeShared(j); cfg.shared_mod = mod; cfg.shared_sig = sigOf(j); cfg.shared_by = j.device_name || j.updated_by || ''; cfg.shared_at = j.updated_at || mod; persist(); };
+    if (store.get('pulled_v', '') !== APPV) { cfg.shared_mod = ''; store.set('pulled_v', APPV); }   // 2.20.2: a new version re-reads the whole shared file once
+    const pull = async (mod) => { const j = await getJSON(cfg.sharedId); got += mergeShared(j); store.set('shared_extra', Object.fromEntries(Object.entries(j).filter(([k]) => !COLLS.includes(k) && !['v', 'app', 'updated_at', 'updated_by', 'device_name', 'sync_requested_at'].includes(k)))); cfg.shared_mod = mod; cfg.shared_sig = sigOf(j); cfg.shared_by = j.device_name || j.updated_by || ''; cfg.shared_at = j.updated_at || mod; persist(); };
     if (f && f.modifiedTime !== cfg.shared_mod) await pull(f.modifiedTime);
     if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by);
     { const d0 = S.devices[DEV]; const nm = cfg.device_name || ''; const un = (me() || {}).username || ''; if (!(d0 && d0.retired) && (!d0 || d0.name !== nm || d0.user !== un || Date.now() - Date.parse(d0.last_seen || 0) > 6 * 3600000)) S.devices[DEV] = Object.assign({}, d0 || {}, {id: DEV, name: nm, user: un, last_seen: nowISO(), created_at: (d0 && d0.created_at) || nowISO()}); }
@@ -2842,6 +2843,15 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (view === 'settings') renderSettings();
     if (ready && !was) toast('A Station 93 update is ready - see Settings');
   }
+  // 2.20.2: updates install themselves when the device is quiet (locked, or 2 min idle with nothing open); everything is saved first
+  function autoInstall() {
+    const w = swReg && swReg.waiting; if (!upd.ready || installing || !w) return;
+    if (!(isLocked() || (Date.now() - lastAct > 120000 && !KEEPERS.size && !$('#modalHost').children.length))) return;
+    try { keepFlush(); persist(); } catch (e) { /* keep going */ }
+    installing = true; w.postMessage({type: 'SKIP_WAITING'}); setTimeout(() => { if (installing) location.reload(); }, 4000);
+  }
+  setInterval(autoInstall, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && swReg && !upd.ready) swReg.update().catch(() => {}); });
   function watchReg(reg) {
     if (reg.waiting && navigator.serviceWorker.controller) setReady(true);
     reg.addEventListener('updatefound', () => { const w = reg.installing; if (!w) return; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) setReady(true); }); });

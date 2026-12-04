@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.20.2', date: '2026-12-03', title: 'Automatic updates', items: [
+    'Updates now install themselves when the device is quiet: locked, or idle for 2 minutes with nothing open. Your work is saved first.', 'After an update, the app re-reads the whole shared file once, so features that are new on this device (like reminders) fill in right away.', 'Older versions no longer drop parts of the shared file they do not know about.']},
   {v: '2.20.1', date: '2026-12-03', title: 'Are you sure? on Dismiss and Done', items: [
     'Dismiss on a reminder and Done on a Department Tasks/Events item now ask "Are you sure?" before clearing it.']},
   {v: '2.20.0', date: '2026-12-03', title: 'Assignments and Department Tasks/Events', items: [
