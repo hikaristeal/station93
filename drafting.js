@@ -197,7 +197,7 @@
   // ---------- narrative builder: only what is in the fields; every gap is [?] ----------
   // 2.31.0: the built narrative follows Alex's own structure (the narrative skill, from ~50 of his sent reports):
   // dispatch line -> units responded and arrived -> what they found -> patient -> medics / outcome -> his closing line.
-  // Only what is filled in is used; every gap is [?]. The email adds the blank line and EOR:ABishop#968.
+  // Only what is filled in is used; every gap is [?]. The email adds the AVFD units line and EOR:ABishop#968.
   const unitName = (u) => String(u || '').toUpperCase().replace(/^EG(?=\d)/, 'E').replace(/^AS(?=\d)/, 'A');
   const tagOf = (m) => { const c = Object.values(A.S.crew).find((x) => x.name === m); const n = c && c.number && c.number !== '—' ? String(c.number).replace(/^#/, '') : '';
     if (n) return `(#${n})`; const p = String(m || '').trim().split(/\s+/); return p.length > 1 ? `(${p[0][0]}.${p[p.length - 1]})` : p[0] ? `(${p[0]})` : ''; };
@@ -336,7 +336,7 @@
             h('p', {class: 'genbanner', id: 'dkGen', hidden: true, text: 'Generated - check it. This draft was built from the report fields only. Read every sentence, fill every [?], and fix anything that is not what happened.'}),
             h('textarea', {id: 'dk-narr', 'data-f': 'narrative', spellcheck: 'true', 'aria-label': 'Report narrative', placeholder: 'AVFD was dispatched to…'}),
             h('div', {class: 'narrhints', id: 'dkNarrHints'}),
-            h('p', {class: 'hint', text: `The email is built from this text only: To ${TO}, subject = full CAD #, body = narrative, a blank line, then ${EOR}.`})),
+            h('p', {class: 'hint', text: `The email is built from this text only: To ${TO}, subject = full CAD #, body = narrative, a blank line, AVFD units (apparatus with fire numbers), a blank line, then ${EOR}.`})),
           field('Private notes - not in the report, not emailed (no patient names)', 'notes', {rows: '3'}, 'full'))));
 
     const side = h('aside', {class: 'dkcol dkside'},
@@ -696,7 +696,12 @@
       return h('a', {class: 'secnav' + (n ? ' has' : ''), href: '#' + id, onclick: (e) => { e.preventDefault(); jump(id); }}, label, n ? h('span', {class: 'n', text: String(n)}) : null); }));
   }
   const jump = (id) => { const el = host.querySelector('#' + id); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); };
-  function emailText() { return {to: TO, subject: d.cad || 'CAD # pending', body: d.narrative.trim() ? `${d.narrative.trim()}\n\n${EOR}` : ''}; }
+  // 2.33.0: email body = narrative, blank line, "AVFD units: <apparatus with fire numbers>", blank line, EOR
+  function unitsLine() {
+    const us = d.unitcrew.filter((u) => u.unit).map((u) => { const tags = u.members.map(tagOf).filter(Boolean); return unitName(u.unit) + (tags.length > 1 ? ' ' : '') + tags.join(''); });
+    return 'AVFD units: ' + (us.length ? us.join(', ') : '[?]');
+  }
+  function emailText() { return {to: TO, subject: d.cad || 'CAD # pending', body: d.narrative.trim() ? `${d.narrative.trim()}\n\n${unitsLine()}\n\n${EOR}` : ''}; }
   const emailFull = () => { if (!d) return ''; const e = emailText(); return e.body ? `To: ${e.to}\nSubject: ${e.subject}\n\n${e.body}` : ''; };
   function renderEmail() {
     const e = emailText(); $('#dkSubj').textContent = e.subject; $('#dkBody').textContent = e.body || 'The narrative is empty - nothing to copy yet.';

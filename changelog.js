@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.33.0', date: '2026-12-06', title: 'AVFD units line in the report email', items: [
+    "Report email: between the narrative and EOR:ABishop#968 there is now an 'AVFD units' line listing each apparatus with its crew's fire numbers, written the narrative way - e.g. 'AVFD units: E906(#968), A903(#901)', two on one unit 'E906 (#968)(#959)', POV(#959) for a member in his own vehicle.",
+    "Body is now: narrative, blank line, AVFD units line, blank line, EOR:ABishop#968. A report with no units yet shows 'AVFD units: [?]'."]},
   {v: '2.32.0', date: '2026-12-06', title: 'Import CAD / Bryx data', items: [
     "Drafting desk, Dispatch card: new IMPORT CAD / BRYX DATA button. It finds the call's Bryx dispatch email (by CAD #, Bryx incident, or street and time) and the Bryx pop-up the PC caught, and lists what each report field would get.",
     "It can fill: CAD # (when the call's number was a guess), call date and dispatch time, dispatch call type (with the dispatcher's CAD note, e.g. 'Lift assist (fire)'), street, cross streets, map position, district / zone, other agencies' units (e.g. MD4), and the CAD notes into your notes. Empty fields are ticked for you; untick anything you don't want. Nothing else changes.",

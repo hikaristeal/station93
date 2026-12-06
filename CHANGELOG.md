@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.0 - AVFD units line in the report email (2026-12-06)
+
+- Report email: between the narrative and EOR:ABishop#968 there is now an 'AVFD units' line listing each apparatus with its crew's fire numbers, written the narrative way - e.g. 'AVFD units: E906(#968), A903(#901)', two on one unit 'E906 (#968)(#959)', POV(#959) for a member in his own vehicle.
+- Body is now: narrative, blank line, AVFD units line, blank line, EOR:ABishop#968. A report with no units yet shows 'AVFD units: [?]'.
+
 ## 2.32.0 - Import CAD / Bryx data (2026-12-06)
 
 - Drafting desk, Dispatch card: new IMPORT CAD / BRYX DATA button. It finds the call's Bryx dispatch email (by CAD #, Bryx incident, or street and time) and the Bryx pop-up the PC caught, and lists what each report field would get.
