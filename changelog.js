@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.20.5', date: '2026-12-06', title: 'New icon', items: [
+    'New app icon: AVFD 93 on a flame.']},
   {v: '2.20.4', date: '2026-12-06', title: 'New PC helper for Bryx pop-ups', items: [
     'Bryx pop-ups now come from the new Station 93 helper on the Admin PC (helper folder), so the old PC app is no longer needed. Its catches arrive in sync\\bryx-notifications.json and show in the bell on every device.']},
   {v: '2.20.3', date: '2026-12-06', title: 'Bryx dispatch pop-ups from the PC', items: [
