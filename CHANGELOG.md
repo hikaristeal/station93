@@ -2,6 +2,12 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.20.3 - Bryx dispatch pop-ups from the PC (2026-12-06)
+
+- The PC now watches the Bryx 911 pop-ups and writes what it caught into the shared file. Each catch shows in the bell and as an Android notification, with the address, units and call type.
+- Tap a Bryx entry to see exactly what was caught. Start call fills the new call's address and type; nothing is recorded until you save it.
+- Catches are kept apart in the shared file (newest 100) and can be turned off on the PC under Settings > Bryx notifications.
+
 ## 2.20.2 - Automatic updates (2026-12-03)
 
 - Updates now install themselves when the device is quiet: locked, or idle for 2 minutes with nothing open. Your work is saved first.
