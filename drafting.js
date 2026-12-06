@@ -158,14 +158,16 @@
     add('dtype', 'Dispatch call type', 'req', !!d.type.trim(), 'dk-basics');
     add('type', 'NERIS incident type (first is primary)', 'req', d.ntypes.length > 0, 'dk-class', d.ntypes.length ? `${d.ntypes.length} of 3` : 'Pick up to three');
     add('loctype', 'Location type', 'req', !!d.loc, 'dk-class');
-    add('onscene', 'Dispatched and on-scene times', 'req', !!(t.dispatch && t.onScene), 'dk-times');
-    add('chrono', 'Times are in order', 'req', !chronoIssue(t), 'dk-times', chronoIssue(t));
+    add('onscene', 'Dispatched and on-scene times', 'quality',   // 2.30.2: times are no longer required
+       !!(t.dispatch && t.onScene), 'dk-times');
+    add('chrono', 'Times are in order', 'quality', !chronoIssue(t), 'dk-times', chronoIssue(t));
     add('zone', 'District and zone resolved', 'req', !!(d.zone && d.district), 'dk-location', d.zone ? `${d.district} · ${d.zone}` : 'Use Find district & zone');
     add('oic', 'Officer in charge', 'req', !!d.oic.trim(), 'dk-units');
     const crewed = d.unitcrew.some((u) => u.unit && u.members.length);
     add('units', 'At least one unit with crew', 'req', crewed, 'dk-units', crewed ? '' : 'Add the unit and who rode');
     const w = words(d.narrative);
-    add('narr', 'Narrative drafted (80+ words)', 'req', w >= 80, 'dk-narrative', w ? `${w} words` : 'Write it, or build it from the fields and check it');
+    add('narr', 'Narrative written', 'req', w > 0,   // 2.30.2: no minimum length
+       'dk-narrative', w ? `${w} words` : 'Write it, or build it from the fields and check it');
     const gaps = (d.narrative.match(/\[[^\]]*\?\]/g) || []).length;
     add('gaps', 'No [?] gaps left in the narrative', 'req', !gaps, 'dk-narrative', gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} to fill` : '');
     const hits = phi(privText(d));

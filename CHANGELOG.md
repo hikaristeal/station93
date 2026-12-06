@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.30.2 - No 80-word minimum; times not required (2026-12-06)
+
+- Drafting desk: the narrative no longer needs 80 words. Any written narrative counts as done, so Send for approval and Mark Ready to Complete are not held back by length.
+- Times are no longer required either: dispatched / on-scene times and their order move from Required to the quality list - still shown as a reminder, but they don't block sending. The [?] gap and patient-detail checks still apply.
+
 ## 2.30.1 - Awaiting approval: Administrator unlock only (2026-12-06)
 
 - A report sent for approval stays PIN-locked until its approval status changes (913 or C9 sent back by Claude, or ticked in Approvals by an Administrator).

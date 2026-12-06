@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.30.2', date: '2026-12-06', title: 'No 80-word minimum; times not required', items: [
+    "Drafting desk: the narrative no longer needs 80 words. Any written narrative counts as done, so Send for approval and Mark Ready to Complete are not held back by length." ,
+    "Times are no longer required either: dispatched / on-scene times and their order move from Required to the quality list - still shown as a reminder, but they don't block sending. The [?] gap and patient-detail checks still apply."]},
   {v: '2.30.1', date: '2026-12-06', title: 'Awaiting approval: Administrator unlock only', items: [
     "A report sent for approval stays PIN-locked until its approval status changes (913 or C9 sent back by Claude, or ticked in Approvals by an Administrator).",
     "Only an Administrator can unlock it by hand: the desk shows 'Administrator unlock' to Administrators and no unlock button to anyone else. The call sheet and bulk changes on the Calls tab follow the same rule. Reports Claude is reviewing unlock with the PIN as before."]},
