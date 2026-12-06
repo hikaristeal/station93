@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-FSPZ6e5O6emCTWm5BFL0BFYgIhK2+rT5r9xYX1Iyc5U=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-+F4Lwy3+xWoYwJb1lza28ohk/c6cYN+t0yofFPJ9SaU=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -138,6 +138,7 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .mtable td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 /* crew */
+.card .rmrow{align-self:flex-end;min-height:32px;padding:0 12px;font-size:12.5px;color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 5px 0 0 var(--bar,var(--line))}
 .card.in{--bar:var(--ok)}.card.out{--bar:var(--bad)}
@@ -508,7 +509,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.27.1';
+  const APPV = '2.28.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -929,7 +930,12 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       await deleteCalls([x]); toast(`Deleted ${x.test ? x.cad : 'call ' + x.num}`); if (done) done(); render();
     });
   }
-  function purgeDeleted() { for (const [id, d] of Object.entries(S.deleted || {})) { const r = S.reports[id]; if (r && !newer(r._mod, d.at)) delete S.reports[id]; } }
+  // 2.28.0: crew / apparatus removals use the same tombstones, keyed 'crew:<id>' / 'apparatus:<id>'. A record added again later
+  // (newer _mod) survives the old tombstone.
+  const rowMod = (r) => [r._mod, r.status_at, r.assigned_at].filter(Boolean).sort().pop() || '';
+  function purgeDeleted() { for (const [id, d] of Object.entries(S.deleted || {})) {
+    const m = /^(crew|apparatus):(.+)$/.exec(id); if (m) { const r = S[m[1]][m[2]]; if (r && !newer(rowMod(r), d.at)) delete S[m[1]][m[2]]; continue; }
+    const r = S.reports[id]; if (r && !newer(r._mod, d.at)) delete S.reports[id]; } }
   // who approved: explicit flags first ({a913: true} / {c9: true}), else "913" / "C9" / "Chief 9" in by, approver or text
   function apWho(ap) { const w = []; if (ap.a913 === true) w.push('a913'); if (ap.c9 === true) w.push('c9'); if (w.length) return w;
     const tx = String(ap.text || ''); if (ap.a913 === false || ap.c9 === false || /correct|declin|reject|not approv|denied|returned|send back|sent back/i.test(tx)) return w;   // a correction is never an approval
@@ -2773,22 +2779,69 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function renderCrew() {
     const v = $('#v-crew'); v.replaceChildren();
     const ap = Object.values(S.apparatus).sort((a, b) => a.unit.localeCompare(b.unit)); const cr = Object.values(S.crew).sort((a, b) => (b.name === ME) - (a.name === ME) || a.name.localeCompare(b.name));
-    if (!ap.length && !cr.length) { v.append(el('div', {class: 'empty', text: S.ready ? 'No crew or apparatus yet.' : 'Loading…'})); return; }
+    const head = (text, btn, fn, mt) => el('div', {class: 'row', style: `margin:${mt}px 0 10px;align-items:center`}, el('h2', {style: 'font:700 20px var(--display);margin:0', text}), el('span', {class: 'grow'}),
+      isOfficer() ? el('button', {type: 'button', class: 'btn', text: btn, onclick: fn}) : null);
+    const rm = (what, fn) => isOfficer() ? el('button', {type: 'button', class: 'btn ghost rmrow', text: 'Remove', title: 'Remove ' + what + ' - your PIN is asked', onclick: fn}) : null;
+    if (!ap.length && !cr.length) { v.append(head('Apparatus', '+ Add apparatus', addApparatus, 0), head('Crew', '+ Add crew member', addCrew, 20), el('div', {class: 'empty', text: S.ready ? 'No crew or apparatus yet.' : 'Loading…'})); return; }
     const chip = (text, title, fn) => el('button', {type: 'button', class: 'member', title, text: text + ' ×', onclick: fn});
-    v.append(el('h2', {style: 'font:700 20px var(--display);margin:0 0 10px', text: 'Apparatus'}), el('div', {class: 'cards'}, ap.map((a) => {
+    v.append(head('Apparatus', '+ Add apparatus', addApparatus, 0), el('div', {class: 'cards'}, ap.map((a) => {
       const on = cr.filter((c) => units(c.assigned).includes(a.unit));
       const add = el('select', {'aria-label': 'Assign crew to ' + a.unit}, el('option', {value: '', text: '+ Assign crew'}), cr.filter((c) => !on.includes(c)).map((c) => el('option', {value: c.id, text: c.name + (c.number && c.number !== '—' ? ` (#${c.number})` : '')})));
       add.addEventListener('change', () => { const c = S.crew[add.value]; if (c) setAssigned(c, units(c.assigned).concat([a.unit])); });
       return el('div', {class: 'card ' + (a.status === 'In service' ? 'in' : a.status === 'Out of service' ? 'out' : '')}, el('div', {class: 'row'}, el('b', {text: a.unit}), el('span', {class: 'grow'}), el('span', {class: 'note', text: a.status || 'Not set'})),
-        el('div', {class: 'row'}, on.length ? on.map((c) => chip(c.name, `Take ${c.name} off ${a.unit}`, () => setAssigned(c, units(c.assigned).filter((u) => u !== a.unit)))) : el('span', {class: 'note', text: 'No crew assigned'})), add, seg('apparatus', a), ...apparatusExtras(a));
+        el('div', {class: 'row'}, on.length ? on.map((c) => chip(c.name, `Take ${c.name} off ${a.unit}`, () => setAssigned(c, units(c.assigned).filter((u) => u !== a.unit)))) : el('span', {class: 'note', text: 'No crew assigned'})), add, seg('apparatus', a), ...apparatusExtras(a), rm(a.unit, () => removeRow('apparatus', a)));
     })),
-      el('h2', {style: 'font:700 20px var(--display);margin:20px 0 10px', text: 'Crew'}), el('div', {class: 'cards'}, cr.map((c) => {
+      head('Crew', '+ Add crew member', addCrew, 20), el('div', {class: 'cards'}, cr.map((c) => {
         const mine = units(c.assigned);
         const add = el('select', {'aria-label': 'Add apparatus for ' + c.name}, el('option', {value: '', text: mine.length ? '+ Add apparatus' : 'Not assigned - add…'}), ap.map((a) => a.unit).filter((u) => !mine.includes(u)).map((u) => el('option', {value: u, text: u})));
         add.addEventListener('change', () => { if (add.value) setAssigned(c, mine.concat([add.value])); });
         return el('div', {class: 'card ' + (c.status === 'In service' ? 'in' : c.status === 'Out of service' ? 'out' : '')}, el('div', {class: 'row'}, el('b', {text: c.name + (c.number && c.number !== '—' ? ` #${c.number}` : '')}), el('span', {class: 'grow'}), el('span', {class: 'note', text: c.status || 'Not set'})), el('div', {class: 'note', text: c.role || ''}),
-          el('div', {class: 'row'}, el('span', {class: 'note', text: 'On apparatus:'}), mine.map((u) => chip(u, `Take ${c.name} off ${u}`, () => setAssigned(c, mine.filter((x) => x !== u)))), add), seg('crew', c));
+          el('div', {class: 'row'}, el('span', {class: 'note', text: 'On apparatus:'}), mine.map((u) => chip(u, `Take ${c.name} off ${u}`, () => setAssigned(c, mine.filter((x) => x !== u)))), add), seg('crew', c), c.name === ME ? null : rm(c.name, () => removeRow('crew', c)));
       })));
+  }
+  // 2.28.0: add / remove crew and apparatus (officers). Removing asks for the PIN and leaves a tombstone so the old PC app's
+  // snapshot or another device can't bring the record back; past calls and mileage logs are not touched.
+  const CREW_ROLES = ['Chief', 'Assistant Chief', 'Captain', 'Lieutenant', 'Acting Lieutenant', 'Engineer', 'Firefighter', 'EMT', 'Paramedic', 'Probationary', 'Support'];
+  function addForm(title, fields, onSave) {
+    const err = el('p', {class: 'note', style: 'color:var(--bad)', hidden: true});
+    const save = async () => { const vals = {}; for (const f of fields) vals[f.k] = f.get(); const msg = await onSave(vals); if (msg) { err.textContent = msg; err.hidden = false; return; } closeModal(); };
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': title}, el('h2', {text: title}), ...fields.map((f) => f.el), err,
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn primary', text: 'Add', onclick: save}))));
+    setTimeout(() => { const i = $('#modalHost input'); if (i) i.focus(); }, 50);
+  }
+  const fIn = (k, label, o = {}) => { const i = el('input', Object.assign({type: 'text', autocomplete: 'off'}, o)); return {k, get: () => i.value.trim(), el: el('label', {class: 'f', style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:10px'}, el('span', {class: 'note', text: label}), i)}; };
+  const fSel = (k, label, opts, val) => { const i = el('select', {}, opts.map((o) => el('option', {value: o, text: o || '—', selected: o === val}))); return {k, get: () => i.value, el: el('label', {class: 'f', style: 'display:flex;flex-direction:column;gap:4px;margin-bottom:10px'}, el('span', {class: 'note', text: label}), i)}; };
+  function addApparatus() {
+    if (!isOfficer()) { toast('Officers add apparatus'); return; }
+    addForm('Add apparatus', [fIn('unit', 'Unit (e.g. EG906, A903, TA905)', {maxlength: '12'}), fSel('status', 'Status', ['In service', 'Out of service', 'Not set'], 'In service')], async (v) => {
+      const unit = v.unit.toUpperCase().replace(/\s+/g, ''); if (!/^[A-Z0-9-]{2,12}$/.test(unit)) return 'Use letters and numbers only, like EG906.';
+      if (Object.values(S.apparatus).some((a) => a.unit === unit)) return unit + ' is already on the list.';
+      const at = nowISO(); await put('apparatus/' + unit, {id: unit, unit, status: v.status === 'Not set' ? '' : v.status, status_at: at, status_by: cfg.device_name || (me() || {}).username || 'tablet', _mod: at});
+      render(); toast('Added ' + unit);
+    });
+  }
+  function addCrew() {
+    if (!isOfficer()) { toast('Officers add crew'); return; }
+    const aps = Object.values(S.apparatus).map((a) => a.unit).filter(Boolean).sort();
+    addForm('Add crew member', [fIn('name', 'Name (as it should appear on reports)', {maxlength: '60'}), fIn('number', 'Number (e.g. 968)', {inputmode: 'numeric', maxlength: '6'}), fSel('role', 'Role', [''].concat(CREW_ROLES), 'Firefighter'),
+      fSel('assigned', 'Apparatus', [''].concat(aps), ''), fSel('status', 'Status', ['In service', 'Out of service', 'Not set'], 'Not set')], async (v) => {
+      const name = v.name.replace(/\s+/g, ' '); if (name.length < 2) return 'Enter a name.';
+      if (Object.values(S.crew).some((c) => (c.name || '').toLowerCase() === name.toLowerCase())) return name + ' is already on the crew list.';
+      const num = v.number.replace(/^#/, ''); if (num && !/^\d{1,6}$/.test(num)) return 'The number should be digits only.';
+      const id = 'crew-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36); const at = nowISO();
+      await put('crew/' + id, {id, name, number: num || '—', role: v.role, assigned: v.assigned, assigned_at: at, status: v.status === 'Not set' ? '' : v.status, status_at: at, _mod: at});
+      render(); toast('Added ' + name);
+    });
+  }
+  function removeRow(coll, row) {
+    if (!isOfficer()) { toast('Officers remove crew and apparatus'); return; }
+    const nm = coll === 'crew' ? row.name : row.unit; const onIt = coll === 'apparatus' ? Object.values(S.crew).filter((c) => units(c.assigned).includes(row.unit)) : [];
+    confirmBox(`Remove ${nm}?`, `${nm} is taken off the ${coll === 'crew' ? 'crew' : 'apparatus'} list on every device at their next sync.${onIt.length ? ` ${onIt.map((c) => c.name).join(', ')} will be unassigned from it.` : ''} Past calls${coll === 'apparatus' ? ' and the mileage log' : ''} keep their records. Your PIN is needed.`, 'Remove', async () => {
+      if (!(await askPin('Confirm remove', `Removing ${nm}.`))) return;
+      for (const c of onIt) await setAssigned(c, units(c.assigned).filter((u) => u !== row.unit));
+      const key = coll + ':' + row.id; const t = {id: key, coll, at: nowISO(), by: (me() || {}).username || ME || '', name: nm};
+      S.deleted[key] = t; await put('deleted/' + key, t); delete S[coll][row.id]; persist(); render(); toast('Removed ' + nm);
+    });
   }
   function renderSvc() {
     const me = Object.values(S.crew).find((c) => c.name === ME); const b = $('#svcBtn'); if (!me) { b.hidden = true; return; } b.hidden = false;

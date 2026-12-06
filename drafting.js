@@ -238,7 +238,6 @@
             h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Call sheet', title: 'Assessment sheet and OK to Complete', onclick: () => d && A.openCall(d.id)}),
             h('button', {class: 'btn', type: 'button', id: 'dkPrint', text: 'Print report', onclick: printSheet}),
             h('button', {class: 'btn danger', type: 'button', id: 'dkDel', text: 'Delete call', title: 'Officers only - your PIN is asked', onclick: () => { if (!d) return; const id = d.id; clearTimeout(saveT); clearTimeout(keepT); saveT = keepT = 0; A.deleteCall(id, () => { if (d && d.id === id) { d = null; state.id = ''; A.store.set('desk_call', ''); } }); }})))),
-      h('section', {class: 'dkresp', id: 'dkResp', 'aria-label': 'Response'}),
       h('div', {class: 'dklock', id: 'dkLock', hidden: true}),
       h('nav', {class: 'sectionnav', id: 'dkNav', 'aria-label': 'Report sections'}),
       h('div', {id: 'dkForm', class: 'dkform'},
@@ -251,7 +250,8 @@
             field('Zone', 'zone', {list: 'dkZones', placeholder: 'NORTH'}),
             field('Aid', 'aid', {options: [['', '— none —'], 'Aid given', 'Aid received', 'Automatic aid', 'Mutual aid standby']}),
             field('Aid agency / unit', 'aid_agency', {placeholder: 'LVFD, WCFR…'}, 'w3'),
-            h('datalist', {id: 'dkZones'}, ['NORTH', 'SOUTH', 'EAST', 'WEST'].map((z) => opt(z, z))))),
+            h('datalist', {id: 'dkZones'}, ['NORTH', 'SOUTH', 'EAST', 'WEST'].map((z) => opt(z, z)))),
+          h('section', {class: 'dkresp', id: 'dkResp', 'aria-label': 'Response'})),   // 2.28.0: the response strip sits at the bottom of the Dispatch card
         card('dk-times', '02 · Times', 'Response timeline', '24-hour, from the dispatch log. First look fills in from the dispatch and your response stamps.',
           h('div', {class: 'fgrid'},
             field('Dispatched', 'times.dispatch', {type: 'time'}), field('En route', 'times.enroute', {type: 'time'}), field('On scene', 'times.onScene', {type: 'time'}),
@@ -514,18 +514,46 @@
 
   // ---------- response (2.23.0): En route / On scene / Clear call, on the call's own record ----------
   const RSTAMPS = [['enroute', 'En route', 'enroute'], ['onscene', 'On scene', 'onScene']];
+  // 2.28.0: response strip (approved design A) - En route -> On scene -> Clear call as steps, only the next one lit,
+  // a running clock, Cancelled / Cleared kept apart; once cleared it shrinks to a one-line summary.
+  let respTick = 0;
+  const clockOf = (ms) => { if (!(ms >= 0)) return '--:--'; const t = Math.floor(ms / 1000), hh = Math.floor(t / 3600), mm = Math.floor(t / 60) % 60, ss = t % 60; return (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0'); };
   function renderResp() {
+    clearInterval(respTick); respTick = 0;
     const box = $('#dkResp'); if (!box || !d) return;
     const r = A.S.reports[d.id] || {}; const resp = r.resp || {}; const active = A.activeResp() === d.id;
-    const cleared = resp.cleared || r.cleared_at;
-    box.className = 'dkresp' + (active ? ' on' : '') + (cleared ? ' done' : '');
+    const cleared = resp.cleared || r.cleared_at; const cancelled = !!resp.cancelled;
+    const label = d.test ? 'Test ' + d.cad : '#' + (d.num || '—');
+    const c = window.ST93Icons ? window.ST93Icons.code(d.type) : null; const lvl = c && c.level;
+    const lvlEl = lvl ? h('span', {class: 'rlvl ' + (lvl === 'Emergent' ? 'em' : 'ne'), text: lvl}) : null;
+    box.className = 'dkresp' + (active ? ' on' : '') + (cleared ? (cancelled ? ' done cancel' : ' done') : '');
+    if (cleared) {
+      const t = (iso) => iso ? hhmmOf(iso) : '—';
+      const dispIso = d.times.dispatch && d.date ? new Date(d.date + 'T' + d.times.dispatch + ':00') : null;
+      const mins = dispIso && !isNaN(dispIso) ? Math.round((new Date(cleared) - dispIso) / 60000) : null;
+      const bits = [resp.enroute ? 'En route ' + t(resp.enroute) : '', resp.onscene ? 'On scene ' + t(resp.onscene) : '', (cancelled ? 'Cancelled ' : 'Clear ') + t(cleared),
+        mins != null && mins >= 0 ? mins + ' min' : '', !cancelled && r.cleared_unit ? r.cleared_unit + (r.cleared_miles ? ' ' + r.cleared_miles : '') : '', cancelled && d.test ? '' : cancelled ? 'no mileage change' : ''].filter(Boolean);
+      box.replaceChildren(h('div', {class: 'rsum'}, h('span', {class: 'rdot'}), h('b', {text: `${label} · ${cancelled ? 'Cancelled' : 'Cleared'} ${t(cleared)}`}), lvlEl, h('span', {class: 'rsumtx', text: bits.join(' · ')})));
+      return;
+    }
+    const steps = [['enroute', 'En route', 'enroute'], ['onscene', 'On scene', 'onScene']];
+    const next = !resp.enroute && !resp.onscene ? 'enroute' : !resp.onscene ? 'onscene' : 'clear';
+    const stepBtn = (k, lab) => { const set = resp[k]; const isNext = next === k;
+      return h('button', {type: 'button', class: 'rstep' + (set ? ' done' : isNext ? ' next' : ' later'), disabled: ro, onclick: () => stamp(k, lab), title: set ? `${lab} ${hhmmOf(set)} - tap to change` : `Stamp ${lab} now`},
+        h('b', {text: (set ? '✓ ' : '') + lab}), h('small', {text: set ? hhmmOf(set) : isNext ? 'tap' : '—'})); };
+    const clockEl = h('div', {class: 'rclock'}, h('b', {text: '--:--'}), h('small', {text: resp.onscene ? 'On scene' : active || resp.enroute ? 'On call' : 'Since dispatch'}));
     box.replaceChildren(
-      h('div', {class: 'dkresphead'}, h('b', {text: resp.cancelled ? `Cancelled · ${d.test ? 'TEST ' + d.cad : '#' + d.num}` : active ? `On call · ${d.test ? 'TEST ' + d.cad : '#' + d.num}` : 'Response'}),
-        h('span', {class: 'hint', text: d.test ? 'Practice run - Clear adds no mileage and does not change your service status.' : cleared ? `Cleared ${hhmmOf(cleared)}${r.cleared_unit ? ' · ' + r.cleared_unit + ' ' + (r.cleared_beg ? r.cleared_beg + ' → ' : '') + (r.cleared_miles || '') : ''}` : 'Tap to stamp the time. Clear call adds the mileage row and puts you back in service.'})),
-      h('div', {class: 'dkstamps'},
-        ...RSTAMPS.map(([k, label]) => h('button', {type: 'button', class: 'dkstamp' + (resp[k] ? ' set' : ''), disabled: ro || !!cleared, onclick: () => stamp(k, label)}, label, h('small', {text: resp[k] ? hhmmOf(resp[k]) : 'Tap to stamp'}))),
-        h('button', {type: 'button', class: 'dkstamp clear' + (cleared && !resp.cancelled ? ' set' : ''), disabled: ro || !!cleared, onclick: () => clearCall(false)}, 'Clear call', h('small', {text: cleared && !resp.cancelled ? hhmmOf(cleared) : d.test ? 'No mileage' : 'Mileage + in service'})),
-        h('button', {type: 'button', class: 'dkstamp cancel' + (resp.cancelled ? ' set' : ''), disabled: ro || !!cleared, onclick: () => clearCall(true)}, 'Cancelled / Cleared', h('small', {text: resp.cancelled ? hhmmOf(resp.cancelled) : 'Call cancelled'}))));
+      h('div', {class: 'rhead'}, h('b', {text: active ? `On call · ${label}` : `Response · ${label}`}), lvlEl,
+        h('span', {class: 'hint', text: d.test ? 'Practice run - Clear adds no mileage and does not change your service status.' : 'Tap the lit step to stamp the time. Clear call adds the mileage row and puts you back in service.'})),
+      h('div', {class: 'rrow'}, clockEl,
+        h('div', {class: 'rtrack'},
+          stepBtn('enroute', 'En route'), h('i', {class: 'rlink' + (resp.enroute ? ' done' : '')}),
+          stepBtn('onscene', 'On scene'), h('i', {class: 'rlink' + (resp.onscene ? ' done' : '')}),
+          h('button', {type: 'button', class: 'rstep clear' + (next === 'clear' ? ' next' : ' later'), disabled: ro, onclick: () => clearCall(false)}, h('b', {text: 'Clear call'}), h('small', {text: d.test ? 'no mileage' : '+ mileage'}))),
+        h('button', {type: 'button', class: 'rcancel', disabled: ro, onclick: () => clearCall(true), title: 'The call was cancelled - clears it without a run'}, 'Cancelled / Cleared')));
+    const base = resp.onscene || resp.enroute || (d.times.dispatch && d.date ? d.date + 'T' + d.times.dispatch + ':00' : '');
+    const tick = () => { const b = clockEl.querySelector('b'); if (!b || !b.isConnected) { clearInterval(respTick); return; } const t0 = base ? new Date(base) : null; b.textContent = t0 && !isNaN(t0) ? clockOf(Date.now() - t0) : '--:--'; };
+    tick(); if (base) respTick = setInterval(tick, 1000);
   }
   async function stamp(k, label) {
     if (!d || ro) return;

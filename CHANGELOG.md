@@ -2,6 +2,15 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.28.0 - Response strip in the Dispatch card; add / remove crew and apparatus (2026-12-06)
+
+- Drafting desk: the Response bar above the form is gone. Its buttons now sit as a strip at the bottom of the 01 · Dispatch card (the approved mini design).
+- En route, On scene and Clear call run left to right as steps. Only the next step is lit (red, then green for Clear call); stamped steps turn green with their time. Tap a stamped step to change its time.
+- A running clock shows time since dispatch, then on call, then on scene. The response level (Emergent / Non-emergent) shows beside the call number.
+- Cancelled / Cleared sits apart on the right so it is not hit by mistake. Once a call is cleared or cancelled the strip shrinks to a one-line summary of the times, total minutes and mileage.
+- Crew tab: officers can now add and remove apparatus and crew. + Add apparatus takes a unit and status; + Add crew member takes name, number, role, apparatus and status. Duplicates are refused.
+- Remove asks for your PIN. A removed unit is taken off any crew assigned to it. The removal reaches every device at their next sync, and the old PC app's copy can't bring it back. Past calls and mileage logs keep their records. You can't remove yourself.
+
 ## 2.27.1 - Local Command Staff safety follow-up (2026-12-06)
 
 - Local chat, task results and notifications no longer echo free-text needs notes; a bare surname in notes is held by QA and withheld from chat or tasks.
