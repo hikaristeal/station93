@@ -348,10 +348,6 @@
     $('#dkAddUnit').addEventListener('change', (e) => { const v = e.target.value; if (!v || !d || ro) return; const u = {unit: v, members: [], role: d.unitcrew.length ? 'Support' : 'Primary', cleared: ''}; const me = Object.values(A.S.crew).find((c) => c.name === A.me()); if (me && A.units(me.assigned).includes(v)) u.members.push(me.name); d.unitcrew.push(u); touch(); renderUnits(); update(); });
     $('#dkA913').addEventListener('change', (e) => setAppr('a913', e.target.checked));
     $('#dkAC9').addEventListener('change', (e) => setAppr('c9', e.target.checked));
-    // 2.29.2: the 01 · Dispatch card (with the response strip) is pinned at the very top of the desk; the section tabs stick under it
-    { const pin = h('div', {class: 'dkpin', id: 'dkPin', hidden: true}); const lock = $('#dkLock'); lock.before(pin); pin.append($('#dk-basics'));
-      const setH = () => host.style.setProperty('--dkpin-h', (getComputedStyle(pin).position === 'sticky' ? pin.offsetHeight : 0) + 'px');
-      if (window.ResizeObserver) new ResizeObserver(setH).observe(pin); addEventListener('resize', setH); setH(); }
     host.addEventListener('input', onField);
     host.addEventListener('change', onField);
   }
@@ -430,12 +426,12 @@
   }
   function showEmpty() {
     $('#dkTitle').textContent = 'No call selected'; $('#dkSub').textContent = Object.keys(A.S.reports).length ? 'Pick a call from the queue.' : 'No calls on this device yet.';
-    $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true; if ($('#dkPin')) $('#dkPin').hidden = true;
+    $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true;
     host.querySelector('.dkside').hidden = true; $('#dkChips').replaceChildren(); $('#dkStage').hidden = true; $('#dkOpen').hidden = true; $('#dkPrint').hidden = true; $('#dkDel').hidden = true;
   }
 
   function fillForm() {
-    $('#dkForm').hidden = false; $('#dkNav').hidden = false; if ($('#dkPin')) $('#dkPin').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
+    $('#dkForm').hidden = false; $('#dkNav').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
     { const r0 = A.S.reports[d.id] || {}; $('#dkDel').hidden = !A.isOfficer() || (!d.test && (r0.locked || A.LOCKED_ST(r0.stage))); }
     host.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(d, el.dataset.f);
       // 2.28.2: a value no longer on a list (e.g. "Transported by A903") is shown, marked, so it is not silently wiped - pick another to replace it
@@ -447,7 +443,7 @@
     st.replaceChildren(...A.STAGES.filter((s) => s !== 'Under Review' || d.stage === 'Under Review').map((s) => opt(s, A.SL(s), s === d.stage)));
     st.disabled = ro || !A.isOfficer(); st.title = A.isOfficer() ? 'Report stage' : 'Officers can change the stage';
     // read-only lock
-    const form = $('#dkForm'); form.inert = ro; form.classList.toggle('ro', ro); { const pin = $('#dkPin'); if (pin) { pin.inert = ro; pin.classList.toggle('ro', ro); } }
+    const form = $('#dkForm'); form.inert = ro; form.classList.toggle('ro', ro);
     const lk = $('#dkLock'); lk.hidden = !ro;
     if (ro) {
       const r = A.S.reports[d.id]; const rev = r.stage === 'Under Review';

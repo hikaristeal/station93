@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-O2JCrPKLa/VojxUtDbYqBNnjnRuMfpFfJ+YS5W9yl7k=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-fXzDf4A07xjp73LWmjlMvkAGf3BZaa+fVHrbe1AOTTQ=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -197,6 +197,16 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .rnote{display:flex;gap:8px;align-items:stretch}.rnote textarea{min-height:70px;font-size:17px}
 .rnote .btn{min-width:84px}
 .rlog{margin:0;padding-left:18px;font-size:15px;display:flex;flex-direction:column;gap:3px}
+.respalert{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:90;width:min(760px,calc(100vw - 20px));display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#1d4f8f;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:raIn .25s ease-out}
+.respalert.em{background:#b3261e;animation:raIn .25s ease-out,raPulse 1.2s ease-in-out 3}
+.respalert .ra-t{flex:1 1 260px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}.respalert .ra-t b{font:800 19px var(--display)}
+.respalert .ra-lvl{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px}
+.respalert .ra-sub{flex-basis:100%;font-size:14px;opacity:.92}
+.respalert .ra-go{min-height:56px;padding:0 28px;border:0;border-radius:12px;background:#fff;color:#111;font:800 20px var(--display);cursor:pointer}
+.respalert .ra-x{min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.6);border-radius:10px;background:transparent;color:#fff;font-weight:600;cursor:pointer}
+@keyframes raIn{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes raPulse{50%{box-shadow:0 0 0 10px rgba(179,38,30,.35),0 14px 40px rgba(0,0,0,.45)}}
+@media (prefers-reduced-motion:reduce){.respalert,.respalert.em{animation:none}}
 .respbar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--accent);color:#fff;border-radius:var(--r);padding:10px 14px;margin-bottom:12px}
 .respbar b{font:700 18px var(--display)}.respbar .grow{flex:1}.respbar button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:700}
 .respbar .go{background:#fff;color:var(--accent)}.respbar .x{background:rgba(255,255,255,.2);color:#fff}
@@ -509,7 +519,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.29.2';
+  const APPV = '2.29.3';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1278,7 +1288,22 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     cfg.notify_armed = true; await flushPops(); setTimeout(() => { if (!alerted.has(id)) alertCall(id, true); }, 60);   // tones + read-out once
     const act = store.get('resp', ''); if (act && act !== id && S.reports[act] && !S.reports[act].cleared_at) { store.set('respOffer', id); offerRespond(); toast(`New call ${r.num} - you are still on call ${S.reports[act].num}`); return; }
     if (document.body.classList.contains('locked')) { pendingResp = id; return; }
-    openResponse(id);
+    respAlert(id);
+  }
+  // 2.29.3: response mode puts a Respond banner across the top of every screen. Respond opens the Drafting desk at the
+  // Dispatch card, where En route / On scene / Clear call / Cancelled are.
+  function respAlert(id) {
+    const r = S.reports[id]; if (!r || r.cleared_at) return; store.set('respOffer', id);
+    const c = window.ST93Icons ? window.ST93Icons.code(r.type) : null; const lvl = c && c.level;
+    const act = store.get('resp', ''); const onOther = act && act !== id && S.reports[act] && !S.reports[act].cleared_at;
+    $('#respAlert') && $('#respAlert').remove();
+    const bar = el('div', {id: 'respAlert', class: 'respalert' + (lvl === 'Emergent' ? ' em' : ''), role: 'alertdialog', 'aria-label': 'New call - respond'},
+      el('div', {class: 'ra-t'}, el('b', {text: `${r.test ? 'TEST · ' : ''}New call ${r.num || r.cad || ''}`}), lvl ? el('span', {class: 'ra-lvl', text: lvl}) : null,
+        el('span', {class: 'ra-sub', text: [r.type, r.area, r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') + (onOther ? ` - you are still on call ${S.reports[act].num}` : '')})),
+      el('button', {type: 'button', class: 'ra-go', text: 'Respond', onclick: () => { bar.remove(); openResponse(id); }}),
+      el('button', {type: 'button', class: 'ra-x', text: 'Not mine', onclick: () => { bar.remove(); store.set('respOffer', ''); if (view === 'calls') renderCalls(); }}));
+    document.body.append(bar); if (view === 'calls') renderCalls();
+    setTimeout(() => { const b = bar.querySelector('.ra-go'); if (b && bar.isConnected) b.focus(); }, 50);
   }
   async function respAuto() { const q = respQ; respQ = []; const id = q.filter((x) => S.reports[x] && bryxFresh(S.reports[x])).pop(); if (id) await activateResp(id); }
   async function bryxAuto() {
@@ -2672,12 +2697,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     store.set('respOffer', '');
     $('#respHost') && $('#respHost').remove();
     if ($('#sheetHost').children.length) { store.set('openCall', ''); $('#sheetHost').replaceChildren(); document.body.style.overflow = ''; }
+    $('#respAlert') && $('#respAlert').remove();
     deskWant = id; show('drafting');
-    if (!LOCKED_ST(r.stage) && !r.locked && !r.crew_import_done && !(r.unitcrew || []).some((u) => (u.members || []).length)) setTimeout(() => crewPicker(r, r.unitcrew, {
-      onDone: async (pk) => { const uc = mergeCrew(r.unitcrew, pk); const deps = Object.values(S.apparatus).map((x) => x.unit).concat(['AVFD', 'POV']); const others = units(r.units).filter((x) => !deps.includes(x));
-        await put('reports/' + id, {unitcrew: uc, units: [...new Set(uc.map((u) => u.unit).concat(units(r.units)).concat(others))].join(', '), crew: crewTextOf(uc), crew_import_done: true, history: (r.history || []).concat([{at: nowISO(), by: 'You (response)', items: ['Crew added from apparatus assignments: ' + crewTextOf(pk)]}]).slice(-40), _mod: nowISO(), _by: 'tablet'}, true);
-        toast('Crew added: ' + pk.map((p2) => p2.unit).join(', ')); if (view === 'drafting') renderDrafting(id); },
-      onSkip: () => put('reports/' + id, {crew_import_done: true}, true)}), 250);
+    // 2.29.3: land on the Dispatch card's response buttons (the crew list no longer pops over them - use Import units & crew)
+    setTimeout(() => { const c = $('#dk-basics'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); const b = $('#dkResp .rstep.next'); if (b) b.focus({preventScroll: true}); }, 150);
   }
   // a response stamp (enroute / onscene) on the record, spoken like before
   async function respStamp(id, k) {
@@ -3200,7 +3223,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); applyAdmin(); closeModal(); setMode('signin', reason); }
   function unlockApp(u) { setTimeout(maybeWhatsNew, 700); setTimeout(runDevOrder, 2500); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; waitUntil = 0; pin.fails = 0; pin.total = 0; pin.wait = 0; saveLockout(); lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
     if (pendingOpen) { const id = pendingOpen; pendingOpen = ''; setTimeout(() => openFromPop(id), 50); }
-    if (pendingResp) { const id = pendingResp; pendingResp = ''; setTimeout(() => { if (S.reports[id] && !S.reports[id].cleared_at) openResponse(id); }, 120); }
+    if (pendingResp) { const id = pendingResp; pendingResp = ''; setTimeout(() => { if (S.reports[id] && !S.reports[id].cleared_at) respAlert(id); }, 120); }
     if (new URLSearchParams(location.search).get('tv') === '1' && !$('#tvHost')) setTimeout(openTV, 400); }
   function shake(t) { GT.form.classList.remove('shake'); void GT.form.offsetWidth; GT.form.classList.add('shake'); GT.msg.textContent = t; }
   function slow() { const now = Date.now(); if (now < waitUntil) { GT.msg.textContent = `Too many tries - wait ${Math.ceil((waitUntil - now) / 1000)} s.`; return true; } return false; }

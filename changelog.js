@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.29.3', date: '2026-12-06', title: 'Respond banner; Dispatch card first again', items: [
+    "Drafting desk: the Dispatch card is no longer pinned - it is the first card again and scrolls with the rest of the form (2.29.2's pin undone; the simpler timeline stays).",
+    "Response mode now puts a Respond banner across the top of whatever screen you are on (red for Emergent calls) with Respond and Not mine. Respond opens the Drafting desk right at the Dispatch card, with En route, On scene, Clear call and Cancelled / Cleared ready.",
+    "A locked device shows the banner right after you unlock. The Respond bar on the Calls tab jumps to the Dispatch card the same way.",
+    "The crew list no longer pops up over the response buttons when you respond - add units and crew with Import units & crew in the Resources card."]},
   {v: '2.29.2', date: '2026-12-06', title: 'Dispatch pinned on top; simpler timeline', items: [
     "Drafting desk: the 01 \u00b7 Dispatch card, with the response strip, is pinned at the very top of the desk and stays there while you scroll; the section tabs stick right under it. On a phone or a short screen it scrolls normally so it doesn't cover the form.",
     "Times: the timeline bar and its totals no longer show Turnout or Overhaul - just Response (dispatch to on scene), On scene (on scene to cleared) and Total."]},
