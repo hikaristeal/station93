@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-v2-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Press+Start+2P&family=VT323&display=swap">
+<link rel="stylesheet" href="drafting.css">
 <style>
 /* Layout: an apparatus-bay console. Left rail of large touch tabs on a tablet, bottom bar on a phone; work happens in one wide panel, a call opens as a full sheet. */
 :root{
@@ -367,6 +368,48 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 @keyframes archover{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media (max-width:640px){.arc .a-avatar img{width:112px;height:168px}.arc .a-card{padding:0 10px 8px}.arc .cin{padding:14px}.arc .a-hstage{flex-basis:100%;height:200px}.arc .a-bl{flex-basis:110px}.arc .a-atop .a-blink{display:none}.arc .a-nav{padding-bottom:100px}.arc .a-floor{height:90px}}
 @media (prefers-reduced-motion:reduce){.arc *{animation:none!important;transition:none!important}}
+
+/* ===== 2.21.0: PC app look (approved 12/06) - the Admin PC app's palette, type and cards everywhere; tabs across the top on a PC.
+   Phones and tablets keep the bottom bar / side rail, the locked viewport and the 48 px touch sizes. ===== */
+:root{--bg:#f6f7f9;--panel:#ffffff;--sunk:#eef0f3;--fg:#1b1f24;--muted:#5d6672;--line:#d9dde3;--blue:#2f6db5;--ok:#1e7b47;--warn:#a15c00;--gray:#8a929c;
+  --display:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;--body:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;--r:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--panel:#1d2126;--sunk:#262b31;--fg:#e8eaed;--muted:#9aa3ad;--line:#333941;--ok:#3fb072;--warn:#e0a03a;--bad:#ef5b50;--accent:#ef5b50;--blue:#6ba3e0;--gray:#8a929c}}
+:root[data-theme="dark"]{--bg:#14171b;--panel:#1d2126;--sunk:#262b31;--fg:#e8eaed;--muted:#9aa3ad;--line:#333941;--ok:#3fb072;--warn:#e0a03a;--bad:#ef5b50;--accent:#ef5b50;--blue:#6ba3e0;--gray:#8a929c}
+.top h1{font:700 20px/1.1 var(--display);letter-spacing:0}
+.badge{font:800 14px/1 var(--display);letter-spacing:.05em;border-radius:6px}
+.tabbtn{font:600 12.5px/1.1 var(--body);letter-spacing:.01em;text-transform:none}
+.sec{border-radius:var(--r)}
+.sec h3{font:600 14px/1.3 var(--body);letter-spacing:0;text-transform:none;color:var(--fg)}
+.sheet .bar h2,.modal h2{font:650 20px/1.2 var(--display);letter-spacing:0}
+.tile{border-radius:var(--r)}.tile b{font:600 28px/1.1 var(--display)}
+.assign{border-radius:10px}.assign>h3{font:700 12px/1 var(--body);letter-spacing:.08em}
+.call{border-radius:var(--r)}.call .num{font:650 20px/1 var(--display)}
+.card b{font:650 16px var(--display)}
+.chip.on,.cat.on{background:var(--fg);color:var(--bg)}
+.pill{font-size:12px}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  :root{--tap:38px}
+  body{font-size:14px}
+  .app{display:flex;flex-direction:column}
+  .main{display:contents}
+  .top{order:1;padding-block:10px;padding-inline:18px}
+  .rail{order:2;flex:0 0 auto;flex-direction:row;align-items:stretch;gap:2px;padding:0 18px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+  .rail button.badge{width:auto;flex:none;align-self:center;margin:6px 12px 6px 0;padding:6px 9px;font-size:13px}
+  .tabbtn{flex-direction:row;flex:none;min-height:42px;padding:0 14px;gap:7px;border-radius:0;border-bottom:3px solid transparent;font:500 14px var(--body);color:var(--muted);white-space:nowrap}
+  .tabbtn svg{width:17px;height:17px}
+  .tabbtn:hover{color:var(--fg)}
+  .tabbtn.on{background:none;box-shadow:none;border-bottom-color:var(--accent);color:var(--fg);font-weight:600}
+  .cmdcount{position:static;margin-left:2px}
+  .tabbtn.has-update::after{top:8px;right:4px}
+  .view{order:3;padding:16px 18px 24px}
+  .btn{padding:0 14px}.chip{min-height:30px;font-size:13px;padding:0 12px}
+  .svc{min-height:34px;font-size:13px;padding:0 12px}
+  .call{min-height:56px}
+  .tile{min-height:72px}
+  .opt,.cat{min-height:34px;font-size:13px}
+  .unitchip,.member{min-height:32px}
+  textarea{min-height:100px}
+}
 </style>
 </head>
 <body class="locked">
@@ -415,6 +458,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       <div><h1>Station 93</h1><div class="sub" id="subT">Argyle Fire</div></div>
       <span class="grow"></span>
       <span class="netdot" id="net" title="Connection to the shared store"><i></i><span>Connecting…</span></span>
+      <button class="svc deskb" id="deskBtn" type="button" title="Report Drafting desk" aria-label="Drafting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Drafting</span></button>
       <button class="svc" id="svcBtn" type="button">Service</button>
       <button class="svc iconb bellb" id="bellBtn" type="button" aria-label="Updates" title="Updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bc" id="bellCount" hidden></span></button>
       <button class="svc iconb" id="themeBtn" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg></button>
@@ -427,6 +471,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <section class="view" id="v-map" hidden></section>
     <section class="view" id="v-stats" hidden></section>
     <section class="view" id="v-settings" hidden></section>
+    <section class="view" id="v-drafting" hidden></section>
   </div>
 </div>
 <div id="sheetHost"></div>
@@ -440,10 +485,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script src="ntypes.js"></script>
 <script src="changelog.js"></script>
 <script src="arcade93.js"></script>
+<script src="drafting.js"></script>
 <script>
 (function () {
   'use strict';
-  const APPV = '2.20.6';
+  const APPV = '2.21.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -476,7 +522,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // notes and narratives are kept encrypted on the device (#49); the plain data file never holds them once a user has signed in
   const persist = () => {
     const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status, chat: S.chat, reminders: S.reminders};
-    const strip = () => { const rs = {}, notes = {}; for (const [id, r] of Object.entries(S.reports)) { if (r.notes || r.narrative) { notes[id] = {n: r.notes || '', x: r.narrative || ''}; const c = Object.assign({}, r); delete c.notes; delete c.narrative; rs[id] = c; } else rs[id] = r; } return {rs, notes}; };
+    const strip = () => { const rs = {}, notes = {}; for (const [id, r] of Object.entries(S.reports)) { if (r.notes || r.narrative || r.ems || r.findings || r.outcome_text) { notes[id] = {n: r.notes || '', x: r.narrative || ''}; if (r.ems || r.findings || r.outcome_text) notes[id].p = {ems: r.ems || null, findings: r.findings || '', outcome_text: r.outcome_text || ''}; const c = Object.assign({}, r); delete c.notes; delete c.narrative; delete c.ems; delete c.findings; delete c.outcome_text; rs[id] = c; } else rs[id] = r; } return {rs, notes}; };
     if (vaultReady && DEK) { const x = strip(); vault.notes = x.notes; store.set('data', Object.assign({reports: x.rs}, base)); saveVault(); }
     else if (hasVault()) store.set('data', Object.assign({reports: strip().rs}, base));
     else store.set('data', Object.assign({reports: S.reports}, base));
@@ -1035,7 +1081,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       if (!r.completed_at) r.completed_at = nowISO();
       try { localStorage.removeItem('st93t.as.' + r.cad); } catch (e) { /* blocked */ } if (vault.sheets && vault.sheets[r.cad]) { delete vault.sheets[r.cad]; saveVault(); }
       if (r.locked && !String(r.notes || '').trim() && !String(r.narrative || '').trim()) continue;
-      r.notes = ''; r.narrative = ''; r.narrative_draft_pending = false; r.locked = true; r.retention_cleared_at = nowISO(); r._mod = nowISO(); r._by = 'cleanup';
+      r.notes = ''; r.narrative = ''; delete r.ems; r.findings = ''; r.outcome_text = ''; r.narrative_draft_pending = false; r.locked = true; r.retention_cleared_at = nowISO(); r._mod = nowISO(); r._by = 'cleanup';
       r.history = (r.history || []).concat([{at: nowISO(), by: 'Cleanup', items: ['Completed in FireWorks - report locked; notes, narrative and assessment sheet removed from the app (FireWorks keeps the report)']}]).slice(-40); n++;
     }
     if (n) persist();
@@ -1218,9 +1264,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (!DEK) return false;
     let raw = null; try { raw = localStorage.getItem('st93t.secret'); } catch (e) { /* blocked */ }
     if (raw) { try { const o = JSON.parse(raw); const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64big(o.iv)}, DEK, unb64big(o.ct)); vault = Object.assign({notes: {}, sheets: {}, addr: {}}, JSON.parse(new TextDecoder().decode(pt))); } catch (e) { DEK = null; return false; } }
-    for (const [id, x] of Object.entries(vault.notes || {})) { const r = S.reports[id]; if (r) { if (!r.notes && x.n) r.notes = x.n; if (!r.narrative && x.x) r.narrative = x.x; } }
+    for (const [id, x] of Object.entries(vault.notes || {})) { const r = S.reports[id]; if (r) { if (!r.notes && x.n) r.notes = x.n; if (!r.narrative && x.x) r.narrative = x.x; if (x.p) { if (!r.ems && x.p.ems) r.ems = x.p.ems; if (!r.findings && x.p.findings) r.findings = x.p.findings; if (!r.outcome_text && x.p.outcome_text) r.outcome_text = x.p.outcome_text; } } }
     try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('st93t.as.')) ks.push(k); } for (const k of ks) { const cad = k.slice(9); if (!vault.sheets[cad]) vault.sheets[cad] = JSON.parse(localStorage.getItem(k)); localStorage.removeItem(k); } } catch (e) { /* blocked */ }
-    vaultReady = true; persist(); return true;
+    vaultReady = true; persist(); if (view === 'drafting') setTimeout(render, 0); return true;   // the desk shows narratives and EMS detail, which only arrive with the vault
   }
   const WITER = 150000;
   async function kekFor(name, pw, salt) { const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(name) + '\nvault\n' + pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: WITER, hash: 'SHA-256'}, key, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']); }
@@ -1842,9 +1888,35 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
 
   // ---------- views ----------
-  function show(v) { view = v; document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); ['calls', 'command', 'mileage', 'crew', 'map', 'stats', 'settings'].forEach((x) => { $('#v-' + x).hidden = x !== v; }); store.set('view', v); render(); }
-  function render() { updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings}[view] || renderCalls)(); renderSvc(); cmdCount(); }
+  function show(v) { if (view === 'drafting' && v !== 'drafting' && window.ST93Drafting) window.ST93Drafting.leave(); view = v; document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); $('#deskBtn').classList.toggle('on', v === 'drafting'); ['calls', 'command', 'mileage', 'crew', 'map', 'stats', 'settings', 'drafting'].forEach((x) => { $('#v-' + x).hidden = x !== v; }); store.set('view', v); render(); }
+  function render() { updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings, drafting: renderDrafting}[view] || renderCalls)(); renderSvc(); cmdCount(); }
   document.querySelectorAll('.tabbtn').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+  $('#deskBtn').addEventListener('click', () => show('drafting'));
+  // ----- Report Drafting desk (2.21.0): runs on the real calls and saves through put() like the call sheet -----
+  const DESK_L = {date: 'Date', type: 'Type', alarm: 'Alarm level', district: 'District', zone: 'Zone', aid: 'Aid', aid_agency: 'Aid agency', times: 'Times', ntypes: 'Incident types', loc: 'Location type', actions: 'Actions', area: 'Area', cross: 'Cross street', la: 'Latitude', lo: 'Longitude', occupancy: 'Occupancy', stories: 'Stories', fire: 'Fire detail', ems: 'EMS detail', unitcrew: 'Crew', units: 'Units', oic: 'OIC', findings: 'Findings', outcome_text: 'Outcome', narrative: 'Narrative', notes: 'Notes', approvals: 'Approvals', stage: 'Stage', needs: 'Needs'};
+  const DESK_TEXT = ['narrative', 'notes', 'findings', 'outcome_text', 'ems', 'fire', 'times', 'approvals', 'actions', 'unitcrew'];
+  async function deskSave(id, patch, quiet) {
+    const base = S.reports[id]; if (!base) return null;
+    if (base.locked || LOCKED_ST(base.stage)) { if (!quiet) toast(base.stage === 'Under Review' ? 'Under review - read-only until Claude hands it back' : 'Completed - read-only'); return null; }
+    if (patch.stage && patch.stage !== base.stage && !isOfficer()) { patch = Object.assign({}, patch); delete patch.stage; }
+    const diff = Object.keys(patch).filter((k) => k in DESK_L && JSON.stringify(base[k] ?? '') !== JSON.stringify(patch[k] ?? ''));
+    const n = Object.assign({}, base, patch);
+    if (!diff.length && !Object.keys(patch).some((k) => JSON.stringify(base[k] ?? '') !== JSON.stringify(patch[k] ?? ''))) return base;
+    if (n.assigned_to && n.assigned_to === chief() && n.oic !== lastName(n.assigned_to)) n.oic = lastName(n.assigned_to);
+    const items = diff.map((k) => DESK_TEXT.includes(k) ? DESK_L[k] + ' edited' : `${DESK_L[k]} → ${k === 'ntypes' ? (n.ntypes || []).map(ntLabel).join(' + ') : k === 'loc' ? ltLabel(n.loc) : SL(String(n[k] ?? '')) || '—'}`);
+    const h0 = (base.history || []).slice(); const lh = h0[h0.length - 1];
+    if (items.length) { if (lh && lh.auto && lh.by === 'You (drafting)' && Date.now() - Date.parse(lh.at) < 30 * 60000) h0[h0.length - 1] = Object.assign({}, lh, {at: nowISO(), items: lh.items.filter((i) => !items.some((j) => j.split(' → ')[0] === i.split(' → ')[0])).concat(items)}); else h0.push(Object.assign({at: nowISO(), by: 'You (drafting)', items}, quiet ? {auto: true} : {})); }
+    n.history = h0.slice(-40); n._mod = nowISO(); n._by = 'tablet'; if (base.test) n.test = true;
+    S.reports[id] = n; await put('reports/' + id, n); return n;
+  }
+  const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
+    keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
+    openCall: (id) => openCall(id), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox});
+  function renderDrafting() {
+    const v = $('#v-drafting');
+    if (!window.ST93Drafting) { v.replaceChildren(el('div', {class: 'empty', text: 'The drafting desk did not load. Check for an update in Settings.'})); return; }
+    window.ST93Drafting.render(v, deskApi());
+  }
 
   // ---------- calls list ----------
   let filter = store.get('filter', ''), q = '';
@@ -1882,7 +1954,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       const cb = el('input', {type: 'checkbox', 'aria-label': rv ? `${r.num} is under review - locked` : `Select ${r.num}`, title: rv ? 'Under review - locked until Claude hands it back' : '', checked: !rv && picked.has(r.id), disabled: rv}); cb.addEventListener('click', (e) => e.stopPropagation()); cb.addEventListener('change', () => { cb.checked ? picked.add(r.id) : picked.delete(r.id); renderBulk(); });
       list.append(el('div', {class: 'call b-' + cls + (rv ? ' lockd' : ''), role: 'button', tabindex: '0', 'aria-label': rv ? `Call ${r.num || r.id}, under review, locked` : null, onclick: () => openCall(r.id), onkeydown: (e) => { if (e.key === 'Enter') openCall(r.id); }},
         el('label', {class: 'pick', onclick: (e) => e.stopPropagation()}, cb),
-        el('div', {class: 'num'}, r.test ? 'TEST' : String(r.num || r.id), el('small', {text: r.test ? (r.cad === 'TESTREPORT' ? '#1' : '#' + r.cad.split('-')[1]) : fmtDate(r.date)})),
+        el('div', {class: 'num'}, r.test ? 'TEST' : String(r.num || r.id), el('small', {text: r.test ? (r.cad === 'TESTREPORT' ? '#1' : /^2026-TEST\d+$/.test(r.cad) ? '#' + Number(r.cad.slice(9)) : '#' + r.cad.split('-')[1]) : fmtDate(r.date)})),
         el('div', {class: 'what'}, el('b', {text: r.type || 'Call'}), el('div', {class: 'meta'}, [r.area, r.zone && r.zone !== '—' ? r.zone : '', r.oic ? 'OIC ' + r.oic : '', nt ? ntLabel(nt) : ''].filter(Boolean).join(' · '), (() => { const k = r.test ? 0 : repeatsOf(r).length; return k >= 2 ? el('span', {class: 'reppill', text: ` · ↻ ${k + 1} calls here in 90 days`}) : null; })()), r.test || r.stage === "Other's report" ? null : stepsBar(r)),
         el('div', {class: 'right'}, el('span', {class: 'pill c-' + cls, text: (rv ? '🔒 ' : '') + (SL(r.stage) || '—')}), el('div', {class: 'needs'}, r.needs || '', old ? el('span', {class: 'age', text: ` ${ageDays(r)} days`}) : null))));
     }
@@ -1971,7 +2043,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const dft = !(orig && orig.locked) && keepGet(dk); let restored = false;
     if (dft && dft.d && (!orig || String(dft.at) > String(orig._mod || ''))) { Object.assign(r, dft.d, dft.t || {}); restored = true; }
     let unitcrew = Array.isArray(r.unitcrew) ? r.unitcrew : [];
-    const nextTest = () => { let n = 1; const used = new Set(Object.values(S.reports).filter((x) => x.test).map((x) => x.cad)); while (used.has(n === 1 ? 'TESTREPORT' : 'TESTREPORT-' + n)) n++; return n === 1 ? 'TESTREPORT' : 'TESTREPORT-' + n; };
+    const nextTest = () => { let n = 1; const used = new Set(Object.values(S.reports).filter((x) => x.test).map((x) => x.cad)); while (used.has(`2026-TEST${String(n).padStart(3, '0')}`)) n++; return `2026-TEST${String(n).padStart(3, '0')}`; };   // 2.21.0: test calls only; real calls use the CAD from Bryx
     if (!orig && !restored && filter === 'Tests') { r.test = true; r.cad = nextTest(); r.needs = 'Test call'; }
     let locOpen = !(r.area || r.la), statusOpen = false;
     const f = {}; // inputs
@@ -2118,7 +2190,8 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     function collect(quiet) {
       const tst = quiet ? () => {} : toast;
       const cad = f.cad.value.trim().toUpperCase();
-      if (r.test) { if (!/^TESTREPORT(-[A-Z0-9]+)?$/.test(cad)) { tst('A test call number looks like TESTREPORT, TESTREPORT-2 or TESTREPORT-CLAUDE6'); return null; } }
+      if (r.test) { if (!/^(2026-TEST\d{3}|TESTREPORT(-[A-Z0-9]+)?)$/.test(cad)) { tst('A test call number looks like 2026-TEST001 (older test calls: TESTREPORT-2)'); return null; } }
+      else if (/^2026-TEST/.test(cad)) { tst('2026-TEST### is only for test calls - real calls use the CAD from Bryx'); return null; }
       else if (!/^2026-\d{8}$/.test(cad)) { tst('CAD # must look like 2026-00000957'); return null; }
       const num = r.test ? 0 : Number(cad.slice(-3)); const rid = r.id || (r.test ? cad.toLowerCase() : String(num));
       if (!r.id && S.reports[rid]) { tst(`CAD ${num} already exists - open it from the list`); return null; }

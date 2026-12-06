@@ -1,0 +1,663 @@
+// Station 93 - Report Drafting desk (2.21.0)
+// Runs inside the app as the Drafting view. It works on the app's real calls (S.reports) and saves through the
+// app's own save / keep / sync flow, so nothing here has its own storage. It never emails and never Completes:
+// the email and the FireWorks values are shown to copy, and approvals (913 OR C9) are recorded only.
+(function () {
+  'use strict';
+
+  const EOR = 'EOR:ABishop#968';
+  const TO = 'reports.avfd@gmail.com';
+  const ACTIONS = {
+    'Fire': ['Water applied', 'Interior fire attack', 'Ventilation', 'Overhaul', 'Salvage', 'Exposure protection', 'Hydrant established', 'RIT stood by', 'Wildland line built'],
+    'EMS': ['Patient care - BLS', 'Patient care - ALS assist', 'Patient refusal', 'Lift assist', 'Assist to family'],
+    'Rescue': ['Extrication - hydraulic', 'Extrication - hand tools', 'Vehicle stabilization', 'Primary search', 'Secondary search', 'Water rescue'],
+    'Service / hazard': ['Hazard removed', 'Lockout', 'Smoke alarm check', 'Utility secured', 'Traffic control', 'Standby', 'Absorbent applied', 'Air monitoring']
+  };
+  const SECTIONS = [['dk-basics', 'Call'], ['dk-times', 'Times'], ['dk-class', 'Classification'], ['dk-location', 'Location'], ['dk-units', 'Units & crew'], ['dk-narrative', 'Narrative']];
+  const STAGE_TONE = {'Needs info': 'warn', 'Under Review': 'e', 'Draft staged': 'n', 'Awaiting C9': 'n', 'Ready to Complete': 'ok', 'Blocked': 'bad', "Other's report": 'out', 'Completed': 'out'};
+  const PRIVATE = ['narrative', 'notes', 'ems', 'findings', 'outcome_text'];   // kept in the locked vault on the device, like notes
+  const REAL_CAD = /^2026-\d{8}$/;
+  const TEST_CAD = /^(2026-TEST\d{3}|TESTREPORT(-[A-Z0-9]+)?)$/;
+
+  // ---------- small helpers ----------
+  const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  function span(a, b) { const x = toMin(a), y = toMin(b); if (x == null || y == null) return null; let d = y - x; if (d < 0) d += 1440; return d; }
+  const fmtDur = (m) => (m == null || m <= 0) ? '—' : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
+  function fmt12(t) { const m = toMin(t); if (m == null) return '—'; const hh = Math.floor(m / 60), mm = m % 60; return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}`; }
+  const fmtDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? `${m[2]}/${m[3]}/${m[1]}` : '—'; };
+  const fmtStamp = (iso) => { if (!iso) return 'Not yet'; const d = new Date(iso); return isNaN(d) ? 'Not yet' : `${d.getMonth() + 1}/${d.getDate()} ${d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`; };
+  const hhmmOf = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''; };
+  const words = (s) => (String(s || '').trim().match(/\S+/g) || []).length;
+  const clone = (x) => JSON.parse(JSON.stringify(x == null ? null : x));
+  const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  function setPath(o, p, v) { const ks = p.split('.'); let t = o; for (let i = 0; i < ks.length - 1; i++) { if (t[ks[i]] == null || typeof t[ks[i]] !== 'object') t[ks[i]] = {}; t = t[ks[i]]; } t[ks[ks.length - 1]] = v; }
+
+  // Patient names and dates of birth are flagged. Ages, vitals and findings are allowed.
+  function phi(text) {
+    const rules = [
+      [/\b(Mr|Mrs|Ms|Miss|Mister)\.?\s+[A-Z][a-z]+/, 'a titled name'],
+      [/\b(SSN|social security|medical record|MRN)\b/i, 'an identifier'],
+      [/\bpatient(?:'s)?\s+name\b/i, 'a patient name'],
+      [/\b(?:patient|PT)\s+(?:is|was|named)\s+[A-Z][a-z]+\s+[A-Z][a-z]+/, 'a patient name'],
+      [/\b(DOB|D\.O\.B\.?|date of birth|born on)\b/i, 'a date of birth'],
+      [/\bborn\s+(?:in\s+)?\d{1,2}\/\d{1,2}\/\d{2,4}/i, 'a date of birth']
+    ];
+    const hits = [];
+    for (const [re, what] of rules) { const m = re.exec(text || ''); if (m) hits.push(`${what} ("${m[0].trim()}")`); }
+    return hits;
+  }
+
+  let A = null;          // the app api for this mount
+  let host = null;       // the view section
+  let state = {filter: 'open', q: '', id: '', typeCat: '', locCat: ''};
+  let d = null;          // working copy of the selected call
+  let ro = false;        // locked (Under Review / Completed / locked by cleanup)
+  let saveT = 0, keepT = 0, lastKept = '';
+  const $ = (s) => host && host.querySelector(s);
+  const h = (...a) => A.el(...a);
+  const opt = (v, label, sel) => h('option', {value: v, text: label, selected: !!sel});
+
+  // ---------- report <-> desk ----------
+  function draftOf(r) {
+    const resp = r.resp || {};
+    const times = Object.assign({dispatch: '', enroute: '', onScene: '', controlled: '', cleared: ''}, r.times || {});
+    // first look: fill the times from the dispatch and the response stamps (they are only saved once you edit them)
+    if (!r.times) { times.dispatch = (r.time || '').slice(0, 5); times.enroute = hhmmOf(resp.enroute); times.onScene = hhmmOf(resp.onscene); times.cleared = hhmmOf(resp.cleared || r.cleared_at); }
+    const deptUnits = deptList();
+    return {
+      id: r.id, cad: r.cad || '', num: r.num || '', date: r.date || '', type: r.type || '', alarm: r.alarm || '', stage: r.stage || 'Needs info', needs: r.needs || '', test: !!r.test,
+      district: r.district || 'ARGYLE', zone: r.zone && r.zone !== '—' ? r.zone : '', zone_note: r.zone_note || '', aid: r.aid || '', aid_agency: r.aid_agency || '',
+      times, ntypes: (r.ntypes || []).slice(0, 3), loc: r.loc || '', locmods: r.locmods || [], actions: (r.actions || []).slice(),
+      area: r.area || '', cross: r.cross || '', la: r.la == null ? '' : String(r.la), lo: r.lo == null ? '' : String(r.lo), occupancy: r.occupancy || '', stories: r.stories || '',
+      fire: Object.assign({cause: '', origin: '', damage: '', detectors: '', acres: ''}, r.fire || {}),
+      ems: Object.assign({patients: '', age: '', vitals: '', outcome: '', transport: ''}, r.ems || {}),
+      unitcrew: clone(Array.isArray(r.unitcrew) ? r.unitcrew : []).map((u) => Object.assign({unit: '', members: [], role: 'Primary', cleared: ''}, u)),
+      others: A.units(r.units).filter((x) => !deptUnits.includes(x)).join(', '), oic: r.oic || '',
+      findings: r.findings || '', outcome_text: r.outcome_text || '', narrative: r.narrative || '', narrative_src: r.narrative_src || '', notes: r.notes || '',
+      approvals: Object.assign({a913: false, c9: false, a913_at: '', c9_at: ''}, r.approvals || {})
+    };
+  }
+  // the fields the desk writes back to the report
+  function patchOf(x) {
+    const zone = String(x.zone || '').trim().toUpperCase();
+    const others = A.units(x.others);
+    const uc = x.unitcrew.filter((u) => u.unit);
+    return {
+      date: x.date, type: x.type.trim(), alarm: x.alarm, district: x.district, zone: zone ? (x.district === 'OUT' && !/\(OUT\)/.test(zone) ? zone + ' (OUT)' : zone) : '—', zone_note: x.zone_note,
+      aid: x.aid, aid_agency: x.aid_agency.trim(), times: clone(x.times), ntypes: x.ntypes.slice(0, 3), loc: x.loc, actions: x.actions.slice(),
+      area: x.area.trim().replace(/^\d+[A-Z]?\s+/, ''), cross: x.cross.trim(), la: x.la === '' ? null : Number(x.la), lo: x.lo === '' ? null : Number(x.lo), occupancy: x.occupancy.trim(), stories: String(x.stories || '').trim(),
+      fire: clone(x.fire), ems: clone(x.ems), unitcrew: clone(uc), units: uc.map((u) => u.unit).concat(others).join(', '), crew: A.crewTextOf(uc), oic: x.oic.trim(),
+      findings: x.findings, outcome_text: x.outcome_text, narrative: x.narrative, narrative_src: x.narrative_src, notes: x.notes, approvals: clone(x.approvals)
+    };
+  }
+  const split = (x) => { const p = patchOf(x), t = {}; PRIVATE.forEach((k) => { t[k] = p[k]; delete p[k]; }); return {d: p, t}; };
+  function deptList() { return Object.values(A.S.apparatus).map((a) => a.unit).filter(Boolean).concat(['AVFD', 'POV']); }
+  const isTest = () => !!(d && d.test);
+  const cadOk = (x) => x.test ? TEST_CAD.test(String(x.cad || '').trim()) : REAL_CAD.test(String(x.cad || '').trim());
+  const typeLabel = (k) => A.ntLabel(k).split(' > ').pop();
+
+  // ---------- saving: keep layer on every change, record within ~1.5 s ----------
+  function touch() {
+    if (!d || ro) return;
+    setSaveState('busy');
+    clearTimeout(keepT); keepT = setTimeout(keepNow, 300);
+    clearTimeout(saveT); saveT = setTimeout(() => saveNow(true), 1500);
+  }
+  function keepNow() {
+    clearTimeout(keepT); keepT = 0; if (!d || ro) return;
+    const x = split(d); const j = JSON.stringify(x); if (j === lastKept) return; lastKept = j;
+    A.keepPut('desk:' + d.id, x, {d: x.d});   // private text goes only to the locked vault
+  }
+  async function saveNow(quiet) {
+    clearTimeout(saveT); saveT = 0; if (!d || ro) return null;
+    keepNow();
+    const saved = await A.saveReport(d.id, patchOf(d), quiet);
+    if (saved) { A.keepDel('desk:' + d.id); lastKept = ''; setSaveState('ok'); renderQueue(); }
+    else setSaveState('warn');
+    return saved;
+  }
+  function flush() { if (saveT) saveNow(true); else keepNow(); }
+  function setSaveState(s) {
+    const st = $('#dkSave'); if (!st) return;
+    st.className = 'dksave ' + s;
+    st.textContent = s === 'busy' ? 'Saving…' : s === 'warn' ? 'Kept on this device - not saved to the call' : ro ? 'Read-only' : `Saved ${new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}`;
+  }
+
+  // ---------- checks ----------
+  function chronoIssue(t) {
+    const pairs = [['dispatch', 'enroute', 'En route'], ['enroute', 'onScene', 'On scene'], ['dispatch', 'onScene', 'On scene'], ['onScene', 'controlled', 'Under control'], ['controlled', 'cleared', 'Cleared'], ['onScene', 'cleared', 'Cleared']];
+    for (const [a, b, label] of pairs) { if (!t[a] || !t[b]) continue; const x = span(t[a], t[b]); if (x != null && x > 720) return `${label} (${fmt12(t[b])}) is more than 12 hours after ${fmt12(t[a])} - check the times.`; }
+    return '';
+  }
+  const privText = (x) => [x.narrative, x.findings, x.outcome_text, x.notes, x.ems.vitals].join('\n');
+  function checks() {
+    const out = []; if (!d) return out; const t = d.times;
+    const add = (id, label, sev, ok, sec, detail) => out.push({id, label, sev, ok: !!ok, sec, detail: detail || ''});
+    const ok = cadOk(d);
+    add('cad', d.test ? 'Test call number (2026-TEST###)' : 'CAD # from Bryx (2026-########)', 'req', ok, 'dk-basics', ok ? d.cad : d.test ? `"${d.cad}" - test calls use 2026-TEST###` : `"${d.cad || 'blank'}" - real calls use the CAD from Bryx`);
+    add('date', 'Call date set', 'req', !!d.date, 'dk-basics');
+    add('dtype', 'Dispatch call type', 'req', !!d.type.trim(), 'dk-basics');
+    add('type', 'NERIS incident type (first is primary)', 'req', d.ntypes.length > 0, 'dk-class', d.ntypes.length ? `${d.ntypes.length} of 3` : 'Pick up to three');
+    add('loctype', 'Location type', 'req', !!d.loc, 'dk-class');
+    add('onscene', 'Dispatched and on-scene times', 'req', !!(t.dispatch && t.onScene), 'dk-times');
+    add('chrono', 'Times are in order', 'req', !chronoIssue(t), 'dk-times', chronoIssue(t));
+    add('zone', 'District and zone resolved', 'req', !!(d.zone && d.district), 'dk-location', d.zone ? `${d.district} · ${d.zone}` : 'Use Find district & zone');
+    add('oic', 'Officer in charge', 'req', !!d.oic.trim(), 'dk-units');
+    const crewed = d.unitcrew.some((u) => u.unit && u.members.length);
+    add('units', 'At least one unit with crew', 'req', crewed, 'dk-units', crewed ? '' : 'Add the unit and who rode');
+    const w = words(d.narrative);
+    add('narr', 'Narrative drafted (80+ words)', 'req', w >= 80, 'dk-narrative', w ? `${w} words` : 'Write it, or build it from the fields and check it');
+    const gaps = (d.narrative.match(/\[[^\]]*\?\]/g) || []).length;
+    add('gaps', 'No [?] gaps left in the narrative', 'req', !gaps, 'dk-narrative', gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} to fill` : '');
+    const hits = phi(privText(d));
+    add('phi', 'No patient names or dates of birth', 'req', !hits.length, 'dk-narrative', hits.join('; '));
+
+    add('find', 'Says what crews found on arrival', 'quality', /on arrival|arrived|found/i.test(d.narrative), 'dk-narrative');
+    add('actions', 'Actions taken recorded', 'quality', d.actions.length > 0, 'dk-class');
+    add('outcome', 'Outcome or disposition', 'quality', /no (civilian|firefighter|patient)|refus|transport|turned over|released|advised|cleared/i.test(d.narrative) || !!d.outcome_text.trim(), 'dk-narrative');
+    const pts = Number(d.ems.patients || 0); const av = !!(String(d.ems.age).trim() && String(d.ems.vitals).trim());
+    add('av', 'Age and vitals recorded (patient contact)', 'quality', !(pts > 0) || av, 'dk-location', pts > 0 && !av ? 'Add the age and a set of vitals' : '');
+    // the app's own narrative rules (OIC, units named in the narrative, EOR line, typos, dates) - same as OK to Complete
+    const p = patchOf(d); const rules = A.review(Object.assign({}, p, {type: d.type, notes: d.notes, narrative: d.narrative, ntypes: d.ntypes, loc: d.loc}), A.S.reports[d.id] || {});
+    rules.forEach((x, i) => add('rule' + i, x.t, x.lvl === 'fix' ? 'req' : 'quality', false, /narrative|EOR|typo|name|birth/i.test(x.t) ? 'dk-narrative' : /crew|OIC|AS904/i.test(x.t) ? 'dk-units' : /zone|street/i.test(x.t) ? 'dk-location' : 'dk-basics', x.lvl === 'fix' ? 'App rule' : 'App rule - check'));
+
+    const fire = d.ntypes.some((k) => k.startsWith('FIRE@@')); const structure = d.ntypes.some((k) => k.includes('STRUCTURE_FIRE'));
+    add('cause', 'Cause recorded (fire calls)', 'neris', !fire || !!d.fire.cause, 'dk-location');
+    add('damage', 'Loss estimate (fire calls)', 'neris', !fire || !!d.fire.damage, 'dk-location');
+    add('detectors', 'Detector status (structure calls)', 'neris', !structure || !!d.fire.detectors, 'dk-location');
+    add('aid', 'Aid given / received noted', 'neris', d.district === 'ARGYLE' || !!d.aid, 'dk-basics', d.district === 'ARGYLE' ? '' : 'Aid given to another district needs the agency');
+    return out;
+  }
+  function score() {
+    const list = checks(); const weight = {req: 4, quality: 2, neris: 1}; let total = 0, got = 0;
+    for (const c of list) { total += weight[c.sev]; if (c.ok) got += weight[c.sev]; }
+    const reqLeft = list.filter((c) => c.sev === 'req' && !c.ok).length; const raw = total ? Math.round(got / total * 100) : 0;
+    return {pct: reqLeft ? Math.min(raw, 89) : raw, list, reqLeft, qLeft: list.filter((c) => c.sev === 'quality' && !c.ok).length, nLeft: list.filter((c) => c.sev === 'neris' && !c.ok).length};
+  }
+
+  // ---------- narrative builder: only what is in the fields; every gap is [?] ----------
+  function compose() {
+    const t = d.times, parts = [];
+    const where = [d.area, d.cross].map((s) => String(s || '').trim()).filter(Boolean).join(' ');
+    const type = d.type.replace(/\s*\(\w+\)$/, '').trim();
+    parts.push(`AVFD was dispatched${t.dispatch ? ` at ${fmt12(t.dispatch)}` : ''} to ${where || '[location ?]'} for a reported ${type ? type.charAt(0).toLowerCase() + type.slice(1) : '[call type ?]'}.`);
+    const us = d.unitcrew.filter((u) => u.unit).map((u) => u.unit + u.members.map((m) => { const c = Object.values(A.S.crew).find((x) => x.name === m); return c && c.number && c.number !== '—' ? `(#${c.number})` : ''; }).join(''));
+    parts.push(`${us.length ? us.join(', ') : '[unit ?]'} responded${d.oic.trim() ? ` with ${d.oic.trim()} as OIC` : ''}${d.aid_agency.trim() ? `, ${(d.aid || 'aid').toLowerCase()} with ${d.aid_agency.trim()}` : ''}.`);
+    const resp = span(t.dispatch, t.onScene);
+    const found = String(d.findings || '').trim().replace(/[.\s]+$/, '');
+    const foundTxt = found ? (/^(crews?|units?|found|arrived|met)\b/i.test(found) ? found : `crews found ${found}`) : 'crews found [?]';
+    parts.push(t.onScene ? `On arrival at ${fmt12(t.onScene)}${resp != null ? `, ${resp} minutes from dispatch,` : ','} ${foundTxt}.` : `On arrival, ${foundTxt}.`);
+    if (String(d.ems.age).trim()) parts.push(`The PT was ${String(d.ems.age).trim()} years of age.`);
+    if (String(d.ems.vitals).trim()) parts.push(`Vitals at contact: ${String(d.ems.vitals).trim().replace(/[.\s]+$/, '')}.`);
+    if (d.actions.length) parts.push(`Actions taken: ${d.actions.map((a) => a.charAt(0).toLowerCase() + a.slice(1)).join(', ')}.`);
+    if (d.fire.damage) parts.push(`Estimated loss is $${Number(d.fire.damage || 0).toLocaleString()}${d.fire.cause ? `, cause ${d.fire.cause.toLowerCase()}` : ''}.`);
+    if (d.fire.acres) parts.push(`Approximately ${d.fire.acres} acres burned.`);
+    if (t.controlled) parts.push(`The scene was placed under control at ${fmt12(t.controlled)}.`);
+    if (d.outcome_text.trim()) parts.push(d.outcome_text.trim().replace(/[.\s]*$/, '.'));
+    else if (d.ems.outcome && d.ems.outcome !== 'No patient') parts.push(`Disposition: ${d.ems.outcome.toLowerCase()}.`);
+    else parts.push('[outcome ?]');
+    if (t.cleared) parts.push(`All units cleared at ${fmt12(t.cleared)}.`);
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  function buildNarrative() {
+    if (!d || ro) return;
+    const go = () => { d.narrative = compose(); d.narrative_src = 'generated'; $('#dk-narr').value = d.narrative; touch(); update(); A.toast('Generated from the report fields - check it and fill every [?]'); };
+    if (words(d.narrative) > 30) A.confirm('Replace the narrative?', 'Replace what is in the narrative box with a draft built from the report fields? The draft only uses what is filled in and marks every gap [?].', 'Replace', go); else go();
+  }
+
+  // ---------- the desk ----------
+  function field(label, path, attrs, cls) {
+    const isSel = attrs && attrs.options; const isTa = attrs && attrs.rows;
+    let i;
+    if (isSel) { i = h('select', {'data-f': path, id: 'dkf-' + path.replace(/\./g, '-')}, attrs.options.map((o) => Array.isArray(o) ? opt(o[0], o[1]) : opt(o, o))); }
+    else if (isTa) i = h('textarea', {'data-f': path, rows: attrs.rows, placeholder: attrs.placeholder || '', id: 'dkf-' + path.replace(/\./g, '-')});
+    else i = h('input', Object.assign({'data-f': path, type: 'text', id: 'dkf-' + path.replace(/\./g, '-')}, attrs || {}));
+    return h('label', {class: 'f ' + (cls || '')}, label, i);
+  }
+  const card = (id, eyebrow, title, hint, ...kids) => h('section', {class: 'dkcard', id}, h('header', {}, h('div', {}, h('p', {class: 'eyebrow', text: eyebrow}), h('h3', {text: title})), hint ? h('span', {class: 'hint', text: hint}) : null), ...kids);
+
+  function build() {
+    host.replaceChildren();
+    host.classList.add('dk');
+    const sel = h('select', {id: 'dkPick', 'aria-label': 'Call to draft', class: 'dkpick'});
+    const queue = h('aside', {class: 'dkcol dkqueue'},
+      h('div', {class: 'qhead'}, h('h2', {}, 'Draft queue ', h('span', {class: 'qcount', id: 'dkCount', text: '0'})),
+        h('input', {type: 'search', id: 'dkQ', placeholder: 'Search CAD, street, type…', 'aria-label': 'Search calls', value: state.q}),
+        h('div', {class: 'chips', id: 'dkFilters'})),
+      sel,
+      h('div', {class: 'callist', id: 'dkList', role: 'list'}),
+      h('div', {class: 'queuefoot'}, h('button', {class: 'btn primary', type: 'button', text: '+ New call', onclick: () => A.newCall()}),
+        h('p', {class: 'kbdhint'}, h('kbd', {text: 'Ctrl'}), '+', h('kbd', {text: 'S'}), ' save · ', h('kbd', {text: 'Alt'}), '+', h('kbd', {text: '↑'}), h('kbd', {text: '↓'}), ' switch call · ', h('kbd', {text: 'Ctrl'}), '+', h('kbd', {text: '↵'}), ' copy email')));
+
+    const stageSel = h('select', {id: 'dkStage', 'aria-label': 'Report stage'});
+    const doc = h('section', {class: 'dkcol dkdoc'},
+      h('div', {class: 'dochead'},
+        h('div', {class: 'docid'}, h('p', {class: 'eyebrow', text: 'Emergency response report · draft'}), h('h2', {id: 'dkTitle', text: 'No call selected'}), h('p', {class: 'docsub', id: 'dkSub', text: '—'})),
+        h('div', {class: 'doctools'}, h('div', {class: 'metrics', id: 'dkChips'}),
+          h('div', {class: 'row'}, h('span', {class: 'dksave ok', id: 'dkSave', role: 'status', text: ''}), stageSel,
+            h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Open call', onclick: () => d && A.openCall(d.id)}),
+            h('button', {class: 'btn', type: 'button', id: 'dkPrint', text: 'Print report', onclick: printSheet})))),
+      h('div', {class: 'dklock', id: 'dkLock', hidden: true}),
+      h('nav', {class: 'sectionnav', id: 'dkNav', 'aria-label': 'Report sections'}),
+      h('div', {id: 'dkForm', class: 'dkform'},
+        card('dk-basics', '01 · Dispatch', 'Call details', 'The CAD # and date come from Bryx. Change the CAD on the call itself.',
+          h('div', {class: 'fgrid'},
+            field('CAD #', 'cad', {readonly: true, tabindex: '-1', class: 'locked'}), field('Call #', 'num', {readonly: true, tabindex: '-1', class: 'locked'}), field('Call date', 'date', {type: 'date'}),
+            field('Alarm level', 'alarm', {options: [['', '—'], 'Single company', 'Full assignment', 'Working fire', 'Second alarm', 'Mutual aid response', 'Standby']}),
+            field('Dispatch call type', 'type', {placeholder: 'Fall (17B02)'}, 'w2'),
+            field('District', 'district', {options: [['ARGYLE', 'ARGYLE'], ['OUT', 'OUT (aid given)']]}),
+            field('Zone', 'zone', {list: 'dkZones', placeholder: 'NORTH'}),
+            field('Aid', 'aid', {options: [['', '— none —'], 'Aid given', 'Aid received', 'Automatic aid', 'Mutual aid standby']}),
+            field('Aid agency / unit', 'aid_agency', {placeholder: 'LVFD, WCFR…'}, 'w3'),
+            h('datalist', {id: 'dkZones'}, ['NORTH', 'SOUTH', 'EAST', 'WEST'].map((z) => opt(z, z))))),
+        card('dk-times', '02 · Times', 'Response timeline', '24-hour, from the dispatch log. First look fills in from the dispatch and your response stamps.',
+          h('div', {class: 'fgrid'},
+            field('Dispatched', 'times.dispatch', {type: 'time'}), field('En route', 'times.enroute', {type: 'time'}), field('On scene', 'times.onScene', {type: 'time'}),
+            field('Under control', 'times.controlled', {type: 'time'}), field('Cleared', 'times.cleared', {type: 'time'}),
+            h('div', {class: 'w3 metricrow', id: 'dkTimeMetrics'})),
+          h('div', {class: 'tl'}, h('div', {id: 'dkTl'}), h('p', {class: 'timewarn', id: 'dkTimeWarn', hidden: true}))),
+        card('dk-class', '03 · Classification', 'NERIS incident & location type', 'Same lists as FireWorks. Up to three incident types; the first is primary.',
+          h('div', {class: 'fgrid'},
+            h('div', {class: 'full'}, h('p', {class: 'eyebrow'}, 'Incident types ', h('span', {class: 'hint', id: 'dkTypeCount'})), h('div', {class: 'ntsel', id: 'dkTypeSel'})),
+            h('div', {class: 'full row'}, h('input', {id: 'dkTypeSearch', type: 'search', placeholder: 'Search incident types…', 'aria-label': 'Search incident types', style: 'max-width:320px'}), h('span', {class: 'hint', text: 'Pick a category, then a type.'})),
+            h('div', {class: 'full ntcats', id: 'dkTypeCats'}), h('div', {class: 'full ntpanel', id: 'dkTypePanel'})),
+          h('div', {class: 'fgrid'},
+            h('label', {class: 'f w2'}, 'Location type - category', h('select', {id: 'dkLocCat', 'aria-label': 'Location category'})),
+            h('label', {class: 'f w2'}, 'Location type', h('select', {id: 'dkLocType', 'aria-label': 'Location type'}))),
+          h('div', {class: 'actgroup'}, h('span', {}, 'Actions taken ', h('span', {class: 'hint', text: '- tap all that apply; the narrative builder uses them'})), h('div', {class: 'actwrap', id: 'dkActions'}))),
+        card('dk-location', '04 · Location & detail', 'Where it happened', 'Street only in Area, as FireWorks expects. The coordinates give the district and zone.',
+          h('div', {class: 'fgrid'},
+            field('Area (street)', 'area', {placeholder: 'Hurley Dr'}, 'w2'), field('Cross street / landmark', 'cross', {placeholder: 'at US 90'}, 'w2'),
+            field('Latitude', 'la', {inputmode: 'decimal', placeholder: '30.7665'}), field('Longitude', 'lo', {inputmode: 'decimal', placeholder: '-86.1239'}),
+            h('div', {class: 'w2', style: 'display:flex;align-items:flex-end'}, h('button', {class: 'btn', type: 'button', id: 'dkZoneBtn', style: 'width:100%', text: 'Find district & zone', onclick: lookupZone})),
+            h('div', {class: 'w2 zonebox', id: 'dkZoneInfo'}),
+            field('Occupancy', 'occupancy', {placeholder: 'Single-family dwelling'}), field('Stories', 'stories', {inputmode: 'numeric', placeholder: '1'})),
+          h('fieldset', {class: 'fieldset'}, h('legend', {text: 'Fire detail'}), h('div', {class: 'fgrid'},
+            field('Cause', 'fire.cause', {options: [['', '— undetermined —'], 'Cooking', 'Heating', 'Electrical', 'Smoking materials', 'Open flame', 'Incendiary', 'Children playing', 'Equipment malfunction', 'Natural', 'Other']}),
+            field('Area of origin', 'fire.origin', {options: [['', '—'], 'Room of origin', 'Contents', 'Vehicle', 'Exterior', 'Chimney', 'Roof', 'Wildland', 'Other']}),
+            field('Loss estimate ($)', 'fire.damage', {inputmode: 'numeric'}), field('Acres (wildland)', 'fire.acres', {inputmode: 'decimal'}),
+            field('Detectors', 'fire.detectors', {options: [['', '—'], 'Present, operated', 'Present, did not operate', 'None present', 'Unknown']}, 'w2'))),
+          h('fieldset', {class: 'fieldset'}, h('legend', {text: 'EMS detail - no names, no date of birth'}), h('div', {class: 'fgrid'},
+            field('Patients', 'ems.patients', {inputmode: 'numeric', placeholder: '0'}), field('Patient age', 'ems.age', {inputmode: 'numeric'}),
+            field('Vitals at contact', 'ems.vitals', {placeholder: 'BP · HR · RR · SpO2'}, 'w2'),
+            field('Disposition', 'ems.outcome', {options: [['', '—'], 'No patient', 'Treated and released', 'Refused transport', 'Transported by A903', 'Transported by mutual aid', 'No patient found']}, 'w2'),
+            field('Transporting unit', 'ems.transport', {placeholder: 'A903'}, 'w2')),
+            h('p', {class: 'hint', text: 'Age, vitals and findings belong in the report. Never a name or date of birth. Like notes, these stay in the locked part of this device and are removed once the report is Completed.'}))),
+        card('dk-units', '05 · Resources', 'Units, crew & command', 'Units and crew are the call\'s own - the same list the call sheet uses.',
+          h('div', {class: 'unitlist', id: 'dkUnits'}),
+          h('div', {class: 'row'}, h('select', {id: 'dkAddUnit', 'aria-label': 'Add a unit', style: 'width:auto'}), h('span', {class: 'unitsum', id: 'dkUnitSum'})),
+          h('div', {class: 'fgrid'}, field("Other agencies' units", 'others', {placeholder: 'MD4'}, 'w2'), field('OIC', 'oic', {list: 'dkRoster', placeholder: 'Bishop'}), h('label', {class: 'f'}, 'Crew total', h('input', {id: 'dkCrewTotal', readonly: true, tabindex: '-1', class: 'locked', 'aria-label': 'Crew total'})),
+            h('datalist', {id: 'dkRoster'}))),
+        card('dk-narrative', '06 · Narrative', 'The report narrative', 'Dry, chronological, third person: what was dispatched, what was found, what was done, how it ended.',
+          h('div', {class: 'fgrid'},
+            field('On arrival, crews found…', 'findings', {rows: '2', placeholder: 'what crews found on arrival'}, 'full'),
+            field('Outcome / disposition', 'outcome_text', {rows: '2', placeholder: 'how it ended'}, 'full')),
+          h('div', {class: 'narrwrap'},
+            h('div', {class: 'narrbar'}, h('div', {class: 'row'}, h('button', {class: 'btn primary', type: 'button', id: 'dkBuild', text: 'Build narrative from the report', onclick: buildNarrative}), h('span', {class: 'hint', text: 'Uses only the fields above. Gaps show as [?].'})), h('span', {class: 'wc', id: 'dkWc'})),
+            h('p', {class: 'genbanner', id: 'dkGen', hidden: true, text: 'Generated - check it. This draft was built from the report fields only. Read every sentence, fill every [?], and fix anything that is not what happened.'}),
+            h('textarea', {id: 'dk-narr', 'data-f': 'narrative', spellcheck: 'true', 'aria-label': 'Report narrative', placeholder: 'AVFD was dispatched to…'}),
+            h('div', {class: 'narrhints', id: 'dkNarrHints'}),
+            h('p', {class: 'hint', text: `The email is built from this text only: To ${TO}, subject = full CAD #, body = narrative, a blank line, then ${EOR}.`})),
+          field('Private notes - not in the report, not emailed (no patient names)', 'notes', {rows: '3'}, 'full'))));
+
+    const side = h('aside', {class: 'dkcol dkside'},
+      h('div', {class: 'dkcard'},
+        h('div', {class: 'ringwrap'}, h('div', {class: 'ringbox'}, svgRing(), h('b', {id: 'dkScore', text: '0%'})), h('div', {class: 'readytxt'}, h('b', {id: 'dkScoreTitle', text: 'Nothing to check'}), h('span', {id: 'dkScoreNote', text: 'Pick a call from the queue.'}))),
+        h('div', {class: 'checks', id: 'dkChecks'}), h('p', {class: 'checksum', id: 'dkChecksSum'})),
+      h('div', {class: 'dkcard'}, h('header', {}, h('div', {}, h('p', {class: 'eyebrow', text: 'Report email'}), h('h3', {text: 'Ready to copy'}))),
+        h('div', {class: 'emailbox'}, h('div', {class: 'emrow'}, h('b', {text: 'To'}), h('span', {text: TO})), h('div', {class: 'emrow'}, h('b', {text: 'Subject'}), h('span', {id: 'dkSubj', text: '—'})), h('pre', {id: 'dkBody'})),
+        h('div', {class: 'sidefoot'}, h('button', {class: 'btn primary', type: 'button', id: 'dkCopyEmail', text: 'Copy email', onclick: () => copy(emailFull(), 'Report email')}), h('button', {class: 'btn', type: 'button', id: 'dkCopyNarr', text: 'Copy narrative', onclick: () => copy(d && d.narrative, 'Narrative')})),
+        h('p', {class: 'sidenote', text: 'Copy only. The app never sends the email - that is done in a Neris chat after your OK.'})),
+      h('div', {class: 'dkcard'}, h('header', {}, h('div', {}, h('p', {class: 'eyebrow', text: 'Approvals'}), h('h3', {text: '913 or C9'}))),
+        h('label', {class: 'apprrow'}, h('input', {type: 'checkbox', id: 'dkA913'}), h('span', {}, h('b', {text: '913'}), ' - Lieutenant approved', h('small', {id: 'dkA913At', text: 'Not yet'}))),
+        h('label', {class: 'apprrow'}, h('input', {type: 'checkbox', id: 'dkAC9'}), h('span', {}, h('b', {text: 'C9'}), ' - Chief 9 approved', h('small', {id: 'dkAC9At', text: 'Not yet'}))),
+        h('p', {class: 'apprtext', id: 'dkApprText'}),
+        h('button', {class: 'btn go', type: 'button', id: 'dkReady', text: 'Mark Ready to Complete', onclick: markReady})),
+      h('div', {class: 'dkcard'}, h('header', {}, h('div', {}, h('p', {class: 'eyebrow', text: 'Hand-off'}), h('h3', {text: 'What FireWorks receives'}))),
+        h('div', {class: 'fwlist', id: 'dkFw'}),
+        h('div', {class: 'sidefoot'}, h('button', {class: 'btn', type: 'button', text: 'Copy values', onclick: copyFw})),
+        h('p', {class: 'sidenote', text: 'Display only. Nothing is sent to FireWorks or Completed from the app.'})));
+
+    host.append(h('div', {class: 'dkgrid'}, queue, doc, side));
+
+    // wiring
+    stageSel.addEventListener('change', () => { if (!d || ro) return; d.stage = stageSel.value; touch(); update(); });
+    $('#dkQ').addEventListener('input', (e) => { state.q = e.target.value; renderQueue(); });
+    sel.addEventListener('change', () => select(sel.value));
+    $('#dkTypeSearch').addEventListener('input', renderTypes);
+    $('#dkLocCat').addEventListener('change', (e) => { state.locCat = e.target.value; renderLocType(); });
+    $('#dkLocType').addEventListener('change', (e) => { if (!d || ro) return; d.loc = e.target.value; touch(); update(); });
+    $('#dkAddUnit').addEventListener('change', (e) => { const v = e.target.value; if (!v || !d || ro) return; const u = {unit: v, members: [], role: d.unitcrew.length ? 'Support' : 'Primary', cleared: ''}; const me = Object.values(A.S.crew).find((c) => c.name === A.me()); if (me && A.units(me.assigned).includes(v)) u.members.push(me.name); d.unitcrew.push(u); touch(); renderUnits(); update(); });
+    $('#dkA913').addEventListener('change', (e) => setAppr('a913', e.target.checked));
+    $('#dkAC9').addEventListener('change', (e) => setAppr('c9', e.target.checked));
+    host.addEventListener('input', onField);
+    host.addEventListener('change', onField);
+  }
+  function svgRing() {
+    const ns = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(ns, 'svg'); s.setAttribute('class', 'ring'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('aria-hidden', 'true');
+    const c1 = document.createElementNS(ns, 'circle'); c1.setAttribute('class', 'bg'); const c2 = document.createElementNS(ns, 'circle'); c2.setAttribute('class', 'fg'); c2.id = 'dkRing';
+    [c1, c2].forEach((c) => { c.setAttribute('cx', '50'); c.setAttribute('cy', '50'); c.setAttribute('r', '42'); });
+    c2.setAttribute('stroke-dasharray', '263.9'); c2.setAttribute('stroke-dashoffset', '263.9'); s.append(c1, c2); return s;
+  }
+  function onField(e) {
+    const el = e.target.closest('[data-f]'); if (!el || !d || ro) return;
+    if (e.type === 'input' && el.tagName === 'SELECT') return;
+    if (e.type === 'change' && el.tagName !== 'SELECT' && el.type !== 'time' && el.type !== 'date') return;
+    setPath(d, el.dataset.f, el.value);
+    if (el.dataset.f === 'narrative' && d.narrative_src === 'generated') d.narrative_src = 'edited';
+    touch(); update();
+  }
+
+  // ---------- queue ----------
+  function rows() {
+    const q = state.q.trim().toLowerCase();
+    return Object.values(A.S.reports).filter((r) => {
+      if (state.filter === 'Tests') { if (!r.test) return false; } else if (r.test) return false;
+      if (state.filter === 'open') { if (r.stage === 'Completed' || r.stage === "Other's report") return false; }
+      else if (state.filter !== 'Tests' && r.stage !== state.filter) return false;
+      if (!q) return true;
+      return [r.cad, r.num, r.type, r.area, r.zone, r.district, (r.ntypes || []).map(typeLabel).join(' '), r.units].join(' ').toLowerCase().includes(q);
+    }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.num) || 0) - (Number(a.num) || 0));
+  }
+  function renderQueue() {
+    if (!host) return;
+    const filters = [['open', 'All open'], ['Needs info', 'Needs info'], ['Under Review', 'Under Review'], ['Draft staged', 'Draft staged'], ['Awaiting C9', A.SL('Awaiting C9')], ['Ready to Complete', 'Ready'], ['Blocked', 'Blocked'], ['Completed', 'Completed'], ['Tests', 'Tests']];
+    $('#dkFilters').replaceChildren(...filters.map(([v, label]) => h('button', {class: 'chip' + (state.filter === v ? ' on' : ''), type: 'button', text: label, onclick: () => { state.filter = v; A.store.set('desk_filter', v); renderQueue(); }})));
+    const list = rows(); $('#dkCount').textContent = String(list.length);
+    const box = $('#dkList'); box.replaceChildren();
+    const sel = $('#dkPick'); sel.replaceChildren(opt('', list.length ? 'Pick a call…' : 'No calls match'), ...list.map((r) => opt(r.id, `${r.test ? r.cad : '#' + (r.num || '')} · ${r.type || 'New call'} · ${A.SL(r.stage || '')}`, d && r.id === d.id)));
+    if (!list.length) { box.append(h('p', {class: 'hint', style: 'padding:14px 4px', text: state.q || state.filter !== 'open' ? 'Nothing matches that filter.' : 'No open calls. Everything is Completed.'})); return; }
+    for (const r of list) {
+      const tone = STAGE_TONE[r.stage] || 'out'; const t = r.times || {};
+      const resp = span(t.dispatch || (r.time || '').slice(0, 5), t.onScene || hhmmOf((r.resp || {}).onscene));
+      const locked = A.LOCKED_ST(r.stage) || r.locked;
+      box.append(h('button', {class: 'callitem' + (d && r.id === d.id ? ' on' : ''), type: 'button', role: 'listitem', style: `--sc:var(--dk-${tone})`, onclick: () => select(r.id)},
+        h('span', {class: 'ci-top'}, h('span', {class: 'ci-cad', text: (locked ? '🔒 ' : '') + (r.test ? 'TEST' : r.num ? `#${r.num}` : 'new')}), h('span', {class: 'ci-date', text: (r.date || '').slice(5).replace('-', '/')})),
+        h('span', {class: 'ci-type', text: ((r.ntypes || [])[0] && typeLabel(r.ntypes[0])) || r.type || 'New call'}),
+        h('span', {class: 'ci-meta'}, h('span', {class: 'ci-loc', text: [r.area, r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') || '—'}), h('span', {class: 'pill ' + tone, text: A.SL(r.stage || '')})),
+        h('span', {class: 'ci-meta'}, h('span', {class: 'ci-sub', text: r.cad || 'CAD pending'}), h('span', {text: resp != null ? `resp ${fmtDur(resp)}` : ''}))));
+    }
+  }
+
+  // ---------- selecting ----------
+  function select(id) {
+    if (d && d.id !== id) flush();
+    const r = A.S.reports[id]; if (!r) { d = null; showEmpty(); return; }
+    d = draftOf(r);
+    ro = !!(r.locked || A.LOCKED_ST(r.stage));
+    if (!ro) { const k = A.keepGet('desk:' + id); if (k && k.d && String(k.at) > String(r._mod || '')) { Object.assign(d, draftFromPatch(k.d, k.t || {})); setTimeout(() => { A.toast('Restored desk changes that were not saved yet - saving now'); touch(); }, 0); } }
+    lastKept = ''; state.id = id; A.store.set('desk_call', id); state.typeCat = '';
+    state.locCat = '';
+    fillForm(); update(); renderQueue();
+    setSaveState(ro ? 'ro' : 'ok');
+  }
+  function draftFromPatch(p, t) {
+    const x = Object.assign({}, p, t); const out = {};
+    ['date', 'type', 'alarm', 'district', 'zone_note', 'aid', 'aid_agency', 'loc', 'area', 'cross', 'occupancy', 'stories', 'oic', 'findings', 'outcome_text', 'narrative', 'narrative_src', 'notes'].forEach((k) => { if (k in x) out[k] = x[k] == null ? '' : x[k]; });
+    if ('zone' in x) out.zone = x.zone === '—' ? '' : x.zone;
+    if ('la' in x) out.la = x.la == null ? '' : String(x.la); if ('lo' in x) out.lo = x.lo == null ? '' : String(x.lo);
+    ['times', 'fire', 'ems', 'approvals'].forEach((k) => { if (x[k]) out[k] = Object.assign({}, d[k], x[k]); });
+    if (Array.isArray(x.ntypes)) out.ntypes = x.ntypes; if (Array.isArray(x.actions)) out.actions = x.actions;
+    if (Array.isArray(x.unitcrew)) { out.unitcrew = x.unitcrew; const dl = deptList(); out.others = A.units(x.units).filter((u) => !dl.includes(u)).join(', '); }
+    return out;
+  }
+  function showEmpty() {
+    $('#dkTitle').textContent = 'No call selected'; $('#dkSub').textContent = Object.keys(A.S.reports).length ? 'Pick a call from the queue.' : 'No calls on this device yet.';
+    $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true;
+    host.querySelector('.dkside').hidden = true; $('#dkChips').replaceChildren(); $('#dkStage').hidden = true; $('#dkOpen').hidden = true; $('#dkPrint').hidden = true;
+  }
+
+  function fillForm() {
+    $('#dkForm').hidden = false; $('#dkNav').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
+    host.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(d, el.dataset.f); el.value = v == null ? '' : v; });
+    $('#dkRoster').replaceChildren(...Object.values(A.S.crew).filter((c) => c.name).map((c) => A.lastName(c.name)).filter((v, i, a) => a.indexOf(v) === i).sort().map((n) => opt(n, n)));
+    // stage: officers may change it here, as on the call sheet; Under Review only comes from OK to Complete
+    const st = $('#dkStage'); st.hidden = false;
+    st.replaceChildren(...A.STAGES.filter((s) => s !== 'Under Review' || d.stage === 'Under Review').map((s) => opt(s, A.SL(s), s === d.stage)));
+    st.disabled = ro || !A.isOfficer(); st.title = A.isOfficer() ? 'Report stage' : 'Officers can change the stage';
+    // read-only lock
+    const form = $('#dkForm'); form.inert = ro; form.classList.toggle('ro', ro);
+    const lk = $('#dkLock'); lk.hidden = !ro;
+    if (ro) {
+      const r = A.S.reports[d.id]; const rev = r.stage === 'Under Review';
+      lk.className = 'dklock' + (rev ? ' rev' : '');
+      lk.replaceChildren(h('b', {text: rev ? '🔒 Under review - read-only' : '🔒 Completed - read-only'}),
+        h('span', {class: 'hint', text: rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
+        h('button', {class: 'btn', type: 'button', text: 'Open the call', onclick: () => A.openCall(d.id)}));
+    }
+    renderTypes(); renderLocType(); renderActions(); renderUnits();
+  }
+
+  function renderTypes() {
+    if (!d) return;
+    const sel = $('#dkTypeSel'); sel.replaceChildren();
+    if (!d.ntypes.length) sel.append(h('span', {class: 'hint', text: 'No incident types yet - pick up to three below.'}));
+    d.ntypes.forEach((k, i) => sel.append(h('span', {class: 'ntchip' + (i === 0 ? ' primary' : '')},
+      h('button', {class: 'ntstar' + (i === 0 ? ' on' : ''), type: 'button', title: i === 0 ? 'Primary type' : 'Make primary', text: i === 0 ? '★' : '☆', onclick: () => { d.ntypes.splice(d.ntypes.indexOf(k), 1); d.ntypes.unshift(k); touch(); renderTypes(); update(); }}),
+      h('span', {class: 'lbl', text: typeLabel(k), title: A.ntLabel(k)}),
+      h('button', {class: 'ntx', type: 'button', title: 'Remove', 'aria-label': 'Remove ' + typeLabel(k), text: '✕', onclick: () => { d.ntypes = d.ntypes.filter((y) => y !== k); touch(); renderTypes(); update(); }}))));
+    $('#dkTypeCount').textContent = `${d.ntypes.length} of 3`;
+    const cats = $('#dkTypeCats');
+    cats.replaceChildren(h('button', {class: 'ntcat' + (state.typeCat === '' ? ' on' : ''), type: 'button', text: 'All', onclick: () => { state.typeCat = ''; renderTypes(); }}),
+      ...Object.entries(A.NT.cats).map(([k, v]) => h('button', {class: 'ntcat' + (state.typeCat === k ? ' on' : ''), type: 'button', text: v, onclick: () => { state.typeCat = k; renderTypes(); }})));
+    const q = ($('#dkTypeSearch').value || '').toLowerCase(); const panel = $('#dkTypePanel'); panel.replaceChildren();
+    const chosen = new Set(d.ntypes); let n = 0;
+    for (const [key, label] of A.NT.types) {
+      const [c, g] = key.split('@@');
+      if (state.typeCat && c !== state.typeCat) continue;
+      if (q && !`${label} ${A.NT.groups[g] || g} ${A.NT.cats[c] || c}`.toLowerCase().includes(q)) continue;
+      panel.append(h('button', {class: 'ntbtn' + (chosen.has(key) ? ' on' : ''), type: 'button', text: label, disabled: chosen.has(key) || d.ntypes.length >= 3, title: `${A.NT.cats[c] || c}${g ? ' · ' + (A.NT.groups[g] || g) : ''}`,
+        onclick: () => { if (d.ntypes.length >= 3) return; d.ntypes.push(key); touch(); renderTypes(); update(); }}));
+      if (++n >= 120) break;
+    }
+    if (!n) panel.append(h('span', {class: 'hint', text: 'No types match that search.'}));
+  }
+  function renderLocType() {
+    if (!d) return;
+    const catSel = $('#dkLocCat'), typeSel = $('#dkLocType'); const cur = d.loc ? d.loc.split('@@')[0] : '';
+    catSel.replaceChildren(opt('', 'All categories'), ...Object.entries(A.LT.cats).map(([k, v]) => opt(k, v)));
+    catSel.value = state.locCat || cur;
+    typeSel.replaceChildren(opt('', '— choose one —'), ...A.LT.types.filter(([k]) => !catSel.value || k.split('@@')[0] === catSel.value).map(([k, v]) => opt(k, v)));
+    typeSel.value = d.loc || '';
+  }
+  function renderActions() {
+    if (!d) return;
+    $('#dkActions').replaceChildren(...Object.entries(ACTIONS).map(([group, list]) => h('div', {class: 'actgroup'}, h('span', {text: group}),
+      h('div', {class: 'actgrid'}, list.map((a) => h('button', {class: 'act' + (d.actions.includes(a) ? ' on' : ''), type: 'button', text: a, 'aria-pressed': d.actions.includes(a) ? 'true' : 'false',
+        onclick: () => { d.actions = d.actions.includes(a) ? d.actions.filter((x) => x !== a) : d.actions.concat([a]); touch(); renderActions(); update(); }}))))));
+  }
+  const crewCount = () => d ? d.unitcrew.reduce((n, u) => n + (u.unit ? u.members.length : 0), 0) : 0;
+  function renderUnits() {
+    if (!d) return;
+    const box = $('#dkUnits'); box.replaceChildren();
+    if (!d.unitcrew.length) box.append(h('p', {class: 'hint', text: 'No units yet - add the first one below.'}));
+    d.unitcrew.forEach((u, i) => {
+      const role = h('select', {'aria-label': 'Role for ' + u.unit, style: 'width:auto'}, ['Primary', 'Support', 'Aid given', 'Command', 'Standby'].map((x) => opt(x, x, (u.role || 'Primary') === x)));
+      role.addEventListener('change', () => { u.role = role.value; touch(); update(); });
+      const add = h('select', {'aria-label': 'Add a member to ' + u.unit, style: 'width:auto'}, opt('', '+ Add member'), Object.values(A.S.crew).filter((c) => c.name && !u.members.includes(c.name)).sort((a, b) => a.name.localeCompare(b.name)).map((c) => opt(c.name, c.name + (c.number && c.number !== '—' ? ` (#${c.number})` : ''))));
+      add.addEventListener('change', () => { if (add.value) { u.members.push(add.value); touch(); renderUnits(); update(); } });
+      const clr = h('input', {type: 'time', 'aria-label': u.unit + ' cleared', value: u.cleared || '', style: 'width:auto'});
+      clr.addEventListener('input', () => { u.cleared = clr.value; touch(); });
+      box.append(h('div', {class: 'unitrow'},
+        h('button', {type: 'button', class: 'unitchip', title: 'Remove unit', text: u.unit + ' ×', onclick: () => { d.unitcrew.splice(i, 1); touch(); renderUnits(); update(); }}),
+        role, u.members.map((m) => h('button', {type: 'button', class: 'member', title: 'Remove', text: m + ' ×', onclick: () => { u.members = u.members.filter((x) => x !== m); touch(); renderUnits(); update(); }})), add,
+        h('label', {class: 'clrlbl'}, 'Cleared', clr)));
+    });
+    $('#dkAddUnit').replaceChildren(opt('', '+ Add unit'), ...deptList().filter((u) => !d.unitcrew.some((x) => x.unit === u)).sort().map((u) => opt(u, u)));
+    $('#dkUnitSum').textContent = `${d.unitcrew.filter((u) => u.unit).length} units · ${crewCount()} personnel`;
+    $('#dkCrewTotal').value = crewCount() || '';
+  }
+
+  // ---------- derived panels ----------
+  function update() {
+    if (!d) return;
+    renderHead(); renderTimeline(); renderZone(); renderChecks(); renderEmail(); renderFw(); renderNav(); renderAppr(); renderNarrMeta();
+    $('#dkCrewTotal').value = crewCount() || ''; $('#dkUnitSum').textContent = `${d.unitcrew.filter((u) => u.unit).length} units · ${crewCount()} personnel`;
+  }
+  function renderHead() {
+    $('#dkTitle').textContent = `${d.test ? 'Test · ' : d.num ? '#' + d.num + ' · ' : ''}${d.type || 'New call'}`;
+    $('#dkSub').textContent = [d.cad || 'CAD pending', fmtDate(d.date), [d.area, d.cross].filter(Boolean).join(' '), d.zone ? `${d.district} · ${d.zone}` : '', A.SL(d.stage)].filter(Boolean).join(' · ');
+    const t = d.times;
+    $('#dkChips').replaceChildren(...[['Response', span(t.dispatch, t.onScene)], ['On scene', span(t.onScene, t.cleared)], ['Total', span(t.dispatch, t.cleared)]].map(([l, v]) => h('div', {class: 'metric'}, h('b', {text: v == null ? '—' : fmtDur(v)}), h('span', {text: l}))));
+  }
+  function renderTimeline() {
+    const t = d.times; const segs = [];
+    for (const [a, b, label, cls] of [['dispatch', 'enroute', 'Turnout', 's1'], ['enroute', 'onScene', 'Response', 's2'], ['onScene', 'controlled', 'On scene', 's3'], ['controlled', 'cleared', 'Overhaul', 's4']]) {
+      const from = t[a] || (a === 'enroute' ? t.dispatch : a === 'controlled' ? t.onScene : null); const to = t[b] || (b === 'controlled' && !t.controlled ? null : t[b]);
+      const x = span(from, to); if (x != null && x > 0) segs.push({x, label, cls});
+    }
+    if (!t.controlled && t.onScene && t.cleared) { const x = span(t.onScene, t.cleared); if (x > 0 && !segs.some((s) => s.cls === 's3')) segs.push({x, label: 'On scene', cls: 's3'}); }
+    const total = segs.reduce((n, s) => n + s.x, 0); const bar = $('#dkTl');
+    if (!total) bar.replaceChildren(h('div', {class: 'tlempty', text: 'Add dispatch, on scene and cleared times to draw the timeline.'}));
+    else bar.replaceChildren(h('div', {class: 'tlseg', role: 'img', 'aria-label': segs.map((s) => `${s.label} ${fmtDur(s.x)}`).join(', ')}, segs.map((s) => { const pct = s.x / total * 100; return h('span', {class: s.cls, style: `width:${pct.toFixed(1)}%`, title: `${s.label} · ${fmtDur(s.x)}`}, pct > 15 ? `${s.label} ${fmtDur(s.x)}` : fmtDur(s.x)); })));
+    const issue = chronoIssue(t); const w = $('#dkTimeWarn'); w.hidden = !issue; w.textContent = issue;
+    $('#dkTimeMetrics').replaceChildren(...[['Turnout', span(t.dispatch, t.enroute)], ['Response', span(t.dispatch, t.onScene)], ['On scene', span(t.onScene, t.cleared)], ['Total', span(t.dispatch, t.cleared)]].filter(([, v]) => v != null && v > 0).map(([l, v]) => h('span', {class: 'nh ok', text: `${l} ${fmtDur(v)}`})));
+  }
+  function renderZone() {
+    const box = $('#dkZoneInfo');
+    box.className = 'w2 zonebox' + (d.zone ? ' ok' : '');
+    box.replaceChildren(h('b', {text: d.zone ? `${d.district} · ${d.zone}` : 'No zone yet'}), h('span', {class: 'hint', text: d.zone ? (d.zone_note || `${d.district} district`) : 'Paste the coordinates from Bryx and press Find district & zone.'}));
+  }
+  function renderChecks() {
+    const x = score(); const ring = host.querySelector('#dkRing');
+    ring.style.strokeDashoffset = String(263.9 * (1 - x.pct / 100));
+    ring.style.stroke = x.pct >= 90 ? 'var(--ok)' : x.pct >= 65 ? 'var(--dk-s)' : 'var(--bad)';
+    $('#dkScore').textContent = `${x.pct}%`;
+    $('#dkScoreTitle').textContent = x.reqLeft ? 'Required items open' : x.pct === 100 ? 'Ready to hand off' : x.pct >= 90 ? 'Nearly ready' : 'Draft in progress';
+    $('#dkScoreNote').textContent = x.reqLeft ? `${x.reqLeft} required item${x.reqLeft === 1 ? '' : 's'} still open` : x.qLeft || x.nLeft ? 'Required items done - polish the rest' : 'Every check passes';
+    const box = $('#dkChecks'); box.replaceChildren();
+    for (const [sev, title] of [['req', 'Required to Complete'], ['quality', 'Report quality'], ['neris', 'FireWorks detail']]) {
+      const list = x.list.filter((c) => c.sev === sev); if (!list.length) continue;
+      box.append(h('div', {class: 'chkhead', text: title}));
+      list.forEach((c) => box.append(h('button', {class: 'chk ' + (c.ok ? 'ok' : 'no'), type: 'button', title: c.detail || c.label, onclick: () => jump(c.sec)},
+        h('span', {class: 'ic', text: c.ok ? '✓' : '✕'}), h('span', {}, c.label, c.detail && !c.ok ? h('small', {text: c.detail}) : null))));
+    }
+    $('#dkChecksSum').textContent = `${x.list.filter((c) => c.ok).length} of ${x.list.length} checks pass · ${x.reqLeft} required · ${x.qLeft} quality · ${x.nLeft} detail`;
+  }
+  function renderNav() {
+    const bad = checks().filter((c) => !c.ok);
+    $('#dkNav').replaceChildren(...SECTIONS.map(([id, label]) => { const n = bad.filter((c) => c.sec === id).length;
+      return h('a', {class: 'secnav' + (n ? ' has' : ''), href: '#' + id, onclick: (e) => { e.preventDefault(); jump(id); }}, label, n ? h('span', {class: 'n', text: String(n)}) : null); }));
+  }
+  const jump = (id) => { const el = host.querySelector('#' + id); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  function emailText() { return {to: TO, subject: d.cad || 'CAD # pending', body: d.narrative.trim() ? `${d.narrative.trim()}\n\n${EOR}` : ''}; }
+  const emailFull = () => { if (!d) return ''; const e = emailText(); return e.body ? `To: ${e.to}\nSubject: ${e.subject}\n\n${e.body}` : ''; };
+  function renderEmail() {
+    const e = emailText(); $('#dkSubj').textContent = e.subject; $('#dkBody').textContent = e.body || 'The narrative is empty - nothing to copy yet.';
+    const hits = phi(d.narrative); const gaps = /\[[^\]]*\?\]/.test(d.narrative);
+    $('#dkCopyEmail').disabled = !e.body || hits.length > 0 || gaps; $('#dkCopyEmail').title = hits.length ? 'Take the patient name / date of birth out first' : gaps ? 'Fill every [?] first' : '';
+    $('#dkCopyNarr').disabled = !d.narrative.trim();
+  }
+  function fwRows() {
+    const t = d.times; const unitTxt = d.unitcrew.filter((u) => u.unit).map((u) => u.unit).concat(A.units(d.others)).join(', ');
+    return [['CAD #', d.cad, cadOk(d)], ['Incident types', d.ntypes.map(typeLabel).join(' · '), d.ntypes.length > 0], ['Location type', d.loc ? A.ltLabel(d.loc) : '', !!d.loc],
+      ['Area', d.area, !!d.area.trim()], ['District / zone', [d.district, d.zone].filter(Boolean).join(' / '), !!(d.district && d.zone)],
+      ['Times', [t.dispatch, t.onScene, t.cleared].filter(Boolean).map(fmt12).join(' · '), !!(t.dispatch && t.onScene)], ['Units', unitTxt, !!unitTxt], ['OIC', d.oic, !!d.oic.trim()]];
+  }
+  function renderFw() { $('#dkFw').replaceChildren(...fwRows().map(([k, v, ok]) => h('div', {class: 'fwrow' + (ok ? '' : ' miss')}, h('span', {text: k}), h('b', {text: v || 'missing', title: v || 'missing'})))); }
+  function copyFw() { if (!d) return; copy(fwRows().map(([k, v]) => `${k}: ${v || ''}`).join('\n'), 'FireWorks values'); }
+  const approved = () => !!(d && (d.approvals.a913 || d.approvals.c9));
+  function renderAppr() {
+    const a = d.approvals;
+    $('#dkA913').checked = !!a.a913; $('#dkAC9').checked = !!a.c9; $('#dkA913').disabled = ro; $('#dkAC9').disabled = ro;
+    $('#dkA913At').textContent = a.a913 ? `Approved ${fmtStamp(a.a913_at)}` : 'Not yet'; $('#dkAC9At').textContent = a.c9 ? `Approved ${fmtStamp(a.c9_at)}` : 'Not yet';
+    $('#dkApprText').textContent = approved() ? `Approved by ${[a.a913 ? '913' : '', a.c9 ? 'C9' : ''].filter(Boolean).join(' and ')}. One of 913 or C9 is enough - it can be Completed in FireWorks after your OK in a chat.` : 'Waiting on 913 or C9. One approval from either is enough.';
+    const left = checks().filter((c) => c.sev === 'req' && !c.ok).length; const b = $('#dkReady');
+    b.disabled = ro || left > 0 || !approved() || d.stage === 'Ready to Complete' || !A.isOfficer();
+    b.title = ro ? 'Read-only' : !A.isOfficer() ? 'Officers set the stage' : left ? `${left} required item${left === 1 ? '' : 's'} still open` : !approved() ? '913 or C9 approval is needed first' : d.stage === 'Ready to Complete' ? 'Already Ready to Complete' : 'Set the stage to Ready to Complete';
+  }
+  function setAppr(k, on) { if (!d || ro) return; d.approvals[k] = on; d.approvals[k + '_at'] = on ? A.nowISO() : ''; touch(); update(); }
+  async function markReady() {
+    if (!d || ro) return;
+    const left = checks().filter((c) => c.sev === 'req' && !c.ok);
+    if (left.length) { A.toast(left[0].detail || `Still open: ${left[0].label}`); jump(left[0].sec); return; }
+    if (!approved()) { A.toast('913 or C9 needs to approve first'); return; }
+    d.stage = 'Ready to Complete'; d.needs = `Approved by ${d.approvals.a913 ? '913' : 'C9'} - Complete in FireWorks after your OK in a chat`;
+    const p = patchOf(d); p.stage = d.stage; p.needs = d.needs;
+    const saved = await A.saveReport(d.id, p, false);
+    if (saved) { A.keepDel('desk:' + d.id); fillForm(); update(); renderQueue(); A.toast('Ready to Complete - nothing was sent or Completed'); }
+  }
+  function renderNarrMeta() {
+    const w = words(d.narrative);
+    $('#dkWc').replaceChildren(h('b', {text: String(w)}), ` words · ~${Math.max(1, Math.round(w / 200 * 60))}s read`);
+    $('#dkGen').hidden = d.narrative_src !== 'generated';
+    const flags = [['Arrival findings', /on arrival|arrived|found/i.test(d.narrative)], ['Actions', d.actions.length > 0], ['Outcome', /no (civilian|firefighter|patient)|refus|transport|turned over|released|advised|cleared/i.test(d.narrative)],
+      ['No names / DOB', !phi(d.narrative).length], ['No [?] gaps', !/\[[^\]]*\?\]/.test(d.narrative)], ['Times in text', !!(d.times.dispatch && d.narrative.includes(fmt12(d.times.dispatch)))]];
+    $('#dkNarrHints').replaceChildren(...flags.map(([l, ok]) => h('span', {class: 'nh ' + (ok ? 'ok' : 'no'), text: `${ok ? '✓' : '·'} ${l}`})));
+    // the stage select mirrors the record
+    const st = $('#dkStage'); if (st && st.value !== d.stage) st.value = d.stage;
+  }
+  function lookupZone() {
+    if (!d || ro) return;
+    const la = parseFloat(d.la), lo = parseFloat(d.lo);
+    if (!isFinite(la) || !isFinite(lo)) { A.toast('Paste the latitude and longitude from Bryx first'); return; }
+    if (!window.NerisZones) { A.toast('The zone rules did not load'); return; }
+    const z = window.NerisZones.lookup(la, lo, d.area || '');
+    d.zone = z.district === 'OUT' ? z.zone + ' (OUT)' : z.zone; d.district = z.district; d.zone_note = `${z.district} · ${z.zone} - ${z.why}`;
+    $('#dkf-zone').value = d.zone; $('#dkf-district').value = d.district;
+    touch(); update(); A.toast(`${z.district} · ${z.zone}`);
+  }
+  async function copy(text, label) {
+    if (!text) { A.toast('Nothing to copy yet'); return; }
+    try { await navigator.clipboard.writeText(text); A.toast(`${label} copied`); return; } catch (e) { /* fall back */ }
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.append(ta); ta.select();
+    try { document.execCommand('copy'); A.toast(`${label} copied`); } catch (e) { A.toast('Could not copy - select the text and copy it'); } ta.remove();
+  }
+
+  // ---------- print: the official-style report sheet ----------
+  function printSheet() {
+    if (!d) return;
+    const row = (k, v) => h('tr', {}, h('th', {text: k}), h('td', {text: v || '—'}));
+    const t = d.times;
+    const times = [['Dispatched', t.dispatch], ['En route', t.enroute], ['On scene', t.onScene], ['Under control', t.controlled], ['Cleared', t.cleared]].map(([k, v]) => row(k, v ? `${fmt12(v)}${span(t.dispatch, v) ? `  (${fmtDur(span(t.dispatch, v))} from dispatch)` : ''}` : ''));
+    const ucs = d.unitcrew.filter((u) => u.unit);
+    const ems = [d.ems.patients, d.ems.age, d.ems.vitals, d.ems.outcome, d.ems.transport].some((v) => String(v || '').trim()) ? [h('h2', {text: 'Patient care'}), h('table', {}, h('tbody', {}, row('Patients', d.ems.patients), row('Age', d.ems.age), row('Vitals', d.ems.vitals), row('Disposition', d.ems.outcome), row('Transporting unit', d.ems.transport)))] : [];
+    const fire = d.ntypes.some((k) => k.startsWith('FIRE@@')) ? [h('h2', {text: 'Fire detail'}), h('table', {}, h('tbody', {}, row('Cause', d.fire.cause), row('Area of origin', d.fire.origin), row('Loss estimate', d.fire.damage ? '$' + Number(d.fire.damage).toLocaleString() : ''), row('Detectors', d.fire.detectors), row('Acres', d.fire.acres)))] : [];
+    let ps = document.getElementById('dkPrintSheet'); if (!ps) { ps = h('section', {id: 'dkPrintSheet', 'aria-hidden': 'true'}); document.body.append(ps); }
+    ps.replaceChildren(h('div', {class: 'ps'},
+      h('div', {class: 'phead'}, h('div', {}, h('div', {class: 'pdept', text: 'Argyle Fire District'}), h('div', {class: 'pstation', text: 'Station 93 · Emergency Response Report'})),
+        h('div', {}, h('div', {class: 'ptitle', text: d.test ? 'Test call - not a report' : 'Emergency Response Report'}), h('div', {class: 'pmeta', text: `CAD ${d.cad || '—'} · ${fmtDate(d.date)}`}))),
+      h('h2', {text: 'Incident'}),
+      h('table', {}, h('tbody', {}, row('Dispatch type', d.type), row('Incident types', d.ntypes.map(typeLabel).join('; ')), row('Location type', d.loc ? A.ltLabel(d.loc) : ''), row('Alarm level', d.alarm),
+        row('District / zone', [d.district, d.zone].filter(Boolean).join(' / ')), row('Location', [d.area, d.cross].filter(Boolean).join(' ')),
+        row('Occupancy', [d.occupancy, d.stories ? d.stories + ' story' : ''].filter(Boolean).join(' · ')), row('OIC', d.oic),
+        row('Units', ucs.map((u) => `${u.unit}${u.role ? ' (' + u.role + ')' : ''}: ${u.members.join(', ') || 'no crew'}${u.cleared ? ' · cleared ' + fmt12(u.cleared) : ''}`).join('; ')),
+        row('Other agencies', d.others), row('Aid', [d.aid, d.aid_agency].filter(Boolean).join(' - ')))),
+      h('h2', {text: 'Times'}), h('table', {}, h('tbody', {}, ...times)), ...fire, ...ems,
+      h('h2', {text: 'Actions taken'}), h('div', {text: d.actions.join(' · ') || '—'}),
+      h('h2', {text: 'Narrative'}), h('div', {class: 'pnarr', text: d.narrative || '—'}),
+      h('div', {class: 'psig'}, h('div', {text: `Officer in charge - ${d.oic || ''}`}), h('div', {text: `Approval (913 or C9) - 913 ${d.approvals.a913 ? '✔' : '—'}   C9 ${d.approvals.c9 ? '✔' : '—'}`})),
+      h('div', {class: 'pfoot', text: `Drafted in Station 93 · ${EOR} · This sheet is a draft until the report is Completed in FireWorks.`})));
+    document.body.classList.add('dk-printing');
+    const done = () => { document.body.classList.remove('dk-printing'); removeEventListener('afterprint', done); };
+    addEventListener('afterprint', done); window.print(); setTimeout(done, 60000);
+  }
+
+  // ---------- keys (only while the desk is showing) ----------
+  function onKey(e) {
+    if (!host || host.hidden || !host.isConnected || document.body.classList.contains('locked') || document.querySelector('#sheetHost .sheet, #modalHost .modal')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(false).then((s) => s && A.toast('Saved')); }
+    else if (mod && e.key === 'Enter') { e.preventDefault(); copy(emailFull(), 'Report email'); }
+    else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const list = rows(); if (!list.length) return; const i = d ? list.findIndex((r) => r.id === d.id) : -1; select(list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].id); }
+  }
+
+  // ---------- public ----------
+  let keysOn = false;
+  window.ST93Drafting = {
+    // render the desk into the view; call again after a sync to pick up new data
+    render(view, api, wantId) {
+      A = api;
+      if (host !== view || !view.querySelector('.dkgrid')) { host = view; state.filter = A.store.get('desk_filter', 'open'); build(); }
+      if (!keysOn) { document.addEventListener('keydown', onKey); addEventListener('pagehide', flush); A.keepers.add(keepNow); keysOn = true; }
+      const id = wantId || (d && d.id) || A.store.get('desk_call', '') || (rows()[0] || {}).id;
+      if (id && A.S.reports[id]) {
+        // a newer record from a sync replaces the working copy unless you have unsaved changes here
+        const r = A.S.reports[id];
+        if (!d || d.id !== id || (!saveT && !keepT && JSON.stringify(patchOf(draftOf(r))) !== JSON.stringify(patchOf(d)))) select(id); else { renderQueue(); update(); }
+      } else { d = null; renderQueue(); showEmpty(); }
+    },
+    leave() { flush(); },
+    current: () => (d ? d.id : '')
+  };
+})();

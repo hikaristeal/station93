@@ -1,6 +1,14 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.21.0', date: '2026-12-06', title: 'Report Drafting desk and the PC look', items: [
+    'New Report Drafting desk: tap Drafting in the header, next to Service. It works on your real calls - draft queue, the numbered report (call, times, NERIS incident and location type, actions, location, fire and EMS detail, units and crew, narrative), a readiness check, the report email, approvals and the FireWorks hand-off values.',
+    'Everything you type on the desk saves to the call as you go and syncs like any other change; unsaved typing survives a reload. Under Review and Completed reports open read-only.',
+    'Build narrative uses only what is in the report fields, marks every gap [?] and shows Generated - check it until you edit it.',
+    'The desk flags patient names and dates of birth (ages, vitals and findings are fine). Approvals: 913 or C9 - either one is enough. Nothing is emailed, sent or Completed from the app; the email (To reports.avfd@gmail.com, subject = CAD, narrative, blank line, EOR:ABishop#968) and the FireWorks values are there to copy.',
+    'Print report prints the official-style report sheet.',
+    'New look from the Admin PC app: its colours, type and cards everywhere, and tabs across the top on a PC. Phones and tablets keep the bottom bar or side rail and the large touch sizes.',
+    'New test calls are numbered 2026-TEST001, 2026-TEST002... (test calls only - real calls use the CAD from Bryx). Older TESTREPORT test calls still open.']},
   {v: '2.20.6', date: '2026-12-06', title: 'Flame icon on Android', items: [
     'The new flame icon now reaches Android home screens: new icon files so Android sees the change, plus a themed (one-color) version for Android 13 and up.']},
   {v: '2.20.5', date: '2026-12-06', title: 'New icon', items: [
