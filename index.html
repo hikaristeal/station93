@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-+z+H0oAo4W0yuLzP048tkM6VmkpkKp1cC4A2LkHMtPk=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-1GbUsWiEI8JUdzF6IvK3V56qZd4q8m6m96tRWG7n7Q0=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -521,7 +521,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.30.0';
+  const APPV = '2.30.1';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -543,6 +543,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     r.stage = 'Awaiting C9'; r.needs = `Approved by ${a.a913 ? '913' : 'C9'} - check it, then Mark Ready to Complete`;
     r.history = (r.history || []).concat([{at: nowISO(), by: 'Station 93', items: ['Approval in - review finished, unlocked (Approved Narratives)']}]).slice(-40); return true;
   }
+  // 2.30.1: a report sent for approval stays PIN-locked until its approval status changes; only an Administrator can unlock it by hand
+  const awaitingAppr = (r) => !!r && r.stage === 'Under Review' && !!r.approval_sent_at;
   const LOCKED_ST = (st) => st === 'Completed' || st === 'Under Review';   // these open PIN-locked (2.17.0)
   const SL = (x) => x === 'Awaiting C9' ? 'Approved Narratives' : x; // display name only - the stored stage stays 'Awaiting C9'
   const CLS = {'Needs info': 'needs', 'Under Review': 'review', 'Draft staged': 'draft', 'Awaiting C9': 'c9', 'Ready to Complete': 'ready', 'Blocked': 'blocked', "Other's report": 'done', 'Completed': 'done'};
@@ -2329,6 +2331,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         const stage = st.value, who = as.value, needs = nd.value.trim(); if (!stage && !who && !needs) { toast('Pick a stage, a person or type what it needs'); return; }
         const list = [...picked].map((id) => S.reports[id]).filter(Boolean);
         const extra = stage === 'Completed' ? ' This only marks them in the app - it does not Complete them in FireWorks.' : stage === 'Ready to Complete' ? ' Use this once 913 or C9 has approved them.' : '';
+        if (list.some(awaitingAppr) && !isAdmin()) { toast(`${list.filter(awaitingAppr).map((x) => x.num || x.cad).join(', ')}: awaiting approval - only an Administrator can change ${list.filter(awaitingAppr).length > 1 ? 'them' : 'it'}`); return; }
         if (list.some((x) => LOCKED_ST(x.stage)) && !renderBulk.ok) { askPin('Unlock locked reports', 'Some selected reports are Completed or under review.').then((ok) => { if (ok) { renderBulk.ok = true; try { h.querySelector('.btn.primary').click(); } finally { renderBulk.ok = false; } } }); return; }
         confirmBox(`Change ${list.length} report${list.length > 1 ? 's' : ''}?`, `${list.map((r) => r.num).join(', ')}: ${[stage && 'stage → ' + stage, who && 'assigned → ' + (who === '-' ? 'nobody' : who), needs && 'needs → ' + needs].filter(Boolean).join(', ')}.${extra}`, 'Apply', async () => {
           for (const r of list) { const f = {}; const items = []; if (stage && r.stage !== stage) { f.stage = stage; items.push('Stage → ' + stage); } if (needs) { f.needs = needs; items.push('Needs → ' + needs); } if (who) { f.assigned_to = who === '-' ? '' : who; items.push('Assigned to → ' + (f.assigned_to || '—')); if (f.assigned_to && f.assigned_to === chief()) f.oic = lastName(f.assigned_to); }
@@ -2394,7 +2397,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   // assessment sheet and OK to Complete, which live there.
   const deskUnlocked = new Set();   // Under Review / Completed calls unlocked with the PIN, this session only
   function openDesk(id) { if ($('#sheetHost').children.length) { store.set('openCall', ''); $('#sheetHost').replaceChildren(); document.body.style.overflow = ''; } deskWant = id; show('drafting'); }
-  async function deskUnlock(id) { const r = S.reports[id]; if (!r || r.locked) return false; const ok = await askPin('Unlock this report', `${r.test ? 'Test call ' + r.cad : 'Call ' + (r.num || r.cad)} is ${r.stage === 'Under Review' ? 'under review by Claude' : 'Completed'}.`); if (ok) { deskUnlocked.add(id); toast('Unlocked for this session - changes save as you go'); } return ok; }
+  async function deskUnlock(id) { const r = S.reports[id]; if (!r || r.locked) return false; if (awaitingAppr(r) && !isAdmin()) { toast('Awaiting approval - only an Administrator can unlock it'); return false; } const ok = await askPin('Unlock this report', `${r.test ? 'Test call ' + r.cad : 'Call ' + (r.num || r.cad)} is ${r.stage === 'Under Review' ? 'under review by Claude' : 'Completed'}.`); if (ok) { deskUnlocked.add(id); toast('Unlocked for this session - changes save as you go'); } return ok; }
   function openCall(id, pre, opt) {
     if (id && S.reports[id] && statusOnly() && !(opt && opt.sheet)) { openDesk(id); return; }
     const orig = id ? S.reports[id] : null;
@@ -2538,8 +2541,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       const rev = orig.stage === 'Under Review';
       const hide = [...sheet.querySelectorAll('.foot button, .bar button')].filter((x) => /^(Save|Save & Respond|Respond)$/.test(x.textContent)); hide.forEach((x) => { x.hidden = true; });
       body.inert = true; body.classList.add('ro');
-      const lockBar = el('div', {class: 'sec lockbar' + (rev ? ' rev' : '')}, el('b', {text: rev ? '🔒 Under review - locked' : '🔒 Completed - locked'}), el('span', {class: 'note', text: rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status. Unlock with your PIN only if you need to change something now.' : 'Unlock with your PIN to change anything on this report.'}), el('span', {class: 'grow'}),
-        el('button', {type: 'button', class: 'btn primary', text: 'Unlock', onclick: async () => { if (await askPin('Unlock this report', `${orig.test ? 'Test call ' + orig.cad : 'Call ' + (orig.num || orig.cad)} is ${rev ? 'under review by Claude' : 'Completed'}.`)) { body.inert = false; body.classList.remove('ro'); lockBar.remove(); hide.forEach((x) => { x.hidden = false; }); toast('Unlocked - press Save to keep any changes'); } }}));
+      const apw = awaitingAppr(orig);
+      const lockBar = el('div', {class: 'sec lockbar' + (rev ? ' rev' : '')}, el('b', {text: apw ? '🔒 Awaiting approval - locked' : rev ? '🔒 Under review - locked' : '🔒 Completed - locked'}), el('span', {class: 'note', text: apw ? 'Sent for approval. It stays locked until 913 or C9 approves; only an Administrator can unlock it by hand.' : rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status. Unlock with your PIN only if you need to change something now.' : 'Unlock with your PIN to change anything on this report.'}), el('span', {class: 'grow'}),
+        apw && !isAdmin() ? null : el('button', {type: 'button', class: 'btn primary', text: apw ? 'Administrator unlock' : 'Unlock', onclick: async () => { if (await askPin('Unlock this report', `${orig.test ? 'Test call ' + orig.cad : 'Call ' + (orig.num || orig.cad)} is ${rev ? 'under review by Claude' : 'Completed'}.`)) { body.inert = false; body.classList.remove('ro'); lockBar.remove(); hide.forEach((x) => { x.hidden = false; }); toast('Unlocked - press Save to keep any changes'); } }}));
       body.parentNode.insertBefore(lockBar, body);
     }
 

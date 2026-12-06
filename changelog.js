@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.30.1', date: '2026-12-06', title: 'Awaiting approval: Administrator unlock only', items: [
+    "A report sent for approval stays PIN-locked until its approval status changes (913 or C9 sent back by Claude, or ticked in Approvals by an Administrator).",
+    "Only an Administrator can unlock it by hand: the desk shows 'Administrator unlock' to Administrators and no unlock button to anyone else. The call sheet and bulk changes on the Calls tab follow the same rule. Reports Claude is reviewing unlock with the PIN as before."]},
   {v: '2.30.0', date: '2026-12-06', title: 'Send for approval', items: [
     "Drafting desk, Approvals card: new blue Send for approval button. It asks 'Are you sure?', then puts the report into review mode - Under Review, read-only - and the button turns purple and reads Under Review.",
     "It is ready once the narrative is written and every required item is done (officers only). Nothing is emailed from the app - send the report email yourself with Copy email, or in a Neris chat.",

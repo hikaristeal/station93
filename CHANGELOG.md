@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.30.1 - Awaiting approval: Administrator unlock only (2026-12-06)
+
+- A report sent for approval stays PIN-locked until its approval status changes (913 or C9 sent back by Claude, or ticked in Approvals by an Administrator).
+- Only an Administrator can unlock it by hand: the desk shows 'Administrator unlock' to Administrators and no unlock button to anyone else. The call sheet and bulk changes on the Calls tab follow the same rule. Reports Claude is reviewing unlock with the PIN as before.
+
 ## 2.30.0 - Send for approval (2026-12-06)
 
 - Drafting desk, Approvals card: new blue Send for approval button. It asks 'Are you sure?', then puts the report into review mode - Under Review, read-only - and the button turns purple and reads Under Review.

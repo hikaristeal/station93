@@ -451,8 +451,8 @@
       lk.className = 'dklock' + (rev ? ' rev' : '');
       const ap = rev && r.approval_sent_at;
       lk.replaceChildren(h('b', {text: ap ? '🔒 Awaiting approval - read-only' : rev ? '🔒 Under review - read-only' : '🔒 Completed - read-only'}),
-        h('span', {class: 'hint', text: ap ? `Sent for approval ${fmtStamp(r.approval_sent_at)}. It unlocks by itself when 913 or C9 approves - sent back by Claude, or ticked in Approvals by an Administrator (PIN).` : rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
-        r.locked ? null : h('button', {class: 'btn primary', type: 'button', text: 'Unlock with PIN', onclick: async () => { const id = d.id; if (await A.unlock(id)) select(id); }}),
+        h('span', {class: 'hint', text: ap ? `Sent for approval ${fmtStamp(r.approval_sent_at)}. PIN-locked until the approval status changes - 913 or C9 sent back by Claude, or ticked in Approvals by an Administrator. Only an Administrator can unlock it by hand.` : rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
+        r.locked || (ap && !A.isAdmin()) ? null : h('button', {class: 'btn primary', type: 'button', text: ap ? 'Administrator unlock' : 'Unlock with PIN', onclick: async () => { const id = d.id; if (await A.unlock(id)) select(id); }}),
         h('button', {class: 'btn', type: 'button', text: 'Call sheet', onclick: () => A.openCall(d.id)}));
     }
     renderTypes(); renderLocType(); renderActions(); renderUnits(); renderResp();
