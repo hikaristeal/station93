@@ -278,6 +278,8 @@
       h('nav', {class: 'sectionnav', id: 'dkNav', 'aria-label': 'Report sections'}),
       h('div', {id: 'dkForm', class: 'dkform'},
         card('dk-basics', '01 · Dispatch', 'Call details', 'The CAD # and date come from Bryx. Change the CAD on the call itself.',
+          h('div', {class: 'row impbar'}, h('button', {class: 'btn imp', type: 'button', id: 'dkImportCad', text: 'IMPORT CAD / BRYX DATA', title: 'Find this call in the Bryx dispatch emails and the PC\'s Bryx pop-up and fill the report fields you pick; FireWorks data can be asked of Claude', onclick: importData}),
+            h('span', {class: 'hint', text: 'Bryx dispatch email · Bryx pop-up · FireWorks (via Claude)'})),
           h('div', {class: 'fgrid'},
             field('CAD #', 'cad', {readonly: true, tabindex: '-1', class: 'locked'}), field('Call #', 'num', {readonly: true, tabindex: '-1', class: 'locked'}), field('Call date', 'date', {type: 'date'}),
             field('Emergency / Non Emergency', 'emergency', {options: [['', '—'], 'Emergency', 'Non Emergency']}),
@@ -733,6 +735,18 @@
     if (!ro && (saveT || keepT)) await saveNow(true);
     const ok = await A.setApproval(id, k, on);
     if (d && d.id === id) { if (ok && awaiting) select(id); else { renderAppr(); update(); } }
+  }
+  // 2.32.0: Import CAD / Bryx data - fills the fields you pick from the Bryx email / pop-up; FireWorks via a request to Claude
+  async function importData() {
+    if (!d || ro) return; if (!A.importCad) { A.toast('Update the app to use Import'); return; }
+    if (saveT || keepT) await saveNow(true);
+    const id = d.id; const p = await A.importCad(id, d); if (!p || !d || d.id !== id) return;
+    const rec = p._rec || {}; const n = p._n || 0; delete p._rec; delete p._n;
+    if (p.times) { Object.assign(d.times, p.times); delete p.times; }
+    if (p.cad) { rec.cad = p.cad; d.cad = p.cad; delete p.cad; }
+    Object.assign(d, p); fillForm(); touch(); update(); renderUnits();
+    if (Object.keys(rec).length) await A.putRec(id, rec);
+    A.toast(`Imported ${n} item${n === 1 ? '' : 's'}${rec.requests ? ' - FireWorks asked of Claude' : ''}`);
   }
   // 2.30.0: Send for approval - Under Review (read-only) until 913 or C9 approves; nothing is emailed
   async function sendAppr() {

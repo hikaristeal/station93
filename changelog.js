@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.32.0', date: '2026-12-06', title: 'Import CAD / Bryx data', items: [
+    "Drafting desk, Dispatch card: new IMPORT CAD / BRYX DATA button. It finds the call's Bryx dispatch email (by CAD #, Bryx incident, or street and time) and the Bryx pop-up the PC caught, and lists what each report field would get.",
+    "It can fill: CAD # (when the call's number was a guess), call date and dispatch time, dispatch call type (with the dispatcher's CAD note, e.g. 'Lift assist (fire)'), street, cross streets, map position, district / zone, other agencies' units (e.g. MD4), and the CAD notes into your notes. Empty fields are ticked for you; untick anything you don't want. Nothing else changes.",
+    "FireWorks: tick 'Ask Claude to pull this call's FireWorks data' - the app has no link to FireWorks, so Claude does it in a Neris chat and sends the data back.",
+    "Reading Bryx emails needs the Bryx dispatch watch turned on in Settings (it gives the app read-only Gmail access); the pop-up works without it."]},
   {v: '2.31.0', date: '2026-12-06', title: 'Narratives in your style; actions by type', items: [
     "Build narrative now writes in your own report style (from ~50 of your sent narratives): 'AVFD was dispatched to said address for emergent / non-emergent <call type>.', then '<units with crew #s> responded and arrived on scene, <what was found>.', the PT line and vitals when filled, the outcome, and your closing line 'All AVFD units returned to service with nothing further.'",
     "Units are written your way - E906(#968), A903, two on one unit E906 (#968)(#959) - roadway calls say 'said area', mutual aid adds 'as mutual aid', and a cancelled call reads 'responded and was cancelled en route by [?]'. Anything not filled in is still marked [?]; nothing is made up.",

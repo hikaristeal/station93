@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-lC+q0FiJTnYVokQi4OypYQgvWE4xEYapFk2V0D6F9Ic=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-k3EXUiRDDU/sw/6m9zXCu+XJBmcbykuk2Yiinv8YVcg=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -199,6 +199,11 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .rnote{display:flex;gap:8px;align-items:stretch}.rnote textarea{min-height:70px;font-size:17px}
 .rnote .btn{min-width:84px}
 .rlog{margin:0;padding-left:18px;font-size:15px;display:flex;flex-direction:column;gap:3px}
+.impbox{max-width:760px}.implist{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:52vh;overflow:auto}
+.improw{display:grid;grid-template-columns:28px 150px 1fr;grid-template-areas:"c l v" "c n s";gap:2px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.improw input{grid-area:c;width:22px;height:22px}.improw .imp-l{grid-area:l;font-weight:700}.improw .imp-v{grid-area:v;word-break:break-word}.improw .imp-n{grid-area:n;font-size:12px;color:var(--muted)}.improw .imp-s{grid-area:s;font-size:12px;color:var(--muted)}
+.improw.fw{margin:6px 0 10px;border-style:dashed}
+@media (max-width:560px){.improw{grid-template-columns:28px 1fr;grid-template-areas:"c l" "c v" "c n" "c s"}}
 .respalert{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:90;width:min(760px,calc(100vw - 20px));display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#1d4f8f;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:raIn .25s ease-out}
 .respalert.em{background:#b3261e;animation:raIn .25s ease-out,raPulse 1.2s ease-in-out 3}
 .respalert .ra-t{flex:1 1 260px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}.respalert .ra-t b{font:800 19px var(--display)}
@@ -521,7 +526,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.31.0';
+  const APPV = '2.32.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1224,7 +1229,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!f.incidentId && !f.cadId) return null;
     const c = (f.coordinates || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/); let lo = c ? Number(c[1]) : null, la = c ? Number(c[2]) : null; if (la != null && la < 0) [la, lo] = [lo, la];
     const ts = /^\d{4}-\d\d-\d\d \d\d:\d\d/.test(f.timestamp || '') ? new Date(f.timestamp.replace(' ', 'T') + 'Z') : null;
-    return {cad: /^2026-\d{8}$/.test(f.cadId || '') ? f.cadId : '', incident: f.incidentId || '', type: f.callType || '', category: f.category || '', area: (f.location || '').replace(/^\d+[A-Z]?\s+/, ''), units: f.dispatch || '', box: f.box || '', la, lo, when: ts && !isNaN(ts) ? ts : null};
+    const nm = /(?:^|\n)narrative:\s*([\s\S]*?)(?=\n(?:coordinates|incidentId|cadId|timestamp|city|state|box|dispatch|location|crossStreets|callType|category)\s*:|$)/i.exec(txt); const narr = nm ? nm[1].replace(/\s+/g, ' ').trim() : '';
+    const cc = (/CC Text:\s*([^\n]+)/i.exec(nm ? nm[1] : '') || [])[1] || '';   // 2.32.0: the dispatcher's chief complaint / CAD note
+    return {cad: /^2026-\d{8}$/.test(f.cadId || '') ? f.cadId : '', incident: f.incidentId || '', type: f.callType || '', category: f.category || '', area: (f.location || '').replace(/^\d+[A-Z]?\s+/, ''), units: f.dispatch || '', box: f.box || '', la, lo, when: ts && !isNaN(ts) ? ts : null,
+      cross: f.crossStreets || '', narrative: narr, cc: cc.trim()};
   }
   // 2.21.0: only trust a Bryx email when Gmail's own Authentication-Results header (the one Gmail adds, starting mx.google.com)
   // shows DMARC, DKIM or SPF passing for bryx.com. Anyone can type no-reply@bryx.com into a From line; they can't pass these.
@@ -1328,6 +1336,69 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     }
     cfg.bryx_auto_seen = [...done].slice(-200); saveCfg();
     if (last) { await syncNow(false); await activateResp(last); }   // push the new call to the shared file now, then respond
+  }
+  // 2.32.0: Import CAD / Bryx data - finds this call's Bryx dispatch email (by CAD #, Bryx incident, or street + time) and the
+  // PC's Bryx pop-up, shows what each report field would get, and fills only what you keep ticked. FireWorks has no link the app
+  // can use, so pulling from FireWorks is a request to Claude (done in a Neris chat).
+  async function bryxMailFor(r, notes) {
+    if (!hasGmail()) { if (!cfg.bryx_watch) { notes.push('Bryx emails: turn on the Bryx dispatch watch in Settings so the app may read them.'); return []; } if (!(await signIn())) { notes.push('Bryx emails: Google sign-in was cancelled.'); return []; } if (!hasGmail()) { notes.push('Bryx emails: Gmail permission was not given.'); return []; } }
+    const qs = []; if (r.cad && !r.cad_provisional && !r.test) qs.push(`"${r.cad}"`); if (r.bryx_incident) qs.push(`"${r.bryx_incident}"`);
+    if (!qs.length && r.date) { const d0 = new Date(r.date + 'T00:00:00'); const f = (x) => `${x.getFullYear()}/${x.getMonth() + 1}/${x.getDate()}`; const a = new Date(d0 - 864e5), b = new Date(+d0 + 2 * 864e5); qs.push(`after:${f(a)} before:${f(b)}`); }
+    if (!qs.length) { notes.push('Bryx emails: the report needs a CAD # or a date to search by.'); return []; }
+    const out = [], seen = new Set();
+    for (const q of qs) {
+      const list = (await (await gd(`${GM}/messages?maxResults=10&q=${encodeURIComponent('from:no-reply@bryx.com ' + q)}`)).json()).messages || [];
+      for (const m of list) { if (seen.has(m.id)) continue; seen.add(m.id); const msg = await (await gd(`${GM}/messages/${m.id}?format=full`)).json(); const d = parseBryx(mailText(msg.payload)); if (!d) continue;
+        d.when = d.when || new Date(Number(msg.internalDate) || 0); d.src = 'Bryx email'; out.push(d); }
+    }
+    const t0 = r.date ? new Date(`${r.date}T${(r.time || '12:00').slice(0, 5)}:00`) : null;
+    const score = (d) => (r.cad && d.cad === r.cad ? 100 : 0) + (r.bryx_incident && d.incident === r.bryx_incident ? 100 : 0) + (streetKey(d.area) && streetKey(d.area) === streetKey(r.area) ? 20 : 0) + (t0 && d.when && Math.abs(d.when - t0) < 45 * 60000 ? 10 : 0);
+    return out.filter((d) => score(d) >= 20).sort((a, b) => score(b) - score(a));
+  }
+  function bryxPopFor(r) {
+    const t0 = r.date ? new Date(`${r.date}T${(r.time || '12:00').slice(0, 5)}:00`) : null;
+    return Object.values(S.bryx_notifications || {}).filter((n) => n && ((r.bryx_popup && String(n.id) === r.bryx_popup) || (streetKey(n.area) === streetKey(r.area) && t0 && Math.abs(new Date(n.at) - t0) < 45 * 60000)))
+      .map((n) => Object.assign(bryxFromPopup(n), {when: new Date(n.at), src: 'Bryx pop-up (PC)', cross: '', narrative: String(n.type || '').trim(), cc: ''}));
+  }
+  async function importCad(id, cur) {
+    const r = S.reports[id]; if (!r) return null; if (!navigator.onLine) { toast('Offline - connect to import'); return null; }
+    toast('Looking for this call in Bryx…'); const notes = [];
+    let mails = []; try { mails = await bryxMailFor(r, notes); } catch (e) { notes.push('Bryx emails: ' + (e.code === 403 ? 'Gmail permission missing - turn the Bryx watch on again in Settings' : e.message)); }
+    const pops = bryxPopFor(r); const best = mails[0] || pops[0] || null; const pop = pops[0] || null;
+    const pad = (n) => String(n).padStart(2, '0'); const loc = (dt) => dt && !isNaN(dt) ? {date: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`, hm: `${pad(dt.getHours())}:${pad(dt.getMinutes())}`} : null;
+    const rows = []; const add = (key, label, val, now, src, apply) => { if (val == null || String(val).trim() === '' || String(val) === String(now || '')) return; rows.push({key, label, val: String(val), now: String(now || ''), src, apply, on: !String(now || '').trim() || key === 'cad' || key === 'type'}); };
+    if (best) {
+      const w = loc(best.when); const z = best.la && best.lo && window.NerisZones ? window.NerisZones.lookup(best.la, best.lo, best.area) : null;
+      if (best.cad && (r.cad_provisional || !cur.cad || r.test === false && cur.cad !== best.cad)) add('cad', 'CAD #', best.cad, cur.cad, best.src, (p) => { p.cad = best.cad; p._rec.cad_provisional = false; });
+      if (w) { add('date', 'Call date', w.date, cur.date, best.src, (p) => { p.date = w.date; }); add('dispatch', 'Dispatched', w.hm, cur.times.dispatch, best.src, (p) => { p.times = Object.assign({}, p.times || {}, {dispatch: w.hm}); }); }
+      const ty = best.src === 'Bryx email' ? (best.cc ? `${best.cc.charAt(0).toUpperCase() + best.cc.slice(1).toLowerCase()} (${best.type || '?'})` : best.type) : best.type;   // a pop-up's type already carries its code
+      if (ty && (!cur.type || /^(fire|ems|medical|rescue|other|\d{1,2}[A-EΩ]\d{0,2})$/i.test(cur.type.trim()))) add('type', 'Dispatch call type', ty, cur.type, best.src + (best.cc ? ' (CAD note)' : ''), (p) => { p.type = ty; });
+      add('area', 'Street', best.area, cur.area, best.src, (p) => { p.area = best.area; });
+      if (best.cross) add('cross', 'Cross streets', 'at ' + best.cross.replace(/\s+/g, ' '), cur.cross, best.src, (p) => { p.cross = 'at ' + best.cross.replace(/\s+/g, ' '); });
+      if (best.la && best.lo && !(String(cur.la).trim() && String(cur.lo).trim())) add('coords', 'Map position', `${best.la.toFixed(5)}, ${best.lo.toFixed(5)}`, cur.la && cur.lo ? `${cur.la}, ${cur.lo}` : '', best.src, (p) => { p.la = String(best.la); p.lo = String(best.lo); });
+      if (z) add('zone', 'District / zone', `${z.district} · ${z.zone}`, cur.zone ? `${cur.district} · ${cur.zone}` : '', 'zone lookup from the Bryx position', (p) => { p.district = z.district; p.zone = String(z.zone).replace(/\s*\(OUT\)$/, ''); p.zone_note = z.why || ''; });
+      const dept = new Set(Object.values(S.apparatus).map((a) => a.unit).concat(['AVFD', 'POV']));
+      const oth = units(best.units).filter((u) => !dept.has(u)); const merged = [...new Set(units(cur.others).concat(oth))].join(', ');
+      if (oth.length && merged !== cur.others) add('others', "Other agencies' units", merged, cur.others, best.src, (p) => { p.others = merged; });
+      if (best.narrative && !String(cur.notes || '').includes(best.narrative)) { const nn = (String(cur.notes || '').trim() ? String(cur.notes).trim() + '\n' : '') + 'CAD notes: ' + best.narrative; add('notes', 'Notes (CAD notes added)', 'CAD notes: ' + best.narrative, '', best.src, (p) => { p.notes = nn; }); }
+      if (best.incident && !r.bryx_incident && best.src === 'Bryx email') rows.push({key: 'inc', label: 'Bryx incident link', val: best.incident, now: '', src: best.src, on: true, apply: (p) => { p._rec.bryx_incident = best.incident; }});
+    } else notes.push('No Bryx email or pop-up matched this call' + (r.cad_provisional ? ' (its CAD # is still a guess)' : '') + '.');
+    const fwPending = (r.requests || []).some((q) => q.action === 'fireworks_import' && q.status !== 'done');
+    return new Promise((res) => {
+      const boxes = rows.map((x) => { const cb = el('input', {type: 'checkbox', checked: x.on}); cb.addEventListener('change', () => { x.on = cb.checked; }); return el('label', {class: 'improw'}, cb, el('span', {class: 'imp-l', text: x.label}), el('span', {class: 'imp-v', text: x.val}), el('span', {class: 'imp-n', text: x.now ? 'now: ' + x.now : 'empty now'}), el('span', {class: 'imp-s', text: x.src})); });
+      const fw = el('input', {type: 'checkbox', checked: false, disabled: fwPending});
+      const done = (patch) => { closeModal(); res(patch); };
+      modal(el('div', {class: 'box impbox', role: 'dialog', 'aria-label': 'Import CAD / Bryx data'}, el('h2', {text: 'Import CAD / Bryx data'}),
+        el('p', {class: 'note', text: best ? `Found: ${[mails.length ? mails.length + ' Bryx email' + (mails.length > 1 ? 's' : '') : '', pops.length ? 'the Bryx pop-up from the PC' : ''].filter(Boolean).join(' and ')}. Ticked rows are filled; empty fields are ticked for you. Nothing else on the report changes.` : 'Nothing to import from Bryx for this call.'}),
+        rows.length ? el('div', {class: 'implist'}, boxes) : best ? el('p', {class: 'note', text: 'The report already has everything Bryx gave.'}) : null,
+        ...notes.map((t) => el('p', {class: 'note', style: 'color:var(--warn)', text: t})),
+        el('label', {class: 'improw fw'}, fw, el('span', {class: 'imp-l', text: 'FireWorks'}), el('span', {class: 'imp-v', text: fwPending ? 'Already asked - Claude will pull it in a Neris chat' : 'Ask Claude to pull this call\'s FireWorks data (done in a Neris chat)'}), el('span'), el('span', {class: 'imp-s', text: 'request to Claude'})),
+        el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: () => done(null)}),
+          el('button', {type: 'button', class: 'btn primary', text: 'Import', onclick: () => { const p = {_rec: {}}; rows.filter((x) => x.on).forEach((x) => x.apply(p));
+            if (fw.checked && !fwPending) p._rec.requests = (r.requests || []).concat([{action: 'fireworks_import', label: 'Pull FireWorks data into the report', at: nowISO(), status: 'queued', cad: r.cad, from: 'tablet'}]);
+            const n = rows.filter((x) => x.on).length + (fw.checked ? 1 : 0); if (!n) { toast('Nothing ticked'); return; } p._n = n; done(p); }}))));
+      setTimeout(() => { if (!$('#modalHost .impbox')) res(null); }, 400);
+    });
   }
   async function checkBryx(manual) {
     if (!cfg.bryx_watch || bryxBusy || !navigator.onLine) return;
@@ -2226,6 +2297,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       crewPicker(r, uc, {all: true, title: 'Import units & crew', okText: 'Import', note: 'Active units from the Crew tab, in service first, with the crew assigned to each. Tick who responded - they are added to this report\'s Units & crew. Nothing already on the report is removed.', onDone}); },
     // 2.25.0: the approval boxes change only from Claude's approvals, or by an Administrator with the PIN
     // 2.30.0: Send for approval - the report goes to Under Review (read-only) until 913 or C9 approves. Nothing is emailed.
+    importCad: (id, cur) => importCad(id, cur), putRec: (id, f) => put('reports/' + id, Object.assign({}, f, {_mod: nowISO(), _by: 'tablet'}), true),
     sendForApproval: (id, patch) => new Promise((res) => { const r = S.reports[id]; if (!r) return res(false);
       confirmBox('Are you sure?', `Send ${r.test ? 'test call ' + r.cad : 'call ' + (r.num || r.cad)} for approval? It goes to Under Review and is read-only while it waits on 913 or C9. It unlocks by itself when an approval comes back (from Claude or set by an Administrator). Nothing is emailed from the app - send the report email yourself (Copy email) or in a Neris chat.`, 'Yes, send for approval', async () => {
         const at = nowISO(), dt = new Date(at); const md = `${dt.getMonth() + 1}/${dt.getDate()}`;

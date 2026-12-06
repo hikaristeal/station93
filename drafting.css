@@ -314,3 +314,6 @@
 .dk details.actgroup > .actgrid{padding:0 10px 10px}
 .dk details.actother{margin-top:8px;flex-basis:100%}.dk details.actother > details.actgroup{margin-bottom:6px}.dk details.actother > summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted);font-weight:600}
 .dk .acthint{margin:0 0 4px;flex-basis:100%}
+/* 2.32.0: Import CAD / Bryx data */
+.dk .impbar{margin:0 0 12px;align-items:center;gap:10px;flex-wrap:wrap}
+.dk .btn.imp{background:#1f6f8b;border-color:#1f6f8b;color:#fff;font-weight:800;letter-spacing:.03em;min-height:44px}
