@@ -221,3 +221,29 @@
   #dkPrintSheet .psig div{border-top:1px solid #000;padding-top:4px}
   #dkPrintSheet .pfoot{margin-top:14px;font-size:8pt;color:#444;border-top:1px solid #bbb;padding-top:5px}
 }
+
+/* ===== Exchange tab (2.22.0, Admin PC only) - the PC app's Exchange cards ===== */
+.xwrap{display:flex;flex-direction:column;gap:14px;max-width:1400px}
+.xhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.xhead h2{margin:0 0 4px;font:650 20px/1.2 var(--display)}
+.xhead .note{max-width:80ch;margin:0}
+.xcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
+.xcard h3{margin:0;font:600 14px/1.3 var(--body)}
+.xcard .note,.xwrap .note{color:var(--muted);font-size:12.5px;margin:0}
+.xcard .warn{color:var(--warn)}
+.xwrap .row.between{justify-content:space-between}
+.xhrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.xhrow:first-of-type{border-top:0}
+.xhrow>span{color:var(--muted)}
+.xhrow b{font-weight:600;text-align:right}
+.xdot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--gray)}
+.xdot.ok{background:var(--ok)}.xdot.bad{background:var(--bad)}
+.xtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.xtile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.xtile b{display:block;font:600 26px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.xtile span{font-size:12px;color:var(--muted)}
+.xtw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.xgrid{border-collapse:collapse;width:100%;font-size:13px}
+.xgrid th,.xgrid td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.xgrid th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
+.xreq{border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}

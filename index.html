@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-a0Pej1IWLV6mxL01HGWpSLNNaJ0FyZ+1iIgIuabca+Q=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,6 +208,11 @@ body:not(.locked) .gate{display:none}
 .gate.signin .gatecard{position:absolute;right:max(4vw,16px);top:50%;transform:translateY(-50%);animation:fadein .4s ease both}
 @media (max-width:900px),(orientation:portrait){.gate.signin{background-position:center top;background-size:contain}.gate.signin .gatecard{position:static;transform:none;align-self:end;margin-bottom:max(5vh,env(safe-area-inset-bottom,0px))}}
 .splash{position:absolute;inset:0;animation:fadein 1s ease both}
+.updbar,.syncbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;margin-bottom:10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);font-size:14px}
+.updbar{border-color:#3FB26B;background:rgba(63,178,107,.12)}
+.syncbar.warn{border-color:#d9a400}.syncbar.bad{border-color:#b3261e;background:rgba(179,38,30,.08)}
+.keyask{z-index:95;color:var(--fg)}
+.gatepriv{font-size:12px;line-height:1.35;opacity:.8;margin:0}
 .gatecard{width:min(380px,92vw);max-height:92vh;overflow:auto;background:rgba(255,255,255,.97);color:#1b1f24;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:fadeup .4s ease both}
 .gatecard[hidden],.gatecard [hidden]{display:none!important}
 .gatecard h2{margin:0;font:700 26px var(--display)}
@@ -387,7 +394,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 .card b{font:650 16px var(--display)}
 .chip.on,.cat.on{background:var(--fg);color:var(--bg)}
 .pill{font-size:12px}
+.tabbtn.pconly{display:none}   /* 2.22.0: the Exchange tab is Admin PC only */
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .rail .tabbtn.pconly{display:flex}
   :root{--tap:38px}
   body{font-size:14px}
   .app{display:flex;flex-direction:column}
@@ -431,6 +440,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <p class="warn" id="gateMsg" role="alert"></p>
     <button class="btn primary" id="gateBtn" type="submit">Unlock</button>
     <button class="link" id="gateAlt" type="button">Create new user</button>
+    <p class="note gatepriv">Locked notes are encrypted on this device. Notes and narratives of open reports are shared with Claude through your Google Drive until the report is Completed (Drive keeps earlier versions of that file for about 30 days).</p>
   </form>
   <div id="pinCard" class="gatecard pincard" hidden role="dialog" aria-label="Lock screen">
     <p class="gatebrand">Station 93</p>
@@ -440,6 +450,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <p class="warn" id="pinMsg" role="alert"></p>
     <div class="pinpad" id="pinPad"></div>
     <div class="pinlinks"><button class="link" id="pinAlt" type="button">Log out</button><button class="link" id="pinCancel" type="button" hidden>Cancel</button></div>
+    <p class="note gatepriv">Locked notes are encrypted on this device. Notes and narratives of open reports are shared with Claude through your Google Drive until the report is Completed.</p>
   </div>
 </div>
 <div class="app">
@@ -451,6 +462,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <button class="tabbtn" data-view="crew" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg>Crew</button>
     <button class="tabbtn" data-view="map" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
     <button class="tabbtn" data-view="stats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+    <button class="tabbtn pconly" data-view="exchange" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Exchange</button>
     <button class="tabbtn" data-view="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Settings</button>
   </nav>
   <div class="main">
@@ -472,6 +484,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <section class="view" id="v-stats" hidden></section>
     <section class="view" id="v-settings" hidden></section>
     <section class="view" id="v-drafting" hidden></section>
+    <section class="view" id="v-exchange" hidden></section>
   </div>
 </div>
 <div id="sheetHost"></div>
@@ -486,10 +499,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script src="changelog.js"></script>
 <script src="arcade93.js"></script>
 <script src="drafting.js"></script>
+<script src="exchange.js"></script>
 <script>
 (function () {
   'use strict';
-  const APPV = '2.21.0';
+  const APPV = '2.22.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -529,6 +543,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   };
   // Changes for Claude, in the same format the PC app uses. Kept until Claude's reply says it has applied them.
   let outbox = store.get('outbox', []); let dirty = store.get('dirty', false);
+  const updState = {ready: false, version: '', checking: false};   // app update state (filled in by the service-worker code near the end)
   const cfg = Object.assign({client_id: ''}, store.get('cfg', {})); const saveCfg = () => store.set('cfg', cfg);
   const markDirty = () => { dirty = true; store.set('dirty', true); };
   async function put(path, data, merge) {
@@ -555,11 +570,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     n.title = why || 'Google Drive sync - tap to sync now';
   }
 
-  // ----- Google sign-in (token only, kept on this tablet for up to an hour) -----
+  // ----- Google sign-in (token only, kept in memory while the app is open - 2.21.0; never written to storage) -----
   const GMAIL = 'https://www.googleapis.com/auth/gmail.readonly';
   const SCOPES = () => 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file' + (cfg.bryx_watch ? ' ' + GMAIL : '') + (cfg.cal_on ? ' https://www.googleapis.com/auth/calendar.events' : '');
   const hasGmail = () => !!(tok && String(tok.scope || '').includes(GMAIL));
-  let tok = store.get('tok', null);
+  let tok = null; try { localStorage.removeItem('st93t.tok'); } catch (e) { /* storage off */ }   // 2.21.0: drop any token an older version saved
   const clientId = () => (cfg.client_id || (window.ST93_CONFIG && window.ST93_CONFIG.clientId) || '').trim();
   const tokenOk = () => tok && tok.exp > Date.now() + 60000;
   function loadGsi() { return new Promise((res) => { if (window.google && google.accounts && google.accounts.oauth2) return res(true); let sc = document.getElementById('gsi'); if (!sc) { sc = el('script', {id: 'gsi', src: 'https://accounts.google.com/gsi/client', async: true}); document.head.append(sc); } sc.addEventListener('load', () => res(true)); sc.addEventListener('error', () => res(false)); setTimeout(() => res(!!(window.google && google.accounts)), 8000); }); }
@@ -579,7 +594,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (!(await loadGsi())) { if (!quiet) toast('Could not reach Google - check the wifi'); return false; }
     return new Promise((res) => {
       const tc = google.accounts.oauth2.initTokenClient({client_id: clientId(), scope: SCOPES(), prompt: cfg.connected ? '' : 'consent', hint: cfg.email || undefined,
-        callback: (r) => { if (!r || r.error || !r.access_token) { res(false); return; } tok = {t: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: r.scope || ''}; store.set('tok', tok); cfg.connected = true; saveCfg(); res(true); },
+        callback: (r) => { if (!r || r.error || !r.access_token) { res(false); return; } tok = {t: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: r.scope || ''}; cfg.connected = true; saveCfg(); res(true); },
         error_callback: () => res(false)});
       tc.requestAccessToken();
     });
@@ -589,7 +604,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
   async function gd(url, opt) {
     opt = opt || {}; const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({Authorization: 'Bearer ' + tok.t}, opt.headers || {})}));
-    if (r.status === 401) { tok = null; store.set('tok', null); throw Object.assign(new Error('Google sign-in expired'), {code: 'auth'}); }
+    if (r.status === 401) { tok = null; throw Object.assign(new Error('Google sign-in expired'), {code: 'auth'}); }
     if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error(`Drive ${r.status}: ${t.slice(0, 160)}`), {code: r.status}); }
     return r;
   }
@@ -1107,10 +1122,10 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       if (manual) cfg.sync_requested_at = nowISO();
       retention(); got += await syncShared(); try { await syncSettings(); } catch (e) { /* settings file is optional */ } try { await syncTones(); } catch (e) { /* tones file is optional */ } calSync(false);
       S.ready = true; persist(); refreshMe(); await flushPops(); offerRespond(); if (!cfg.notify_armed) { cfg.notify_armed = true; saveCfg(); }
-      cfg.last_sync = nowISO(); cfg.last_err = ''; saveCfg(); setNet(outbox.length ? 'ok' : 'ok');
+      cfg.last_sync = nowISO(); cfg.last_err = ''; saveCfg(); setNet(outbox.length ? 'ok' : 'ok'); logSync({mode: manual ? 'manual' : 'auto', got, waiting: outbox.length});
       if (manual) toast(got ? `Synced - ${got} update${got > 1 ? 's' : ''} received` : 'Synced - nothing new');
     } catch (e) {
-      cfg.last_err = e.message; saveCfg(); setNet(e.code === 'auth' ? 'tap' : 'bad', e.code === 'auth' ? 'Tap to sync' : 'Sync problem - see Settings'); if (manual) toast('Sync problem: ' + e.message);
+      cfg.last_err = e.message; saveCfg(); logSync({mode: manual ? 'manual' : 'auto', error: e.message}); setNet(e.code === 'auth' ? 'tap' : 'bad', e.code === 'auth' ? 'Tap to sync' : 'Sync problem - see Settings'); if (manual) toast('Sync problem: ' + e.message);
     } finally { syncing = false; if (window.__st93wiped) return; if (!$('#sheetHost').children.length && !document.querySelector('.sheet') && view !== 'settings') render(); else if (view === 'settings') renderSettings(); }
   }
   // ----- Bryx dispatch watch: reads Bryx dispatch emails from Gmail while the app is open -----
@@ -1126,6 +1141,16 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const ts = /^\d{4}-\d\d-\d\d \d\d:\d\d/.test(f.timestamp || '') ? new Date(f.timestamp.replace(' ', 'T') + 'Z') : null;
     return {cad: /^2026-\d{8}$/.test(f.cadId || '') ? f.cadId : '', incident: f.incidentId || '', type: f.callType || '', category: f.category || '', area: (f.location || '').replace(/^\d+[A-Z]?\s+/, ''), units: f.dispatch || '', box: f.box || '', la, lo, when: ts && !isNaN(ts) ? ts : null};
   }
+  // 2.21.0: only trust a Bryx email when Gmail's own Authentication-Results header (the one Gmail adds, starting mx.google.com)
+  // shows DMARC, DKIM or SPF passing for bryx.com. Anyone can type no-reply@bryx.com into a From line; they can't pass these.
+  const BRYX_ENFORCE = false;   // 2.22.0: report-only until a real Bryx email is seen passing the check; then set true to block failures
+  function bryxAuthOk(pl) {
+    const hs = ((pl && pl.headers) || []).filter((h) => /^authentication-results$/i.test(h.name || '')).map((h) => String(h.value || ''));
+    const g = hs.find((v) => /^\s*mx\.google\.com\s*;/i.test(v)); if (!g) return false;
+    const D = '(?:[a-z0-9-]+\\.)*bryx\\.com(?![a-z0-9.-])';   // bryx.com or a subdomain - not bryx.com.evil.net or evilbryx.com
+    const ok = [new RegExp('^\\s*dmarc=pass\\b.*\\bheader\\.from=' + D, 'i'), new RegExp('^\\s*dkim=pass\\b.*\\bheader\\.(?:i=[^\\s@]*@|d=)' + D, 'i'), new RegExp('^\\s*spf=pass\\b.*\\bsmtp\\.mailfrom=(?:[^\\s@]*@)?' + D, 'i')];
+    return g.split(';').some((part) => ok.some((re) => re.test(part)));
+  }
   async function checkBryx(manual) {
     if (!cfg.bryx_watch || bryxBusy || !navigator.onLine) return;
     if (!sharedReady) return;   // 2.12.2: never add calls before this device has the shared file - otherwise numbers already in use look free
@@ -1137,6 +1162,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       for (const m of list.slice().reverse()) {
         if (seen.has(m.id)) continue; seen.add(m.id);
         const msg = await (await gd(`${GM}/messages/${m.id}?format=full`)).json();
+        if (!bryxAuthOk(msg.payload)) { if (BRYX_ENFORCE) { addNotices(['Bryx: ignored an email that claimed to be a Bryx dispatch but did not pass Gmail\'s sender check']); continue; } addNotices(['Bryx: a dispatch email did not pass Gmail\'s sender check - it was still added (the check only reports for now)']); }
         const d = parseBryx(mailText(msg.payload)); if (!d) continue;
         const when = d.when || new Date(Number(msg.internalDate) || Date.now());
         if (Date.now() - when.getTime() > (first ? 6 : 24) * 3600000) continue;          // older dispatches are left to the hourly sync
@@ -1163,12 +1189,37 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       if (manual) toast('Bryx watch: ' + cfg.bryx_err);
     } finally { bryxBusy = false; if (made && !document.querySelector('.sheet') && !$('#respHost') && view === 'calls') render(); else if (view === 'settings') renderSettings(); }
   }
+  // ----- 2.21.0: downloaded backups are encrypted with a password chosen for that file (PBKDF2-SHA256 + AES-GCM, like the locked notes) -----
+  const BITER = 210000;
+  async function bkKey(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('Station 93 backup\n' + pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: BITER, hash: 'SHA-256'}, k, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']); }
+  async function sealBackup(obj, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await bkKey(pw, salt), new TextEncoder().encode(JSON.stringify(obj)))); return {kind: 'station93-backup-enc', v: 2, exported_at: obj.exported_at, kdf: 'PBKDF2-SHA256', iter: BITER, salt: b64big(salt), iv: b64big(iv), ct: b64big(ct)}; }
+  async function openBackup(j, pw) { try { const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64big(j.iv)}, await bkKey(pw, unb64big(j.salt)), unb64big(j.ct)); return JSON.parse(new TextDecoder().decode(pt)); } catch (e) { return null; } }
+  // asks for a backup password; twice=true when setting one (6+ characters, typed twice). Resolves to the password, or null on Cancel.
+  function askBackupPw(title, text, twice) {
+    return new Promise((res) => {
+      const p1 = el('input', {type: 'password', autocomplete: twice ? 'new-password' : 'off', 'aria-label': 'Backup password'}), p2 = el('input', {type: 'password', autocomplete: 'new-password', 'aria-label': 'Backup password again'}); const msg = el('p', {class: 'warn', role: 'alert'});
+      let done = false; const fin = (v) => { if (done) return; done = true; p1.value = p2.value = ''; closeModal(); res(v); };
+      const ok = () => { const v = p1.value; if (twice && v.length < 6) { msg.textContent = 'Use at least 6 characters.'; return; } if (twice && v !== p2.value) { msg.textContent = 'The two entries do not match.'; return; } if (!v) { msg.textContent = 'Enter the backup password.'; return; } fin(v); };
+      [p1, p2].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); }));
+      modal(el('div', {class: 'box', role: 'dialog', 'aria-label': title}, el('h2', {text: title}), el('p', {text}),
+        el('label', {}, twice ? 'Password for this backup (6 characters or more)' : 'Backup password', p1), twice ? el('label', {}, 'Type it again', p2) : null, msg,
+        el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: () => fin(null)}), el('button', {type: 'button', class: 'btn primary', text: twice ? 'Encrypt and download' : 'Open backup', onclick: ok}))));
+      const host = $('#modalHost'); const mo = new MutationObserver(() => { if (!host.contains(p1)) { mo.disconnect(); fin(null); } }); mo.observe(host, {childList: true});
+      setTimeout(() => p1.focus(), 50);
+    });
+  }
   function backupSection() {
-    const dl = () => { const blob = new Blob([JSON.stringify({kind: 'station93-backup', v: 1, exported_at: nowISO(), device: cfg.device_name || DEV, data: sharedPayload(false)})], {type: 'application/json'}); const a = el('a', {href: URL.createObjectURL(blob), download: `station93-backup-${new Date().toISOString().slice(0, 10)}.json`}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); toast('Backup downloaded'); };
+    const dl = async () => {
+      const pw = await askBackupPw('Download backup', 'Set a password for this backup file. The file is saved encrypted; restoring it needs the same password. If the password is lost, the backup cannot be opened.', true); if (!pw) return;
+      const sealed = await sealBackup({kind: 'station93-backup', v: 1, exported_at: nowISO(), device: cfg.device_name || DEV, data: sharedPayload(false)}, pw);
+      const blob = new Blob([JSON.stringify(sealed)], {type: 'application/json'}); const a = el('a', {href: URL.createObjectURL(blob), download: `station93-backup-${new Date().toISOString().slice(0, 10)}.json`}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); toast('Encrypted backup downloaded');
+    };
     const fi = el('input', {type: 'file', accept: 'application/json,.json', hidden: true, id: 'restoreFile'});
-    fi.addEventListener('change', async () => { const fl = fi.files[0]; fi.value = ''; if (!fl) return; try { const j = JSON.parse(await fl.text()); const d = j.data || j; if (!d.reports) throw new Error('not a Station 93 backup'); confirmBox('Restore this backup?', `${Object.keys(asMap(d.reports, (r) => r.id)).length} calls from ${j.exported_at ? fmtWhen(j.exported_at) : 'the file'}. Nothing newer on this device is overwritten - only missing or older records are filled in, then it syncs to your other devices.`, 'Restore', () => { const n = mergeShared(d); persist(); markDirty(); schedulePush(); render(); toast(`Restored - ${n} record${n === 1 ? '' : 's'} updated`); }); } catch (e) { toast('Could not read that file: ' + e.message); } });
+    fi.addEventListener('change', async () => { const fl = fi.files[0]; fi.value = ''; if (!fl) return; try { let j = JSON.parse(await fl.text());
+      if (j && j.kind === 'station93-backup-enc') { const pw = await askBackupPw('Restore from a backup', 'This backup is encrypted. Enter the password that was set when it was downloaded.', false); if (!pw) return; const o = await openBackup(j, pw); if (!o) { toast('Wrong password, or the file is damaged'); return; } j = o; }
+      const d = j.data || j; if (!d.reports) throw new Error('not a Station 93 backup'); confirmBox('Restore this backup?', `${Object.keys(asMap(d.reports, (r) => r.id)).length} calls from ${j.exported_at ? fmtWhen(j.exported_at) : 'the file'}. Nothing newer on this device is overwritten - only missing or older records are filled in, then it syncs to your other devices.`, 'Restore', () => { const n = mergeShared(d); persist(); markDirty(); schedulePush(); render(); toast(`Restored - ${n} record${n === 1 ? '' : 's'} updated`); }); } catch (e) { toast('Could not read that file: ' + e.message); } });
     return el('div', {class: 'sec'}, el('h3', {text: 'Backup & cleanup'}),
-      el('p', {class: 'note', text: 'One tap saves every call, crew, apparatus and mileage record to a file (assessment sheets and sign-in accounts are not included). Restore merges a backup back in. Google Drive also keeps earlier versions of the shared file for about 30 days.'}),
+      el('p', {class: 'note', text: 'Saves every call, crew, apparatus and mileage record to a file encrypted with a password you set for it (assessment sheets and sign-in accounts are not included). Restore merges a backup back in and needs that password. Google Drive also keeps earlier versions of the shared file for about 30 days.'}),
       el('div', {class: 'row'}, el('button', {type: 'button', class: 'btn primary', text: 'Download backup', onclick: dl}), el('button', {type: 'button', class: 'btn', text: 'Restore from a backup', onclick: () => fi.click()}), fi),
       el('p', {class: 'note', text: `Cleanup: ${KEEP_DAYS} days after a report is Completed, its notes, narrative and the tablet-only assessment sheet are cleared on every device (FireWorks keeps the official report). Test calls are removed after ${KEEP_DAYS} days.`}));
   }
@@ -1312,6 +1363,19 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     let raw = await unwrapFor(u, pw);
     if (!raw) {
       if ((udb.users || []).some((x) => x !== u && x.wrap) && hasVault()) { toast('The locked notes on this device belong to another user - ask them to sign in once'); return false; }
+      // 2.21.0 key-loss guard: locked notes exist but this sign-in can't open their key. Never replace the key without asking;
+      // if a new key is chosen, the old locked notes are set aside (still encrypted), not overwritten.
+      if (hasVault()) {
+        const go = await new Promise((res) => {   // shown inside the sign-in screen (the normal modal layer is hidden while it is up)
+          const ov = el('div', {class: 'modal keyask'}); const fin = (v) => { ov.remove(); res(v); };
+          ov.append(el('div', {class: 'box', role: 'alertdialog', 'aria-label': 'Locked notes key'}, el('h2', {text: 'Locked notes can\'t be opened'}),
+            el('p', {text: `This device has locked notes, but the key for them can't be opened with ${u.username}'s sign-in. If another user on this device set them up, ask them to sign in once instead.`}),
+            el('p', {text: 'Starting a new key sets the old locked notes aside: they stay on this device, encrypted, but this app will no longer open them. Notes already synced to your other devices are not affected.'}),
+            el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn primary', text: 'Not now', onclick: () => fin(false)}), el('button', {type: 'button', class: 'btn ghost', text: 'Start a new key', onclick: () => fin(true)}))));
+          (document.body.classList.contains('locked') ? $('#gate') : document.body).append(ov); });
+        if (!go) { toast('Locked notes stay closed - syncing waits until they can be opened'); return false; }
+        try { localStorage.setItem('st93t.secret_set_aside_' + Date.now(), localStorage.getItem('st93t.secret')); localStorage.removeItem('st93t.secret'); } catch (e) { toast('Could not set the old locked notes aside - nothing was changed'); return false; }
+      }
       raw = crypto.getRandomValues(new Uint8Array(32)); await wrapFor(u, pw, raw); saveUsers();
     }
     await useRaw(raw); const ok = await openVault();
@@ -1888,8 +1952,8 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
 
   // ---------- views ----------
-  function show(v) { if (view === 'drafting' && v !== 'drafting' && window.ST93Drafting) window.ST93Drafting.leave(); view = v; document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); $('#deskBtn').classList.toggle('on', v === 'drafting'); ['calls', 'command', 'mileage', 'crew', 'map', 'stats', 'settings', 'drafting'].forEach((x) => { $('#v-' + x).hidden = x !== v; }); store.set('view', v); render(); }
-  function render() { updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings, drafting: renderDrafting}[view] || renderCalls)(); renderSvc(); cmdCount(); }
+  function show(v) { if (view === 'drafting' && v !== 'drafting' && window.ST93Drafting) window.ST93Drafting.leave(); view = v; document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); $('#deskBtn').classList.toggle('on', v === 'drafting'); ['calls', 'command', 'mileage', 'crew', 'map', 'stats', 'settings', 'drafting', 'exchange'].forEach((x) => { $('#v-' + x).hidden = x !== v; }); store.set('view', v); render(); }
+  function render() { updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings, drafting: renderDrafting, exchange: renderExchange}[view] || renderCalls)(); renderSvc(); cmdCount(); }
   document.querySelectorAll('.tabbtn').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
   $('#deskBtn').addEventListener('click', () => show('drafting'));
   // ----- Report Drafting desk (2.21.0): runs on the real calls and saves through put() like the call sheet -----
@@ -1912,6 +1976,26 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
     openCall: (id) => openCall(id), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox});
+  // ----- Exchange tab (2.22.0): Admin PC layout only (mouse + wide screen); tablets and phones never show it -----
+  const PCQ = window.matchMedia ? matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)') : null;
+  const isPC = () => !!(PCQ && PCQ.matches);
+  if (PCQ && PCQ.addEventListener) PCQ.addEventListener('change', () => { if (!isPC() && view === 'exchange') show('calls'); });
+  const syncLog = () => store.get('synclog', []);
+  function logSync(x) { const L = syncLog(); L.unshift(Object.assign({at: nowISO()}, x)); store.set('synclog', L.slice(0, 24)); }
+  async function readSharedFile() {   // read-only: the shared file as it is in Drive now
+    if (!tokenOk() && !(await signIn())) throw new Error('Google sign-in needed');
+    await findFolders();
+    if (!cfg.sharedId) { const f = (await find(`name='${SHARED}' and '${cfg.syncId}' in parents`))[0]; if (!f) return null; cfg.sharedId = f.id; saveCfg(); }
+    return getJSON(cfg.sharedId);
+  }
+  const exApi = () => ({S, el, toast, store, cfg, COLLS, asMap, takeIn, recKey, stable, put, nowISO, fmtWhen, LOCKED_ST, DEV, me: () => ME,
+    outbox: () => outbox, syncing: () => syncing, syncNow, readShared: readSharedFile, logSync, syncLog, confirm: confirmBox});
+  function renderExchange() {
+    if (!isPC()) { show('calls'); return; }
+    const v = $('#v-exchange');
+    if (!window.ST93Exchange) { v.replaceChildren(el('div', {class: 'empty', text: 'The Exchange tab did not load. Check for an update in Settings.'})); return; }
+    window.ST93Exchange.render(v, exApi());
+  }
   function renderDrafting() {
     const v = $('#v-drafting');
     if (!window.ST93Drafting) { v.replaceChildren(el('div', {class: 'empty', text: 'The drafting desk did not load. Check for an update in Settings.'})); return; }
@@ -1931,6 +2015,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const tiles = el('div', {class: 'assign', role: 'group', 'aria-label': 'Assignments'}, el('h3', {text: 'Assignments'}), el('div', {class: 'tiles'}, ['Needs info', 'Under Review', 'Awaiting C9', 'Ready to Complete', 'Blocked'].map((s) => { const n = all.filter((r) => r.stage === s).length; return el('button', {type: 'button', class: 'tile' + (s === 'Ready to Complete' && n ? ' hot' : '') + (filter === s ? ' on' : ''), onclick: () => { filter = s; store.set('filter', s); renderCalls(); }}, el('b', {class: 'c-' + CLS[s], text: String(n)}), el('span', {text: SL(s)})); }),
       el('button', {type: 'button', class: 'tile dept' + (filter === 'Dept' ? ' on' : ''), onclick: () => { filter = 'Dept'; store.set('filter', 'Dept'); renderCalls(); }}, el('b', {text: String(remActive().length)}), el('span', {text: 'Department Tasks/Events'}))));
     const rb = respondBar(); if (rb) v.append(rb);
+    // 2.21.0: update-ready banner (it still installs on its own when the app is idle or locked) and sync status with Retry
+    if (updState.ready) v.append(el('div', {class: 'updbar', role: 'status'}, el('b', {text: `Station 93 ${updState.version || 'update'} is ready.`}), el('span', {class: 'grow', text: 'Install it now, or it installs on its own when the app is idle.'}), el('button', {type: 'button', class: 'btn update', text: 'Install now', onclick: installUpdate})));
+    { const wait = outbox.length, err = cfg.last_err || '';
+      if (wait || err || cfg.connected) v.append(el('div', {class: 'syncbar' + (err ? ' bad' : wait ? ' warn' : ''), role: 'status'},
+        el('span', {class: 'grow', text: `${wait ? `${wait} change${wait === 1 ? '' : 's'} waiting to sync` : 'Nothing waiting to sync'}${cfg.last_sync ? ' · last sync ' + fmtWhen(cfg.last_sync) : ''}${err ? ' · Last error: ' + err : ''}`}),
+        (wait || err) ? el('button', {type: 'button', class: 'btn', text: syncing ? 'Syncing…' : 'Retry', disabled: syncing, onclick: () => syncNow(true)}) : null)); }
     v.append(el('div', {class: 'row'}, el('div', {style: 'flex:1;min-width:220px'}, search), el('button', {type: 'button', class: 'btn primary', text: '+ New call', onclick: () => newWhat()})), (filter === 'Dept' ? '' : (remindersBox() || '')), tiles, streakChip(), chips, el('div', {id: 'bulkHost', style: 'margin-top:12px'}), el('div', {class: 'list', id: 'callList', style: 'margin-top:4px'}));
     const nts = store.get('notices', []);
     if (nts.length) v.insertBefore(el('div', {class: 'sec', style: 'margin-bottom:12px'}, el('h3', {}, `From Claude (${nts.length})`, el('span', {class: 'grow'}), el('button', {type: 'button', class: 'link', text: 'Clear', onclick: () => { store.set('notices', []); renderCalls(); }})), el('ul', {class: 'hist'}, nts.slice().reverse().slice(0, 8).map((x) => el('li', {}, el('b', {text: fmtWhen(x.at) + ' '}), x.text)))), v.firstChild);
@@ -2732,7 +2822,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const lockSet = () => Object.assign({autolock: 15, splash: true}, store.get('locksettings', {}));
   try { localStorage.removeItem('st93t.lock'); } catch (e) { /* old PIN lock retired */ }
   let udb = store.get('users', null); if (udb && !(udb.users || []).length) udb = null;
-  let gmode = 'signin', fails = 0, waitUntil = 0, lastAct = Date.now();
+  // 2.21.0: wrong-try counters and waits are kept on the device, so reloading the app no longer skips the 30-second wait
+  const LK = Object.assign({gf: 0, gw: 0, pf: 0, pt: 0, pw: 0}, store.get('lockout', {}));
+  let gmode = 'signin', fails = Number(LK.gf) || 0, waitUntil = Number(LK.gw) || 0, lastAct = Date.now();
+  const saveLockout = () => store.set('lockout', {gf: fails, gw: waitUntil, pf: pin.fails, pt: pin.total, pw: pin.wait});
+  const MINPW = 6;   // new and changed passwords; existing shorter ones keep working
   const isLocked = () => document.body.classList.contains('locked');
   async function derive(text, salt, iter) { const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']); return b64(await crypto.subtle.deriveBits({name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256'}, key, 256)); }
   async function makeUser(name, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)); return {username: String(name).trim(), algo: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), hash: await derive(norm(name) + '\n' + pw, salt, ITER), set_at: nowISO()}; }
@@ -2745,7 +2839,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   function setKb(mode, focus) {
     const pinK = mode === 'pin';
     for (const i of [GT.pw, GT.pw2, GT.aPw]) { if (pinK) { i.setAttribute('inputmode', 'numeric'); i.setAttribute('pattern', '[0-9]*'); } else { i.removeAttribute('inputmode'); i.removeAttribute('pattern'); } }
-    $('#gatePwLbl span').textContent = gmode === 'signin' ? (pinK ? 'PIN' : 'Password') : (pinK ? 'New PIN (4 digits or more)' : 'New password');
+    $('#gatePwLbl span').textContent = gmode === 'signin' ? (pinK ? 'PIN' : 'Password') : (pinK ? `New PIN (${MINPW} digits or more)` : `New password (${MINPW} characters or more)`);
     for (const b of $('#gateKb').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kb === mode));
     store.set('kbmode', mode);
     if (focus) { GT.pw.blur(); setTimeout(() => GT.pw.focus(), 30); }
@@ -2755,7 +2849,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     gmode = !udb ? 'setup' : m;
     const T = {signin: ['Sign in', 'Argyle Fire District', 'Unlock', 'Create new user'],
       create: ['Create new user', 'New users need an existing user to approve them.', 'Create user', 'Back to sign in'],
-      setup: ['Create the first user', 'Pick a username and a password or PIN (4 characters or more). You will need both every time the app opens or locks. Accounts are kept on this tablet only.', 'Create and open', '']}[gmode];
+      setup: ['Create the first user', 'Pick a username and a password or PIN (6 characters or more). You will need both every time the app opens or locks. Accounts are kept on this tablet only.', 'Create and open', '']}[gmode];
     $('#gateTitle').textContent = T[0]; $('#gateHint').textContent = T[1]; GT.btn.textContent = T[2]; GT.alt.textContent = T[3]; GT.alt.hidden = !T[3];
     GT.pw2.closest('label').hidden = gmode === 'signin'; $('#gateApprove').hidden = gmode !== 'create';
     GT.pw.autocomplete = gmode === 'signin' ? 'current-password' : 'new-password'; GT.user.autocomplete = gmode === 'signin' ? 'username' : 'off';
@@ -2769,7 +2863,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const PITER = 100000;
   async function setPin(u, pin) { const salt = crypto.getRandomValues(new Uint8Array(16)); u.pin = {salt: b64(salt), iter: PITER, hash: await derive('pin\n' + pin, salt, PITER), set_at: nowISO()}; saveUsers(); }
   async function checkPin(u, pin) { return !!(u && u.pin) && (await derive('pin\n' + pin, unb64(u.pin.salt), u.pin.iter || PITER)) === u.pin.hash; }
-  let pin = {mode: 'unlock', buf: '', first: null, fails: 0, total: 0, wait: 0, user: null, after: null};
+  let pin = {mode: 'unlock', buf: '', first: null, fails: Number(LK.pf) || 0, total: Number(LK.pt) || 0, wait: Number(LK.pw) || 0, user: null, after: null};
   const PC = {card: $('#pinCard'), title: $('#pinTitle'), hint: $('#pinHint'), dots: $('#pinDots'), msg: $('#pinMsg'), pad: $('#pinPad'), alt: $('#pinAlt'), cancel: $('#pinCancel')};
   PC.pad.replaceChildren(...['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k) => el('button', {type: 'button', class: k ? '' : 'blank', 'aria-label': k === '⌫' ? 'Delete' : k || null, text: k, tabindex: k ? null : '-1', onclick: () => k && pinKey(k)})));
   const paintPin = () => PC.dots.replaceChildren(...[0, 1, 2, 3].map((i) => el('i', {class: i < pin.buf.length ? 'f' : ''})));
@@ -2788,10 +2882,11 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (pin.buf.length >= 4) return; pin.buf += k; paintPin(); if (pin.buf.length < 4) return;
     const entered = pin.buf; pin.buf = '';
     if (pin.mode === 'unlock' || pin.mode === 'verify') {
-      if (await checkPin(pin.user, entered)) { pin.fails = 0; pin.total = 0; if (pin.mode === 'verify') showPin('set', pin.user, '', 'change'); else unlockApp(pin.user); return; }
+      if (await checkPin(pin.user, entered)) { pin.fails = 0; pin.total = 0; pin.wait = 0; saveLockout(); if (pin.mode === 'verify') showPin('set', pin.user, '', 'change'); else unlockApp(pin.user); return; }
       pin.fails++; pin.total++; paintPin(); PC.card.classList.remove('shake'); void PC.card.offsetWidth; PC.card.classList.add('shake');
-      if (pin.total >= 10) { logOut('Too many wrong PINs - log in with your password.'); return; }
+      if (pin.total >= 10) { pin.fails = 0; pin.total = 0; saveLockout(); logOut('Too many wrong PINs - log in with your password.'); return; }
       if (pin.fails >= 5) { pin.fails = 0; pin.wait = Date.now() + 30000; PC.msg.textContent = 'Wrong 5 times - wait 30 seconds.'; } else PC.msg.textContent = 'Wrong PIN.';
+      saveLockout();
       return;
     }
     if (pin.mode === 'set') { pin.first = entered; const f = entered, a = pin.after; showPin('confirm', pin.user, '', a); pin.first = f; return; }
@@ -2813,13 +2908,13 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     sess.set('locked', '1'); showPin('unlock', u, reason === 'Locked.' ? '' : reason);
   }
   function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); closeModal(); setMode('signin', reason); }
-  function unlockApp(u) { setTimeout(maybeWhatsNew, 700); setTimeout(runDevOrder, 2500); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
+  function unlockApp(u) { setTimeout(maybeWhatsNew, 700); setTimeout(runDevOrder, 2500); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; waitUntil = 0; pin.fails = 0; pin.total = 0; pin.wait = 0; saveLockout(); lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
     if (pendingOpen) { const id = pendingOpen; pendingOpen = ''; setTimeout(() => openFromPop(id), 50); }
     if (new URLSearchParams(location.search).get('tv') === '1' && !$('#tvHost')) setTimeout(openTV, 400); }
   function shake(t) { GT.form.classList.remove('shake'); void GT.form.offsetWidth; GT.form.classList.add('shake'); GT.msg.textContent = t; }
   function slow() { const now = Date.now(); if (now < waitUntil) { GT.msg.textContent = `Too many tries - wait ${Math.ceil((waitUntil - now) / 1000)} s.`; return true; } return false; }
-  function miss(t) { fails++; if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; shake('Wrong 5 times - wait 30 seconds.'); } else shake(t); }
-  function checkNew() { const n = GT.user.value.trim(); if (n.length < 2) return 'Username needs at least 2 characters.'; if (findUser(n)) return 'That username is already taken.'; if (GT.pw.value.length < 4) return 'Password or PIN needs at least 4 characters.'; if (GT.pw.value !== GT.pw2.value) return 'The two password entries do not match.'; return ''; }
+  function miss(t) { fails++; if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; shake('Wrong 5 times - wait 30 seconds.'); } else shake(t); saveLockout(); }
+  function checkNew() { const n = GT.user.value.trim(); if (n.length < 2) return 'Username needs at least 2 characters.'; if (findUser(n)) return 'That username is already taken.'; if (GT.pw.value.length < MINPW) return `Password or PIN needs at least ${MINPW} characters.`; if (GT.pw.value !== GT.pw2.value) return 'The two password entries do not match.'; return ''; }
   GT.alt.addEventListener('click', () => setMode(gmode === 'signin' ? 'create' : 'signin'));
   GT.form.addEventListener('submit', async (e) => {
     e.preventDefault(); GT.msg.textContent = '';
@@ -2858,7 +2953,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       if (!(await verify(uu.username, f.cur.value))) { out.textContent = 'Current password is wrong.'; return; }
       const nu = f.user.value.trim() || uu.username; if (nu.length < 2) { out.textContent = 'Username needs at least 2 characters.'; return; }
       const other = findUser(nu); if (other && other !== uu) { out.textContent = 'That username is already taken.'; return; }
-      if (f.n1.value && f.n1.value.length < 4) { out.textContent = 'New password needs at least 4 characters.'; return; }
+      if (f.n1.value && f.n1.value.length < MINPW) { out.textContent = `New password needs at least ${MINPW} characters.`; return; }
       if (f.n1.value !== f.n2.value) { out.textContent = 'New password entries do not match.'; return; }
       const fresh = await makeUser(nu, f.n1.value || f.cur.value); if (uu.created_by) fresh.created_by = uu.created_by; fresh.role = uu.role; if (uu.pin) fresh.pin = uu.pin; { const raw = sessRaw() || (await unwrapFor(uu, f.cur.value)); if (raw) await wrapFor(fresh, f.n1.value || f.cur.value, raw); }
       udb.users[udb.users.indexOf(uu)] = fresh; saveUsers(); sess.set('user', fresh.username); store.set('lastuser', fresh.username); toast('Saved'); renderSettings();
@@ -2894,7 +2989,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
           (() => { const dn = el('input', {type: 'text', value: cfg.device_name || '', placeholder: 'Tablet, Phone, PC…', 'aria-label': 'This device name', style: 'max-width:240px'}); dn.addEventListener('change', () => { cfg.device_name = dn.value.trim(); saveCfg(); toast('Saved'); }); return el('label', {class: 'field'}, 'This device name (shown in the shared file)', dn); })(),
           cfg.last_err ? el('p', {class: 'note', style: 'color:var(--bad)', text: 'Last problem: ' + cfg.last_err}) : null,
           el('div', {class: 'row'}, el('button', {type: 'button', class: 'btn primary', text: cfg.connected ? 'Sync now' : 'Connect Google Drive', onclick: () => syncNow(true)}),
-            cfg.connected ? el('button', {type: 'button', class: 'btn ghost', text: 'Disconnect', onclick: () => confirmBox('Disconnect Google Drive?', 'Calls stay on this tablet. Changes not yet picked up by Claude stay waiting until you connect again.', 'Disconnect', () => { if (tok && window.google && google.accounts) try { google.accounts.oauth2.revoke(tok.t, () => {}); } catch (e) { /* ignore */ } tok = null; store.set('tok', null); cfg.connected = false; cfg.fromId = cfg.syncId = ''; saveCfg(); renderSettings(); })}) : null),
+            cfg.connected ? el('button', {type: 'button', class: 'btn ghost', text: 'Disconnect', onclick: () => confirmBox('Disconnect Google Drive?', 'Calls stay on this tablet. Changes not yet picked up by Claude stay waiting until you connect again.', 'Disconnect', () => { if (tok && window.google && google.accounts) try { google.accounts.oauth2.revoke(tok.t, () => {}); } catch (e) { /* ignore */ } tok = null; cfg.connected = false; cfg.fromId = cfg.syncId = ''; saveCfg(); renderSettings(); })}) : null),
           el('label', {class: 'field'}, 'Google sign-in ID (from your Google Cloud project)', cid));
       })(),
       bryxSection(),
@@ -2930,12 +3025,14 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 
   // ---------- app updates (green button in Settings, install only after you confirm) ----------
   let swReg = null, installing = false;
-  const upd = {ready: false, version: '', checking: false};
+  const upd = updState;
+  function updCalls() { if (view === 'calls' && !document.querySelector('.sheet') && !$('#respHost') && !isLocked()) renderCalls(); }   // 2.21.0: redraw the Calls tab's update banner
   function setReady(ready) {
     const was = upd.ready; upd.ready = ready; document.querySelector('.tabbtn[data-view="settings"]').classList.toggle('has-update', ready);
-    if (ready) { fetch('sw.js', {cache: 'no-store'}).then((r) => r.text()).then((t) => { const m = /const V = 'st93-([\d.]+)'/.exec(t); if (m) upd.version = m[1]; if (view === 'settings') renderSettings(); }).catch(() => {}); }
+    if (ready) { fetch('sw.js', {cache: 'no-store'}).then((r) => r.text()).then((t) => { const m = /const V = 'st93-([\d.]+)'/.exec(t); if (m) upd.version = m[1]; if (view === 'settings') renderSettings(); else updCalls(); }).catch(() => {}); }
     if (view === 'settings') renderSettings();
-    if (ready && !was) toast('A Station 93 update is ready - see Settings');
+    updCalls();
+    if (ready && !was) toast('A Station 93 update is ready - install it from the banner or Settings');
   }
   // 2.20.2: updates install themselves when the device is quiet (locked, or 2 min idle with nothing open); everything is saved first
   function autoInstall() {

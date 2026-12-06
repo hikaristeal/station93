@@ -2,6 +2,20 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.22.0 - Exchange tab on the PC, safety and privacy (2026-12-06)
+
+- Exchange tab on the Admin PC (tabs across the top, between Stats and Settings). It shows the shared-file sync: Sync now, a Dry run that lists what the next sync would bring in and send out (nothing is written), calls with no date stamp (Preview, then Stamp), conflicts to settle (Keep this device's / Take the file's), open requests to Claude (Mark done / Decline), agents, devices and a sync log. Tablets and phones don't show it.
+- The sign-in and lock screens explain what's protected: notes are encrypted on this device, and notes and narratives of open reports are shared with Claude through your Google Drive until the report is Completed. (Drive keeps earlier versions of that file for about 30 days.)
+- "Download backup" now asks you to set a password for the backup file and saves it encrypted. Restoring needs the same password; if the password is lost, the backup can't be opened. Older backups still restore.
+- New and changed passwords need at least 6 characters. Existing passwords keep working, and you can change yours in Settings.
+- Five wrong tries still means a 30-second wait, and reloading the app no longer skips it.
+- Signing in on a device can no longer replace the key for existing locked notes without asking.
+- Your Google sign-in is kept only while the app is open; the first sync after opening reconnects it.
+- Bryx watch now checks each dispatch email against Gmail's sender check. For now it only reports a failure (a notice in the bell) and still adds the call, so no real dispatch is ever blocked.
+- The Calls tab shows how many changes are waiting to sync, the last sync error, and a Retry button.
+- When an update is ready, a banner appears on the Calls tab so you can install it now; otherwise it still installs on its own when the app is idle.
+- Behind the scenes: stricter browser security rules (Content Security Policy).
+
 ## 2.21.0 - Report Drafting desk and the PC look (2026-12-06)
 
 - New Report Drafting desk: tap Drafting in the header, next to Service. It works on your real calls - draft queue, the numbered report (call, times, NERIS incident and location type, actions, location, fire and EMS detail, units and crew, narrative), a readiness check, the report email, approvals and the FireWorks hand-off values.
