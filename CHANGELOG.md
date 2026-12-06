@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.24.2 - Tidier Draft queue (2026-12-06)
+
+- Drafting desk: the call cards in the Draft queue no longer get squeezed together when the list is long. Each card shows the call number and date, the call type, the address (street and cross street) with the zone on its own line, and the stage.
+
 ## 2.24.1 - Deleted test calls stay deleted (2026-12-06)
 
 - Fixed: deleted test calls kept coming back. The old PC app sends its own test calls in its snapshot every few minutes; those are no longer taken in (test calls stay on the device they were made on), and a test call you delete stays deleted on that device.

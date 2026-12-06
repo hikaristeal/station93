@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.24.2', date: '2026-12-06', title: 'Tidier Draft queue', items: [
+    "Drafting desk: the call cards in the Draft queue no longer get squeezed together when the list is long. Each card shows the call number and date, the call type, the address (street and cross street) with the zone on its own line, and the stage."]},
   {v: '2.24.1', date: '2026-12-06', title: 'Deleted test calls stay deleted', items: [
     "Fixed: deleted test calls kept coming back. The old PC app sends its own test calls in its snapshot every few minutes; those are no longer taken in (test calls stay on the device they were made on), and a test call you delete stays deleted on that device.",
     "New: Delete call in the Drafting desk (Officers, with your PIN) - needed once the Calls tab becomes a status page at 6:30 AM. Real calls are removed on every device at their next sync; test calls only on this device."]},

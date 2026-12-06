@@ -376,8 +376,9 @@
       box.append(h('button', {class: 'callitem' + (d && r.id === d.id ? ' on' : ''), type: 'button', role: 'listitem', style: `--sc:var(--dk-${tone})`, onclick: () => select(r.id)},
         h('span', {class: 'ci-top'}, h('span', {class: 'ci-cad', text: (locked ? '🔒 ' : '') + (r.test ? 'TEST' : r.num ? `#${r.num}` : 'new')}), h('span', {class: 'ci-date', text: (r.date || '').slice(5).replace('-', '/')})),
         h('span', {class: 'ci-type', text: ((r.ntypes || [])[0] && typeLabel(r.ntypes[0])) || r.type || 'New call'}),
-        h('span', {class: 'ci-meta'}, h('span', {class: 'ci-loc', text: [r.area, r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') || '—'}), h('span', {class: 'pill ' + tone, text: A.SL(r.stage || '')})),
-        h('span', {class: 'ci-meta'}, h('span', {class: 'ci-sub', text: r.cad || 'CAD pending'}), h('span', {text: resp != null ? `resp ${fmtDur(resp)}` : ''}))));
+        h('span', {class: 'ci-addr', title: [r.area, r.cross].filter(Boolean).join(' ')}, h('span', {class: 'ci-pin', 'aria-hidden': 'true', text: '⌖'}),
+          h('span', {text: [[r.area, r.cross].filter(Boolean).join(' '), r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') || 'No address yet'})),
+        h('span', {class: 'ci-meta'}, h('span', {class: 'pill ' + tone, text: A.SL(r.stage || '')}), h('span', {class: 'ci-sub', text: [r.test ? r.cad : '', resp != null ? `resp ${fmtDur(resp)}` : ''].filter(Boolean).join(' · ')}))));
     }
   }
 
