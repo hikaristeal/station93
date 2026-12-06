@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.27.1', date: '2026-12-06', title: 'Local Command Staff safety follow-up', items: [
+    'Local chat, task results and notifications no longer echo free-text needs notes; a bare surname in notes is held by QA and withheld from chat or tasks.',
+    'Quick orders match their division: Shift briefing goes to Logistics, Bryx checks are blocked to a chat, and TEST orders are left for Claude.',
+    'The Reporting paused switch now ignores older pause/resume chat messages; the switch is per device - say pause/resume reporting to sync both.',
+    'Keeps the 2.27.0 Import units & crew feature.']},
   {v: '2.27.0', date: '2026-12-06', title: 'Import units & crew in the Drafting desk', items: [
     'Drafting desk, Resources card: new Import units & crew button next to + Add unit.',
     'It lists the units from the Crew tab with their status (in service first, out of service last) and the crew assigned to each. Tick who responded and tap Import.',

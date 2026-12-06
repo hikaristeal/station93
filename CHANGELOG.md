@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.27.1 - Local Command Staff safety follow-up (2026-12-06)
+
+- Local chat, task results and notifications no longer echo free-text needs notes; a bare surname in notes is held by QA and withheld from chat or tasks.
+- Quick orders match their division: Shift briefing goes to Logistics, Bryx checks are blocked to a chat, and TEST orders are left for Claude.
+- The Reporting paused switch now ignores older pause/resume chat messages; the switch is per device - say pause/resume reporting to sync both.
+- Keeps the 2.27.0 Import units & crew feature.
+
 ## 2.27.0 - Import units & crew in the Drafting desk (2026-12-06)
 
 - Drafting desk, Resources card: new Import units & crew button next to + Add unit.

@@ -34,6 +34,15 @@
   const NAME = /\b(?:Mr|Mrs|Ms|Miss|Mister|Doctor|Dr)\.?\s+[A-Z][a-z]+/;
   const NAMED = /\b(?:patient|pt|resident|victim|driver|owner)\s+(?:named|name is|by the name of)\s+[A-Z][a-z]+/i;
   const NAMED_ALL = new RegExp(NAMED.source, 'gi');
+  const PERSON = /\b([A-Z][a-z]{2,})\s+(?:was|is|had|has|said|stated|reported|refused|denied|signed|left|arrived|approved|approval|discharged|transported|presented|complained|requested|advised|evaluated|assessed|treated|found|seen|told)\b/g;
+  const SAFE_CAPS = new Set(['Fire', 'Engine', 'Truck', 'Rescue', 'Medic', 'Medical', 'Dispatch', 'Call', 'Crew', 'Unit', 'Patient', 'Resident', 'Victim', 'Driver', 'Owner', 'Station', 'Command', 'North', 'South', 'East', 'West', 'Road', 'Street', 'Lane', 'Avenue', 'Highway', 'Hwy', 'County', 'State', 'Chief', 'Officer', 'Lieutenant', 'Captain', 'Emergency', 'Response', 'Alarm', 'Smoke', 'Vehicle', 'Scene', 'Care', 'Transport', 'Hospital', 'FireWorks', 'Bryx', 'NERIS', 'Argyle', 'DeFuniak', 'Florida', 'Test', 'Training', 'Department', 'District', 'Zone', 'Address', 'Location', 'Time', 'Date', 'Notes', 'Narrative', 'Report', 'Approval', 'Approved', 'Ready', 'Complete', 'Completed', 'Draft', 'Staged', 'Awaiting', 'Blocked', 'Review', 'Email', 'Gmail', 'Inbox', 'Reply', 'Shift', 'Briefing', 'Check', 'Mileage', 'Log', 'Odometer', 'Reading', 'Hours', 'Personnel', 'Missing', 'Homeowner', 'Neighbor', 'Bystander', 'Daughter', 'Son', 'Mother', 'Father', 'Wife', 'Husband', 'Family', 'Restaurant', 'Church', 'School', 'Store', 'Park', 'Lake', 'River', 'Bridge', 'Farm', 'Ranch', 'Apartments', 'Hotel', 'Motel', 'Plaza', 'Center', 'Mall', 'Airport', 'Nursing', 'Home', 'Alex', 'Bishop', 'Day', 'Reynolds', 'Taveras', 'Shiltz', 'Jonathan', 'Kenny', 'Charles', 'Trey']);
+  ['One', 'Completing', 'Reporting', 'Claude', 'Freebuff', 'Nothing', 'This', 'That', 'There', 'Here', 'All', 'Every', 'Each', 'Any', 'Some', 'Most', 'None', 'Only', 'When', 'Where', 'What', 'Who', 'How', 'Why', 'Because', 'Before', 'After', 'Then', 'Now', 'Today', 'Tomorrow', 'Yesterday', 'First', 'Second', 'Next', 'Last', 'Both', 'Either', 'Neither', 'Another', 'Other', 'Others', 'Such', 'Same', 'Own', 'Very', 'Just', 'Also', 'Still', 'Even', 'Well', 'Yes', 'Okay', 'Caller', 'Reporter', 'Witness', 'Subject', 'Responder', 'Supervisor', 'Operator', 'Administrator', 'Battalion', 'Team', 'Group'].forEach((x) => SAFE_CAPS.add(x));
+  const personName = (s) => {
+    PERSON.lastIndex = 0;
+    let m;
+    while ((m = PERSON.exec(str(s)))) if (!SAFE_CAPS.has(m[1])) return true;
+    return false;
+  };
   const DOB = /\b(?:DOB|D\.O\.B\.|date of birth|born)\b/i;
   const CHAT_PHI = [
     /\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/i,
@@ -43,7 +52,7 @@
     NAMED,
     DOB,
   ];
-  const hasChatPhi = (s) => CHAT_PHI.some((re) => re.test(str(s)));
+  const hasChatPhi = (s) => CHAT_PHI.some((re) => re.test(str(s))) || personName(s);
   // Reporting is paused from AGENTS.md until Alex resumes it. Undefined means paused.
   const reportingPaused = (state) => !(state && state.reporting_paused === false);
   const pauseIntent = (text) => {
@@ -57,6 +66,7 @@
   const redact = (s) => str(s)
     .replace(/\b(?:Mr|Mrs|Ms|Miss|Mister|Doctor|Dr)\.?\s+[A-Z][a-z]+/g, '[name withheld]')
     .replace(NAMED_ALL, '[name withheld]')
+    .replace(PERSON, (m, name) => SAFE_CAPS.has(name) ? m : m.replace(name, '[name withheld]'))
     .replace(/\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/gi, '[age withheld]')
     .replace(/\b(?:bp|blood pressure)\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}/gi, '[vitals withheld]')
     .replace(/\b(?:hr|pulse|resp|rr|spo2|sp02|o2 sat|gcs|bgl|glucose|cbg)\s*[:=]?\s*\d{1,3}/gi, '[vitals withheld]')
@@ -104,13 +114,14 @@
     const lines = [];
     if (ready.length) {
       lines.push(`Ready to Complete (${ready.length}):`);
-      for (const r of ready) lines.push(`- ${numOf(r)} ${typeOf(r)}${r.needs ? ' - ' + r.needs : ''}${approved(r) ? ' · approved by ' + approvalsOf(r).join(' and ') : ''}`);
+      for (const r of ready) lines.push(`- ${numOf(r)} ${typeOf(r)}${approved(r) ? ' · approved by ' + approvalsOf(r).join(' and ') : ''}`);
     } else lines.push('Ready to Complete: none.');
     if (aw.length) {
       lines.push(`Awaiting C9 (${aw.length}):`);
-      for (const r of aw.slice(0, 15)) lines.push(`- ${numOf(r)} · ${approved(r) ? 'approved by ' + approvalsOf(r).join(' and ') : 'no 913/C9 approval yet'}${r.needs ? ' · ' + r.needs : ''}`);
+      for (const r of aw.slice(0, 15)) lines.push(`- ${numOf(r)} · ${approved(r) ? 'approved by ' + approvalsOf(r).join(' and ') : 'no 913/C9 approval yet'}`);
       if (aw.length > 15) lines.push(`- +${aw.length - 15} more`);
     } else lines.push('Awaiting C9: none.');
+    if (ready.length || aw.length) lines.push('Open a call for its needs note; local staff does not echo free-text notes in chat or tasks.');
     lines.push('One approval from 913 or C9 is enough. Completing is Alex\'s or Claude\'s job - local staff never Completes.');
     return lines.join('\n');
   }
@@ -121,7 +132,7 @@
     const lines = [];
     let hold = false, ret = false;
     const text = `${str(r.notes)}\n${str(r.narrative)}`;
-    if (NAME.test(text) || NAMED.test(text)) { hold = true; lines.push('HOLD - notes or narrative contain what looks like a patient name. Remove it.'); }
+    if (NAME.test(text) || NAMED.test(text) || personName(text)) { hold = true; lines.push('HOLD - notes or narrative contain what looks like a patient name. Remove it.'); }
     if (DOB.test(text)) { hold = true; lines.push('HOLD - notes or narrative contain a date of birth. Remove it.'); }
     if (isTest(r)) lines.push('TEST call - dry run. CAD form and Bryx checks are skipped.');
     else {
@@ -255,7 +266,7 @@
       for (const x of reqs.slice(0, 10)) lines.push(`- ${numOf(x.r)} · ${x.q.label || x.q.action || 'request'} · ${x.q.status || 'open'}`);
       if (reqs.length > 10) lines.push(`- +${reqs.length - 10} more`);
     } else lines.push('No open requests in the app.');
-    lines.push('Local staff has no Gmail access. Reading the inbox, drafting a reply and sending are done with Claude/Freebuff in a chat - and nothing is sent without Alex saying send.');
+    lines.push('Local staff has no Gmail or Bryx access. Reading the inbox, drafting a reply and sending are done with Claude/Freebuff in a chat - and nothing is sent without Alex saying send.');
     return lines.filter(Boolean).join('\n');
   }
 
@@ -334,6 +345,8 @@
     if (pause === true) return {agent: 'duty', text: 'Reporting paused. No narratives or stage changes until you say resume reporting.', set_paused: true};
     if (/^(hi|hello|hey|good (morning|afternoon|evening)|yo|greetings)\b/.test(low)) return {agent: 'duty', text: 'Duty Officer on watch. Ask for a brief, approvals, QA, mileage, dispatch or reminders. Local staff answers from this device only - nothing is sent or Completed.'};
     if (/(what can you|help|who are you|capabilit|what do you do)/.test(low)) return {agent: 'duty', text: helpText()};
+    if (/(email|gmail|inbox|bryx)/.test(low)) return {agent: 'comms', text: comms(state)};
+    if (/(shift briefing|shift brief)/.test(low)) return {agent: 'logistics', text: briefing(state)};
     if (/(brief|rundown|sitrep|what needs me|status|where do we stand)/.test(low)) return {agent: 'duty', text: briefing(state)};
     if (/(approval|ready to complete|913|c9|chief|sign off)/.test(low)) return {agent: 'duty', text: approvals(state)};
     if (/(mileage|odometer|log ?book|readings|engine hours)/.test(low)) return {agent: 'logistics', text: mileageCheck(state)};
@@ -347,8 +360,8 @@
     }
     if (/(draft|narrative|write|skeleton)/.test(low)) return writerAnswer();
     if (/(improve|propos|suggest|fix|change|\bapp\b|application)/.test(low)) return {agent: 'engineer', text: engineer(state)};
-    if (/(email|gmail|inbox|send|reply|message from|bryx mail)/.test(low)) return {agent: 'comms', text: comms(state)};
-    if (r) return {agent: 'duty', text: `${label(r)} - ${stageOf(r)}${r.needs ? ' · ' + r.needs : ''}.\nAsk QA, Dispatch, Report Writer or Logistics about it, or say "brief".`};
+    if (/(email|gmail|inbox|send|reply|message from|bryx)/.test(low)) return {agent: 'comms', text: comms(state)};
+    if (r) return {agent: 'duty', text: `${label(r)} - ${stageOf(r)}.\nOpen the call for its needs note. Ask QA, Dispatch, Report Writer or Logistics about it, or say "brief".`};
     return {agent: 'duty', text: helpText()};
   }
 
@@ -384,8 +397,8 @@
         {write: isT ? null : 'skeleton'});
     };
 
-    if (/(send|email|gmail|inbox|reply to)/.test(low)) {
-      return finish('comms', 'blocked', 'Needs a chat - local staff has no email access', 'Reading or sending email is outside this app. Say what you need in a chat with Claude/Freebuff; nothing is sent without Alex saying send.', [{by: 'Communications', text: 'Blocked: no Gmail access in the offline app'}]);
+    if (/(send|email|gmail|inbox|reply to|bryx)/.test(low)) {
+      return finish('comms', 'blocked', 'Needs a chat - local staff has no email or Bryx access', 'Reading or sending email or Bryx is outside this app. Say what you need in a chat with Claude/Freebuff; nothing is sent without Alex saying send.', [{by: 'Communications', text: 'Blocked: no Gmail or Bryx access in the offline app'}]);
     }
     if (/(complete in fireworks|complete it|mark completed|fireworks complete)/.test(low)) {
       return finish('duty', 'blocked', 'Completing stays with Alex or Claude', 'FireWorks is not reachable from this app. Local staff never Completes a report; 913 or C9 approval is still required.', [{by: 'Duty Officer', text: 'Blocked: FireWorks is external and gated'}]);
@@ -405,6 +418,9 @@
       return finish('dispatch', 'done', `Dispatch check ${numOf(report)}`, dispatchCheck(report, state), [{by: 'Dispatch', text: `Checked ${numOf(report)}`}, {by: 'QA / Safety', text: 'Record fields checked before the Duty Officer'}]);
     }
     if (leadingWriter) return writerOrder();
+    if (/(shift briefing|shift brief)/.test(low)) {
+      return finish('logistics', 'done', 'Shift briefing', briefing(state), [{by: 'Logistics', text: 'Briefing from the app records'}]);
+    }
     if (/(brief|rundown|sitrep|what needs me|status|where do we stand)/.test(low)) {
       return finish('duty', 'done', 'Duty Officer brief', briefing(state), [{by: 'Duty Officer', text: 'Briefing from the app records'}]);
     }
@@ -436,7 +452,7 @@
 
   return {
     briefing, approvals, qaReport, qaText, qaOpen, dispatchCheck, mileageCheck, reminders,
-    engineer, comms, writerSkeleton, writerText, findReport, answer, orderResult, hasChatPhi, redact, reportingPaused, pauseIntent,
+    engineer, comms, writerSkeleton, writerText, findReport, answer, orderResult, hasChatPhi, redact, reportingPaused, pauseIntent, personName,
     openReports, activeReminders, openTasks,
   };
 });

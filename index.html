@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-GbmblTDZfwNnngPNeSePKHKoa00bG3orEqSFch+vSEY=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-FSPZ6e5O6emCTWm5BFL0BFYgIhK2+rT5r9xYX1Iyc5U=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -508,7 +508,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.27.0';
+  const APPV = '2.27.1';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1832,6 +1832,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   ];
   // ----- local Command Staff (offline rule engine, staff.js): chat answers and order results without Claude -----
   const staffOn = () => cfg.staff_on !== false;
+  const pauseFloor = () => { const f = cfg.staff_floor || ''; const p = cfg.reporting_pause_floor || ''; return p > f ? p : f; };
   const staffArr = (x) => Array.isArray(x) ? x : Object.values(x || {});
   const staffCtx = () => ({reports: staffArr(S.reports), mileage: staffArr(S.mileage), reminders: staffArr(S.reminders), tasks: staffArr(S.tasks), apparatus: staffArr(S.apparatus), reporting_paused: cfg.reporting_paused !== false, now: nowISO()});
   function postStaffMsg(m) {
@@ -1851,7 +1852,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
   function applyStaffPause() {
     if (!window.NerisStaff || document.body.classList.contains('locked')) return false;
-    const floor = cfg.staff_floor || '';
+    const floor = pauseFloor();
     let changed = false;
     const msgs = Object.values(S.chat || {}).filter((m) => m && m.from === 'you' && m.text && String(m.at || '') > floor).sort((a, b) => String(a.at).localeCompare(String(b.at)));
     for (const m of msgs) { const p = window.NerisStaff.pauseIntent(m.text); if (p !== null && cfg.reporting_paused !== p) { cfg.reporting_paused = p; changed = true; } }
@@ -1862,12 +1863,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const pauseChanged = applyStaffPause();
     if (pauseChanged) renderCommand();
     if (!staffOn() || !window.NerisStaff || document.body.classList.contains('locked')) return;
-    const msgs = Object.values(S.chat || {}).filter((m) => m && m.from === 'you' && m.text && String(m.at || '') > (cfg.staff_floor || '') && (!m.to || m.to === 'all' || AG[m.to]) && !Object.values(S.chat).some((x) => x && x.reply_to === m.id)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    const msgs = Object.values(S.chat || {}).filter((m) => m && m.from === 'you' && m.text && String(m.at || '') > pauseFloor() && (!m.to || m.to === 'all' || AG[m.to]) && !Object.values(S.chat).some((x) => x && x.reply_to === m.id)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
     for (const m of msgs.slice(-2)) staffReply(m);
   }
   function runLocalOrder(t) {
     if (!staffOn() || !window.NerisStaff || !t || t.status !== 'queued' || !String(t.order || '').trim()) return;
     if (document.body.classList.contains('locked')) return;
+    if (t.test || /^TEST:/i.test(String(t.order || '').trim())) return;   // test orders stay for Claude
     const r = t.report_id ? S.reports[t.report_id] : null;
     const out = window.NerisStaff.orderResult(t.order, t.agent, r, staffCtx());
     const id = AG[out.agent] ? out.agent : 'duty'; const at = nowISO();
@@ -1908,6 +1910,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!r) return out;
     const text = `${r.notes || ''}\n${r.narrative || ''}`;
     for (const [re, what] of PHI) if ((what === 'what looks like a name' || what === 'a date of birth') && re.test(text)) out.push({lvl: 'bad', text: `Notes or narrative contain ${what} - patient details go only in FireWorks or the assessment sheet`});
+    if (window.NerisStaff && window.NerisStaff.personName(text) && !out.some((x) => /patient name/.test(x.text))) out.push({lvl: 'bad', text: 'Notes or narrative contain what looks like a patient name - patient details go only in FireWorks or the assessment sheet'});
     if (r.test) out.push({lvl: 'warn', text: 'TEST call - dry run: nothing real (FireWorks, Gmail, mileage, memory) is touched'});
     else if (!/^2026-\d{8}$/.test(r.cad || '')) out.push({lvl: 'warn', text: 'CAD # is not in the 2026-00000NNN form'});
     if (r.cad_provisional) out.push({lvl: 'warn', text: 'CAD # is still a guess - confirm it in Bryx'});
@@ -2046,12 +2049,12 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const staffT = el('input', {type: 'checkbox', 'aria-label': 'Local staff'}); staffT.checked = staffOn();
     staffT.addEventListener('change', () => { cfg.staff_on = staffT.checked; saveCfg(); toast(staffT.checked ? 'Local staff on - answers here instantly' : 'Local staff off - orders wait for Claude'); renderCommand(); });
     const repT = el('input', {type: 'checkbox', 'aria-label': 'Reporting paused'}); repT.checked = cfg.reporting_paused !== false;
-    repT.addEventListener('change', () => { cfg.reporting_paused = repT.checked; saveCfg(); toast(repT.checked ? 'Reporting paused - no narratives or stage work' : 'Reporting on - local staff can draft a skeleton again'); renderCommand(); });
+    repT.addEventListener('change', () => { cfg.reporting_paused = repT.checked; cfg.reporting_pause_floor = nowISO(); saveCfg(); toast(repT.checked ? 'Reporting paused - no narratives or stage work' : 'Reporting on - local staff can draft a skeleton again'); renderCommand(); });
     const chatSec = el('div', {class: 'sec'},
       el('div', {class: 'row between'}, el('h3', {text: 'Chat with the Command Staff'}),
         el('div', {class: 'row', style: 'gap:10px'}, el('label', {class: 'row small', style: 'gap:6px'}, staffT, 'Local staff'), el('label', {class: 'row small', style: 'gap:6px'}, repT, 'Reporting paused'))), log, cta,
       el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'To', cto), el('label', {class: 'span2'}, 'About', ccall)),
-      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Local staff answer here instantly from this device. Reporting stays paused until you untick Reporting paused. Claude is the backup for email, FireWorks and narrative judgment. Chat is for questions and talk - orders that change things still go through "Give an order". No patient details in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
+      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Local staff answer here instantly from this device. Reporting stays paused until you untick Reporting paused; this switch is for this device, so say pause/resume reporting to sync both. Claude is the backup for email, FireWorks and narrative judgment. Chat is for questions and talk - orders that change things still go through "Give an order". No patient details in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
     setTimeout(() => { log.scrollTop = log.scrollHeight; const last = msgs.filter((m) => m.from !== 'you').pop(); if (last && String(last.at) > String(store.get('chatSeen', '') || '')) { store.set('chatSeen', last.at); cmdCount(); } }, 0);
     // chain of command
     const chain = el('div', {class: 'sec'}, el('h3', {text: 'Chain of command'}), el('p', {class: 'note', text: 'Orders go down, reports come up.'}),
