@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.29.2', date: '2026-12-06', title: 'Dispatch pinned on top; simpler timeline', items: [
+    "Drafting desk: the 01 \u00b7 Dispatch card, with the response strip, is pinned at the very top of the desk and stays there while you scroll; the section tabs stick right under it. On a phone or a short screen it scrolls normally so it doesn't cover the form.",
+    "Times: the timeline bar and its totals no longer show Turnout or Overhaul - just Response (dispatch to on scene), On scene (on scene to cleared) and Total."]},
   {v: '2.29.1', date: '2026-12-06', title: 'Claude-sent calls start response mode', items: [
     "Calls Claude sends start response mode too: a new Bryx call (or a Claude test call marked as a drill) that arrives in a Claude reply puts the device that reads it into response mode, not only the other devices.",
     "The 5-second dispatch check now also watches Claude's reply folder, so a call Claude pushes arrives within seconds instead of at the next 2-minute sync.",

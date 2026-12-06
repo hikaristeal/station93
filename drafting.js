@@ -348,6 +348,10 @@
     $('#dkAddUnit').addEventListener('change', (e) => { const v = e.target.value; if (!v || !d || ro) return; const u = {unit: v, members: [], role: d.unitcrew.length ? 'Support' : 'Primary', cleared: ''}; const me = Object.values(A.S.crew).find((c) => c.name === A.me()); if (me && A.units(me.assigned).includes(v)) u.members.push(me.name); d.unitcrew.push(u); touch(); renderUnits(); update(); });
     $('#dkA913').addEventListener('change', (e) => setAppr('a913', e.target.checked));
     $('#dkAC9').addEventListener('change', (e) => setAppr('c9', e.target.checked));
+    // 2.29.2: the 01 · Dispatch card (with the response strip) is pinned at the very top of the desk; the section tabs stick under it
+    { const pin = h('div', {class: 'dkpin', id: 'dkPin', hidden: true}); const lock = $('#dkLock'); lock.before(pin); pin.append($('#dk-basics'));
+      const setH = () => host.style.setProperty('--dkpin-h', (getComputedStyle(pin).position === 'sticky' ? pin.offsetHeight : 0) + 'px');
+      if (window.ResizeObserver) new ResizeObserver(setH).observe(pin); addEventListener('resize', setH); setH(); }
     host.addEventListener('input', onField);
     host.addEventListener('change', onField);
   }
@@ -426,12 +430,12 @@
   }
   function showEmpty() {
     $('#dkTitle').textContent = 'No call selected'; $('#dkSub').textContent = Object.keys(A.S.reports).length ? 'Pick a call from the queue.' : 'No calls on this device yet.';
-    $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true;
+    $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true; if ($('#dkPin')) $('#dkPin').hidden = true;
     host.querySelector('.dkside').hidden = true; $('#dkChips').replaceChildren(); $('#dkStage').hidden = true; $('#dkOpen').hidden = true; $('#dkPrint').hidden = true; $('#dkDel').hidden = true;
   }
 
   function fillForm() {
-    $('#dkForm').hidden = false; $('#dkNav').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
+    $('#dkForm').hidden = false; $('#dkNav').hidden = false; if ($('#dkPin')) $('#dkPin').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
     { const r0 = A.S.reports[d.id] || {}; $('#dkDel').hidden = !A.isOfficer() || (!d.test && (r0.locked || A.LOCKED_ST(r0.stage))); }
     host.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(d, el.dataset.f);
       // 2.28.2: a value no longer on a list (e.g. "Transported by A903") is shown, marked, so it is not silently wiped - pick another to replace it
@@ -443,7 +447,7 @@
     st.replaceChildren(...A.STAGES.filter((s) => s !== 'Under Review' || d.stage === 'Under Review').map((s) => opt(s, A.SL(s), s === d.stage)));
     st.disabled = ro || !A.isOfficer(); st.title = A.isOfficer() ? 'Report stage' : 'Officers can change the stage';
     // read-only lock
-    const form = $('#dkForm'); form.inert = ro; form.classList.toggle('ro', ro);
+    const form = $('#dkForm'); form.inert = ro; form.classList.toggle('ro', ro); { const pin = $('#dkPin'); if (pin) { pin.inert = ro; pin.classList.toggle('ro', ro); } }
     const lk = $('#dkLock'); lk.hidden = !ro;
     if (ro) {
       const r = A.S.reports[d.id]; const rev = r.stage === 'Under Review';
@@ -614,16 +618,15 @@
   }
   function renderTimeline() {
     const t = d.times; const segs = [];
-    for (const [a, b, label, cls] of [['dispatch', 'enroute', 'Turnout', 's1'], ['enroute', 'onScene', 'Response', 's2'], ['onScene', 'controlled', 'On scene', 's3'], ['controlled', 'cleared', 'Overhaul', 's4']]) {
-      const from = t[a] || (a === 'enroute' ? t.dispatch : a === 'controlled' ? t.onScene : null); const to = t[b] || (b === 'controlled' && !t.controlled ? null : t[b]);
-      const x = span(from, to); if (x != null && x > 0) segs.push({x, label, cls});
+    // 2.29.2: two segments only - Response (dispatch to on scene) and On scene (on scene to cleared). No Turnout / Overhaul.
+    for (const [a, b, label, cls] of [['dispatch', 'onScene', 'Response', 's2'], ['onScene', 'cleared', 'On scene', 's3']]) {
+      const x = span(t[a], t[b]); if (x != null && x > 0) segs.push({x, label, cls});
     }
-    if (!t.controlled && t.onScene && t.cleared) { const x = span(t.onScene, t.cleared); if (x > 0 && !segs.some((s) => s.cls === 's3')) segs.push({x, label: 'On scene', cls: 's3'}); }
     const total = segs.reduce((n, s) => n + s.x, 0); const bar = $('#dkTl');
     if (!total) bar.replaceChildren(h('div', {class: 'tlempty', text: 'Add dispatch, on scene and cleared times to draw the timeline.'}));
     else bar.replaceChildren(h('div', {class: 'tlseg', role: 'img', 'aria-label': segs.map((s) => `${s.label} ${fmtDur(s.x)}`).join(', ')}, segs.map((s) => { const pct = s.x / total * 100; return h('span', {class: s.cls, style: `width:${pct.toFixed(1)}%`, title: `${s.label} · ${fmtDur(s.x)}`}, pct > 15 ? `${s.label} ${fmtDur(s.x)}` : fmtDur(s.x)); })));
     const issue = chronoIssue(t); const w = $('#dkTimeWarn'); w.hidden = !issue; w.textContent = issue;
-    $('#dkTimeMetrics').replaceChildren(...[['Turnout', span(t.dispatch, t.enroute)], ['Response', span(t.dispatch, t.onScene)], ['On scene', span(t.onScene, t.cleared)], ['Total', span(t.dispatch, t.cleared)]].filter(([, v]) => v != null && v > 0).map(([l, v]) => h('span', {class: 'nh ok', text: `${l} ${fmtDur(v)}`})));
+    $('#dkTimeMetrics').replaceChildren(...[['Response', span(t.dispatch, t.onScene)], ['On scene', span(t.onScene, t.cleared)], ['Total', span(t.dispatch, t.cleared)]].filter(([, v]) => v != null && v > 0).map(([l, v]) => h('span', {class: 'nh ok', text: `${l} ${fmtDur(v)}`})));
   }
   function renderZone() {
     const box = $('#dkZoneInfo');
