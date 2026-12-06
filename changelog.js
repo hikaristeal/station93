@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.26.2', date: '2026-12-06', title: 'Ready to Complete notification', items: [
+    'Notification when a report reaches Ready to Complete (1 or 2 approvals from 913 or Chief 9): it shows in the bell and as a pop-up on every device.']},
   {v: '2.26.1', date: '2026-12-06', title: 'Local Command Staff fixes', items: [
     "Local Command Staff: orders and chat refuse patient details (folded in from the other session's latest changes).",
     "Report Writer: on a test call it does a dry run only - no skeleton is saved."]},

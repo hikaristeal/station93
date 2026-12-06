@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.26.2 - Ready to Complete notification (2026-12-06)
+
+- Notification when a report reaches Ready to Complete (1 or 2 approvals from 913 or Chief 9): it shows in the bell and as a pop-up on every device.
+
 ## 2.26.1 - Local Command Staff fixes (2026-12-06)
 
 - Local Command Staff: orders and chat refuse patient details (folded in from the other session's latest changes).

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-HuHoFHASxRAVeAABdB09J+12AlxttZXp7rBrIpAqW4I=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Deedu7ESrBIBPVGH7LzgQuqSnZQQnqMbsF6IpgtbhLY=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -508,7 +508,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.26.1';
+  const APPV = '2.26.2';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -634,6 +634,23 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   let pops = [];
   function pop(kind, title, body, id) { pops.push({kind, title, body, id}); bellAdd(kind, title, body, id); if (kind === 'call' && id && cfg.notify_armed) { respAsk = String(id); setTimeout(() => alertCall(String(id)), 0); } }
   let respAsk = '';
+  // 2.26.2: a report that reaches Ready to Complete (1 or 2 approvals from 913 / C9, any device or Claude) raises a notification once
+  function checkReady() {
+    try {
+      if (!S || !S.reports) return;
+      const ready = Object.values(S.reports).filter((r) => r && !r.test && r.stage === 'Ready to Complete').map((r) => String(r.id));
+      let seen = store.get('rtc_seen', null);
+      if (seen === null) { store.set('rtc_seen', ready); return; }   // first run on this device: no backlog burst
+      const fresh = ready.filter((id) => !seen.includes(id));
+      if (fresh.length) {
+        const lab = (id) => { const r = S.reports[id] || {}; return (r.num || id) + (r.type ? ' - ' + r.type : ''); };
+        if (fresh.length > 3) pop('approval', `${fresh.length} reports Ready to Complete`, fresh.map((id) => S.reports[id] && S.reports[id].num || id).join(', '), '');
+        else fresh.forEach((id) => pop('approval', `${lab(id)}: Ready to Complete`, (S.reports[id] || {}).needs || 'Approved - Complete in FireWorks', id));
+      }
+      store.set('rtc_seen', ready.concat(seen.filter((id) => !ready.includes(id) && S.reports[id] && S.reports[id].stage !== 'Completed')).slice(-300));
+    } catch (e) { /* never block the app */ }
+  }
+  setInterval(checkReady, 5000);
   // ----- notifications bell (header): everything the syncs, Bryx watch and Claude report, newest first -----
   const BELL_KIND = {call: 'New call', approval: 'Approval', claude: 'From Claude', status: 'Service', bryx: 'Bryx', other: 'Update'};
   function bellAdd(kind, title, body, id) { const L = store.get('bell', []); L.push({at: nowISO(), kind: kind || 'other', title: String(title || ''), body: String(body || ''), id: id ? String(id) : ''}); store.set('bell', L.slice(-80)); bellCount(); }
