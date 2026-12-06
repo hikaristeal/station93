@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.24.1', date: '2026-12-06', title: 'Deleted test calls stay deleted', items: [
+    "Fixed: deleted test calls kept coming back. The old PC app sends its own test calls in its snapshot every few minutes; those are no longer taken in (test calls stay on the device they were made on), and a test call you delete stays deleted on that device.",
+    "New: Delete call in the Drafting desk (Officers, with your PIN) - needed once the Calls tab becomes a status page at 6:30 AM. Real calls are removed on every device at their next sync; test calls only on this device."]},
   {v: '2.24.0', date: '2026-12-06', title: 'Calls tab becomes a status page at 6:30 AM', items: [
     "From 6:30 AM today (12/06) the Calls tab is a status page: each call shows its stage, what it needs and its coloured status bar. Tapping a call no longer opens it, and the select boxes and bulk changes are gone.",
     "From 6:30 AM every edit is made in the Drafting desk (Respond opens it too). Opening a call from a pop-up or the bell goes straight to the desk.",

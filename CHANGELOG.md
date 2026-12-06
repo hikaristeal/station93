@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.24.1 - Deleted test calls stay deleted (2026-12-06)
+
+- Fixed: deleted test calls kept coming back. The old PC app sends its own test calls in its snapshot every few minutes; those are no longer taken in (test calls stay on the device they were made on), and a test call you delete stays deleted on that device.
+- New: Delete call in the Drafting desk (Officers, with your PIN) - needed once the Calls tab becomes a status page at 6:30 AM. Real calls are removed on every device at their next sync; test calls only on this device.
+
 ## 2.24.0 - Calls tab becomes a status page at 6:30 AM (2026-12-06)
 
 - From 6:30 AM today (12/06) the Calls tab is a status page: each call shows its stage, what it needs and its coloured status bar. Tapping a call no longer opens it, and the select boxes and bulk changes are gone.

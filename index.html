@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Aj22sQKDJL8XO5H3Ex+WL/K41CXhXmU1qITk99dHZHQ=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-hkpIf72DSS3MawXYmvhrnYtFc1OpT6YKFvAsOOzVWz4=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -506,7 +506,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.24.0';
+  const APPV = '2.24.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -879,7 +879,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function mergeSnapshot(snap) {
     let n = 0; const arr = (x) => Array.isArray(x) ? x : Object.values(x || {});
     const pend = new Set(outbox.filter((c) => c.kind === 'report.update').map((c) => String(c.id)));
-    for (const inc of arr(snap.reports)) { const id = String(inc.id); const cur = S.reports[id]; if (!cur || newer(inc._mod, cur._mod) || (!inc._mod && !cur._mod && !pend.has(id) && JSON.stringify(inc) !== JSON.stringify(cur))) { if (!cur) pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); else if (inc.stage && inc.stage !== cur.stage) pop(inc.stage === 'Ready to Complete' ? 'approval' : 'other', `${inc.num || id}: ${inc.stage}`, inc.needs || '', id); S.reports[id] = Object.assign({}, inc, {id}); n++; } }
+    for (const inc of arr(snap.reports)) { if (!inc || inc.test) continue;   // 2.24.1: test calls stay on the device they were made on - the PC app's never come in
+      const id = String(inc.id); const cur = S.reports[id]; if (!cur || newer(inc._mod, cur._mod) || (!inc._mod && !cur._mod && !pend.has(id) && JSON.stringify(inc) !== JSON.stringify(cur))) { if (!cur) pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); else if (inc.stage && inc.stage !== cur.stage) pop(inc.stage === 'Ready to Complete' ? 'approval' : 'other', `${inc.num || id}: ${inc.stage}`, inc.needs || '', id); S.reports[id] = Object.assign({}, inc, {id}); n++; } }
     for (const k of ['crew', 'apparatus']) for (const inc0 of arr(snap[k])) { const id = String(inc0.id); const cur = S[k][id]; const inc = keepAssign(cur, inc0); if (!cur || !newer(cur.status_at, inc.status_at) && JSON.stringify(inc) !== JSON.stringify(cur)) { popStatus(k, cur, inc); S[k][id] = Object.assign({}, inc, {id}); n++; } }
     for (const inc of arr(snap.mileage)) { const v = inc.vehicle || inc.id; const cur = S.mileage[v]; if (!cur || inc.page > cur.page || (inc.page === cur.page && (inc.rows || []).length > (cur.rows || []).length)) { S.mileage[v] = Object.assign({}, inc, {vehicle: v}); n++; } }
     for (const inc of arr(snap.tasks)) { if (!inc || !inc.id) continue; const id = String(inc.id); if (takeIn('tasks', S.tasks[id], inc)) { S.tasks[id] = JSON.parse(JSON.stringify(inc)); n++; } }   // orders given on the PC app
@@ -887,13 +888,33 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
   function addNotices(list) { if (!list.length) return; list.forEach((t) => bellAdd('claude', t, '', '')); const all = store.get('notices', []).concat(list.map((t) => ({at: nowISO(), text: t}))).slice(-30); store.set('notices', all); }
   // deleted calls (#delete): a tombstone in S.deleted wins over any older copy of the report from another device or a reply
+  // 2.24.1: test calls are never in the shared file, so deleting one leaves a tombstone on this device only
+  const testGone = () => store.get('test_deleted', {});
+  async function deleteCalls(list) {
+    const by = (me() || {}).username || ME || ''; const tg = testGone();
+    for (const x of list) {
+      if (x.test) { tg[x.id] = nowISO(); delete S.reports[x.id]; keepDel('desk:' + x.id); continue; }
+      const d = {id: x.id, at: nowISO(), by, num: x.num || null, cad: x.cad || ''}; S.deleted[x.id] = d; await put('deleted/' + x.id, d); delete S.reports[x.id]; keepDel('desk:' + x.id);
+    }
+    store.set('test_deleted', Object.fromEntries(Object.entries(tg).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 200)));
+    if (list.some((x) => x.id === store.get('resp', ''))) { store.set('resp', ''); keepAwake(false); }
+    persist(); markDirty(); schedulePush();
+  }
+  function deleteCallAsk(id, done) {
+    const x = S.reports[id]; if (!x) return; if (!isOfficer()) { toast('Officers delete calls'); return; }
+    confirmBox(`Delete ${x.test ? 'test call ' + x.cad : 'call ' + x.num}?`, `${x.test ? 'The test call is removed from this device and will not come back.' : 'It is removed from the app on every device at their next sync.'} FireWorks, Gmail drafts and the mileage log are not touched. Your PIN is needed next.`, 'Delete', async () => {
+      if (!(await askPin('Confirm delete', `Deleting ${x.test ? x.cad : 'call ' + x.num}.`))) return;
+      await deleteCalls([x]); toast(`Deleted ${x.test ? x.cad : 'call ' + x.num}`); if (done) done(); render();
+    });
+  }
   function purgeDeleted() { for (const [id, d] of Object.entries(S.deleted || {})) { const r = S.reports[id]; if (r && !newer(r._mod, d.at)) delete S.reports[id]; } }
   function applyClaude(j) {
     const L = (x) => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []; j = Object.assign({}, j); ['reports', 'approvals', 'crew', 'apparatus', 'mileage', 'requests_done'].forEach((k) => { j[k] = L(j[k]); }); j.notices = L(j.notices).map((x) => typeof x === 'string' ? {text: x} : x);
     const g = j.generated_at || ''; let n = 0; const notes = [];
     for (const inc0 of j.reports || []) {
       const inc = Object.assign({}, inc0); const id = String(inc.id); const done = inc.requests_done; delete inc.requests_done; const cur = S.reports[id];
-      if (!cur) { S.reports[id] = inc; n++; pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); notes.push(`New call ${inc.num || id}${inc.type ? ' - ' + inc.type : ''}${inc.area ? ', ' + inc.area : ''}`); continue; }
+      if (!cur) { if (inc.test && testGone()[id]) continue;   // 2.24.1: a test call deleted here stays deleted
+        S.reports[id] = inc; n++; pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); notes.push(`New call ${inc.num || id}${inc.type ? ' - ' + inc.type : ''}${inc.area ? ', ' + inc.area : ''}`); continue; }
       if (newer(cur._mod, g)) continue; // changed here after Claude wrote this
       if (inc.narrative_by_claude && inc.narrative && inc.narrative !== cur.narrative) { inc.narrative_draft_pending = true; pop('claude', `${cur.num || id}: narrative ready to check`, 'Drafted by Claude from your notes - open it and press Save', id); notes.push(`${cur.num || id}: narrative drafted by Claude - open it, check it, press Save`); }
       if (Array.isArray(done)) for (const dn of done) { if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()}); const q2 = (cur.requests || []).find((x) => x.action === dn.action && x.status !== 'done'); if (q2) { q2.status = dn.status || 'done'; q2.done_at = dn.at; if (dn.note) q2.note = dn.note; pop('claude', `${cur.num || id}: ${q2.label || q2.action} - ${q2.status}`, dn.note || '', id); notes.push(`${cur.num || id}: ${q2.label || q2.action} - ${q2.status}${dn.note ? ' (' + dn.note + ')' : ''}`); } }
@@ -1982,7 +2003,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
     openCall: (id) => openCall(id, null, {sheet: true}), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox,
-    isUnlocked: (id) => deskUnlocked.has(id), unlock: deskUnlock,
+    isUnlocked: (id) => deskUnlocked.has(id), unlock: deskUnlock, deleteCall: deleteCallAsk,
     respStamp, respClear, activeResp: () => store.get('resp', '')});
   // ----- Exchange tab (2.22.1): every platform, Administrator profiles only -----
   const syncLog = () => store.get('synclog', []);
@@ -2085,10 +2106,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         const real = list.filter((x) => !x.test);
         confirmBox(`Delete ${list.length} call${list.length > 1 ? 's' : ''}?`, `${list.map((x) => x.test ? x.cad : x.num).join(', ')} will be removed from the app${real.length ? ' on every device at their next sync' : ''}. FireWorks, Gmail drafts and the mileage log are not touched. Your PIN is needed next.`, 'Delete', async () => {
           if (!(await askPin('Confirm delete', `Deleting ${list.length} call${list.length > 1 ? 's' : ''}.`))) return;
-          const by = (me() || {}).username || ME || '';
-          for (const x of list) { if (x.test) { delete S.reports[x.id]; continue; } const d = {id: x.id, at: nowISO(), by, num: x.num || null, cad: x.cad || ''}; S.deleted[x.id] = d; await put('deleted/' + x.id, d); delete S.reports[x.id]; }
-          if (list.some((x) => x.id === store.get('resp', ''))) store.set('resp', '');
-          persist(); markDirty(); schedulePush(); picked.clear(); renderCalls(); toast(`Deleted ${list.length} call${list.length > 1 ? 's' : ''}`);
+          await deleteCalls(list); picked.clear(); renderCalls(); toast(`Deleted ${list.length} call${list.length > 1 ? 's' : ''}`);
         });
       }}) : null, el('button', {type: 'button', class: 'link', text: 'Clear', onclick: () => { picked.clear(); renderList(); }})));
   }

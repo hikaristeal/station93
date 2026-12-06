@@ -236,7 +236,8 @@
         h('div', {class: 'doctools'}, h('div', {class: 'metrics', id: 'dkChips'}),
           h('div', {class: 'row'}, h('span', {class: 'dksave ok', id: 'dkSave', role: 'status', text: ''}), stageSel,
             h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Call sheet', title: 'Assessment sheet and OK to Complete', onclick: () => d && A.openCall(d.id)}),
-            h('button', {class: 'btn', type: 'button', id: 'dkPrint', text: 'Print report', onclick: printSheet})))),
+            h('button', {class: 'btn', type: 'button', id: 'dkPrint', text: 'Print report', onclick: printSheet}),
+            h('button', {class: 'btn danger', type: 'button', id: 'dkDel', text: 'Delete call', title: 'Officers only - your PIN is asked', onclick: () => { if (!d) return; const id = d.id; clearTimeout(saveT); clearTimeout(keepT); saveT = keepT = 0; A.deleteCall(id, () => { if (d && d.id === id) { d = null; state.id = ''; A.store.set('desk_call', ''); } }); }})))),
       h('section', {class: 'dkresp', id: 'dkResp', 'aria-label': 'Response'}),
       h('div', {class: 'dklock', id: 'dkLock', hidden: true}),
       h('nav', {class: 'sectionnav', id: 'dkNav', 'aria-label': 'Report sections'}),
@@ -405,11 +406,12 @@
   function showEmpty() {
     $('#dkTitle').textContent = 'No call selected'; $('#dkSub').textContent = Object.keys(A.S.reports).length ? 'Pick a call from the queue.' : 'No calls on this device yet.';
     $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true;
-    host.querySelector('.dkside').hidden = true; $('#dkChips').replaceChildren(); $('#dkStage').hidden = true; $('#dkOpen').hidden = true; $('#dkPrint').hidden = true;
+    host.querySelector('.dkside').hidden = true; $('#dkChips').replaceChildren(); $('#dkStage').hidden = true; $('#dkOpen').hidden = true; $('#dkPrint').hidden = true; $('#dkDel').hidden = true;
   }
 
   function fillForm() {
     $('#dkForm').hidden = false; $('#dkNav').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
+    { const r0 = A.S.reports[d.id] || {}; $('#dkDel').hidden = !A.isOfficer() || (!d.test && (r0.locked || A.LOCKED_ST(r0.stage))); }
     host.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(d, el.dataset.f); el.value = v == null ? '' : v; });
     $('#dkRoster').replaceChildren(...Object.values(A.S.crew).filter((c) => c.name).map((c) => A.lastName(c.name)).filter((v, i, a) => a.indexOf(v) === i).sort().map((n) => opt(n, n)));
     // stage: officers may change it here, as on the call sheet; Under Review only comes from OK to Complete
