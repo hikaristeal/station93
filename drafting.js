@@ -190,8 +190,8 @@
     if (String(d.ems.age).trim()) parts.push(`The PT was ${String(d.ems.age).trim()} years of age.`);
     if (String(d.ems.vitals).trim()) parts.push(`Vitals at contact: ${String(d.ems.vitals).trim().replace(/[.\s]+$/, '')}.`);
     if (d.actions.length) parts.push(`Actions taken: ${d.actions.map((a) => a.charAt(0).toLowerCase() + a.slice(1)).join(', ')}.`);
-    if (d.fire.damage) parts.push(`Estimated loss is $${Number(d.fire.damage || 0).toLocaleString()}${d.fire.cause ? `, cause ${d.fire.cause.toLowerCase()}` : ''}.`);
-    if (d.fire.acres) parts.push(`Approximately ${d.fire.acres} acres burned.`);
+    if (isFire() && d.fire.damage) parts.push(`Estimated loss is $${Number(d.fire.damage || 0).toLocaleString()}${d.fire.cause ? `, cause ${d.fire.cause.toLowerCase()}` : ''}.`);
+    if (isFire() && d.fire.acres) parts.push(`Approximately ${d.fire.acres} acres burned.`);
     if (t.controlled) parts.push(`The scene was placed under control at ${fmt12(t.controlled)}.`);
     if (d.outcome_text.trim()) parts.push(d.outcome_text.trim().replace(/[.\s]*$/, '.'));
     else if (d.ems.outcome && d.ems.outcome !== 'No patient') parts.push(`Disposition: ${d.ems.outcome.toLowerCase()}.`);
@@ -274,7 +274,8 @@
             h('div', {class: 'w2', style: 'display:flex;align-items:flex-end'}, h('button', {class: 'btn', type: 'button', id: 'dkZoneBtn', style: 'width:100%', text: 'Find district & zone', onclick: lookupZone})),
             h('div', {class: 'w2 zonebox', id: 'dkZoneInfo'}),
             field('Occupancy', 'occupancy', {placeholder: 'Single-family dwelling'}), field('Stories', 'stories', {inputmode: 'numeric', placeholder: '1'})),
-          h('fieldset', {class: 'fieldset'}, h('legend', {text: 'Fire detail'}), h('div', {class: 'fgrid'},
+          h('fieldset', {class: 'fieldset', id: 'dkFireSet', hidden: true}, h('legend', {text: 'Fire detail'}),   // 2.28.1: shown only for a Fire incident type
+             h('div', {class: 'fgrid'},
             field('Cause', 'fire.cause', {options: [['', '— undetermined —'], 'Cooking', 'Heating', 'Electrical', 'Smoking materials', 'Open flame', 'Incendiary', 'Children playing', 'Equipment malfunction', 'Natural', 'Other']}),
             field('Area of origin', 'fire.origin', {options: [['', '—'], 'Room of origin', 'Contents', 'Vehicle', 'Exterior', 'Chimney', 'Roof', 'Wildland', 'Other']}),
             field('Loss estimate ($)', 'fire.damage', {inputmode: 'numeric'}), field('Acres (wildland)', 'fire.acres', {inputmode: 'decimal'}),
@@ -580,8 +581,10 @@
   }
 
   // ---------- derived panels ----------
+  const isFire = () => !!d && d.ntypes.some((k) => k.startsWith('FIRE@@'));
   function update() {
     if (!d) return;
+    const fs = $('#dkFireSet'); if (fs) fs.hidden = !isFire();
     renderHead(); renderTimeline(); renderZone(); renderChecks(); renderEmail(); renderFw(); renderNav(); renderAppr(); renderNarrMeta();
     $('#dkCrewTotal').value = crewCount() || ''; $('#dkUnitSum').textContent = `${d.unitcrew.filter((u) => u.unit).length} units · ${crewCount()} personnel`;
   }

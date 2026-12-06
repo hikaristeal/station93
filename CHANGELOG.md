@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.28.1 - Fire detail only for fire calls (2026-12-06)
+
+- Drafting desk: the Fire detail section (cause, area of origin, loss estimate, acres, detectors) stays hidden unless a Fire incident type is picked. Anything typed there earlier is kept, but it is left out of the built narrative while no Fire type is set.
+
 ## 2.28.0 - Response strip in the Dispatch card; add / remove crew and apparatus (2026-12-06)
 
 - Drafting desk: the Response bar above the form is gone. Its buttons now sit as a strip at the bottom of the 01 · Dispatch card (the approved mini design).

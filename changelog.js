@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.28.1', date: '2026-12-06', title: 'Fire detail only for fire calls', items: [
+    "Drafting desk: the Fire detail section (cause, area of origin, loss estimate, acres, detectors) stays hidden unless a Fire incident type is picked. Anything typed there earlier is kept, but it is left out of the built narrative while no Fire type is set."]},
   {v: '2.28.0', date: '2026-12-06', title: 'Response strip in the Dispatch card · add / remove crew and apparatus', items: [
     "Drafting desk: the Response bar above the form is gone. Its buttons now sit as a strip at the bottom of the 01 \u00b7 Dispatch card (the approved mini design).",
     "En route, On scene and Clear call run left to right as steps. Only the next step is lit (red, then green for Clear call); stamped steps turn green with their time. Tap a stamped step to change its time.",
