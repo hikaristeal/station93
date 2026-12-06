@@ -87,8 +87,8 @@
       aid: x.aid, aid_agency: x.aid_agency.trim(), times: clone(x.times), ntypes: x.ntypes.slice(0, 3), loc: x.loc, actions: x.actions.slice(),
       area: x.area.trim().replace(/^\d+[A-Z]?\s+/, ''), cross: x.cross.trim(), la: x.la === '' ? null : Number(x.la), lo: x.lo === '' ? null : Number(x.lo), occupancy: x.occupancy.trim(), stories: String(x.stories || '').trim(),
       fire: clone(x.fire), ems: clone(x.ems), unitcrew: clone(uc), units: uc.map((u) => u.unit).concat(others).join(', '), crew: A.crewTextOf(uc), oic: x.oic.trim(),
-      findings: x.findings, outcome_text: x.outcome_text, narrative: x.narrative, narrative_src: x.narrative_src, notes: x.notes, approvals: clone(x.approvals)
-    };
+      findings: x.findings, outcome_text: x.outcome_text, narrative: x.narrative, narrative_src: x.narrative_src, notes: x.notes
+    };   // 2.25.0: approvals are never written by the desk's save - only by Claude's approvals or A.setApproval (Administrator + PIN)
   }
   const split = (x) => { const p = patchOf(x), t = {}; PRIVATE.forEach((k) => { t[k] = p[k]; delete p[k]; }); return {d: p, t}; };
   function deptList() { return Object.values(A.S.apparatus).map((a) => a.unit).filter(Boolean).concat(['AVFD', 'POV']); }
@@ -232,7 +232,7 @@
     const stageSel = h('select', {id: 'dkStage', 'aria-label': 'Report stage'});
     const doc = h('section', {class: 'dkcol dkdoc'},
       h('div', {class: 'dochead'},
-        h('div', {class: 'docid'}, h('p', {class: 'eyebrow', text: 'Emergency response report · draft'}), h('h2', {id: 'dkTitle', text: 'No call selected'}), h('p', {class: 'docsub', id: 'dkSub', text: '—'})),
+        h('div', {class: 'docid'}, h('p', {class: 'eyebrow', text: 'Emergency response report · draft'}), h('div', {class: 'dktitlerow'}, h('span', {class: 'cico big', id: 'dkIco'}), h('h2', {id: 'dkTitle', text: 'No call selected'})), h('p', {class: 'docsub', id: 'dkSub', text: '—'})),
         h('div', {class: 'doctools'}, h('div', {class: 'metrics', id: 'dkChips'}),
           h('div', {class: 'row'}, h('span', {class: 'dksave ok', id: 'dkSave', role: 'status', text: ''}), stageSel,
             h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Call sheet', title: 'Assessment sheet and OK to Complete', onclick: () => d && A.openCall(d.id)}),
@@ -373,12 +373,16 @@
       const tone = STAGE_TONE[r.stage] || 'out'; const t = r.times || {};
       const resp = span(t.dispatch || (r.time || '').slice(0, 5), t.onScene || hhmmOf((r.resp || {}).onscene));
       const locked = A.LOCKED_ST(r.stage) || r.locked;
+      const ic = window.ST93Icons ? window.ST93Icons.info(r, typeLabel, (k) => A.NT.cats[k.split('@@')[0]] || '') : {kind: 'unknown', group: 'none', title: r.type || 'New call', sub: '', neris: true};
       box.append(h('button', {class: 'callitem' + (d && r.id === d.id ? ' on' : ''), type: 'button', role: 'listitem', style: `--sc:var(--dk-${tone})`, onclick: () => select(r.id)},
-        h('span', {class: 'ci-top'}, h('span', {class: 'ci-cad', text: (locked ? '🔒 ' : '') + (r.test ? 'TEST' : r.num ? `#${r.num}` : 'new')}), h('span', {class: 'ci-date', text: (r.date || '').slice(5).replace('-', '/')})),
-        h('span', {class: 'ci-type', text: ((r.ntypes || [])[0] && typeLabel(r.ntypes[0])) || r.type || 'New call'}),
-        h('span', {class: 'ci-addr', title: [r.area, r.cross].filter(Boolean).join(' ')}, h('span', {class: 'ci-pin', 'aria-hidden': 'true', text: '⌖'}),
-          h('span', {text: [[r.area, r.cross].filter(Boolean).join(' '), r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') || 'No address yet'})),
-        h('span', {class: 'ci-meta'}, h('span', {class: 'pill ' + tone, text: A.SL(r.stage || '')}), h('span', {class: 'ci-sub', text: [r.test ? r.cad : '', resp != null ? `resp ${fmtDur(resp)}` : ''].filter(Boolean).join(' · ')}))));
+        h('span', {class: 'cico g-' + ic.group, title: window.ST93Icons ? window.ST93Icons.NAME[ic.kind] : ''}, window.ST93Icons ? window.ST93Icons.svg(ic.kind, 22) : null),
+        h('span', {class: 'cibody'},
+          h('span', {class: 'ci-top'}, h('span', {class: 'ci-cad', text: (locked ? '🔒 ' : '') + (r.test ? 'TEST' : r.num ? `#${r.num}` : 'new')}), h('span', {class: 'ci-date', text: (r.date || '').slice(5).replace('-', '/')})),
+          h('span', {class: 'ci-type', title: ic.cat ? `${ic.cat} > ${ic.title}` : ic.title, text: ic.title}),
+          ic.sub || !ic.neris || ic.level ? h('span', {class: 'ci-disp'}, ic.level ? h('span', {class: 'lvl ' + (ic.level === 'Emergent' ? 'em' : 'ne'), text: ic.level}) : null, [ic.sub ? 'Dispatch: ' + ic.sub : '', ic.neris ? '' : 'NERIS type not set'].filter(Boolean).join(' · ')) : null,
+          h('span', {class: 'ci-addr', title: [r.area, r.cross].filter(Boolean).join(' ')}, h('span', {class: 'ci-pin', 'aria-hidden': 'true', text: '⌖'}),
+            h('span', {text: [[r.area, r.cross].filter(Boolean).join(' '), r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') || 'No address yet'})),
+          h('span', {class: 'ci-meta'}, h('span', {class: 'pill ' + tone, text: A.SL(r.stage || '')}), h('span', {class: 'ci-sub', text: [r.test ? r.cad : '', resp != null ? `resp ${fmtDur(resp)}` : ''].filter(Boolean).join(' · ')})))));
     }
   }
 
@@ -501,11 +505,12 @@
     const cleared = resp.cleared || r.cleared_at;
     box.className = 'dkresp' + (active ? ' on' : '') + (cleared ? ' done' : '');
     box.replaceChildren(
-      h('div', {class: 'dkresphead'}, h('b', {text: active ? `On call · ${d.test ? 'TEST ' + d.cad : '#' + d.num}` : 'Response'}),
+      h('div', {class: 'dkresphead'}, h('b', {text: resp.cancelled ? `Cancelled · ${d.test ? 'TEST ' + d.cad : '#' + d.num}` : active ? `On call · ${d.test ? 'TEST ' + d.cad : '#' + d.num}` : 'Response'}),
         h('span', {class: 'hint', text: d.test ? 'Practice run - Clear adds no mileage and does not change your service status.' : cleared ? `Cleared ${hhmmOf(cleared)}${r.cleared_unit ? ' · ' + r.cleared_unit + ' ' + (r.cleared_beg ? r.cleared_beg + ' → ' : '') + (r.cleared_miles || '') : ''}` : 'Tap to stamp the time. Clear call adds the mileage row and puts you back in service.'})),
       h('div', {class: 'dkstamps'},
         ...RSTAMPS.map(([k, label]) => h('button', {type: 'button', class: 'dkstamp' + (resp[k] ? ' set' : ''), disabled: ro || !!cleared, onclick: () => stamp(k, label)}, label, h('small', {text: resp[k] ? hhmmOf(resp[k]) : 'Tap to stamp'}))),
-        h('button', {type: 'button', class: 'dkstamp clear' + (cleared ? ' set' : ''), disabled: ro || !!cleared, onclick: clearCall}, 'Clear call', h('small', {text: cleared ? hhmmOf(cleared) : d.test ? 'No mileage' : 'Mileage + in service'}))));
+        h('button', {type: 'button', class: 'dkstamp clear' + (cleared && !resp.cancelled ? ' set' : ''), disabled: ro || !!cleared, onclick: () => clearCall(false)}, 'Clear call', h('small', {text: cleared && !resp.cancelled ? hhmmOf(cleared) : d.test ? 'No mileage' : 'Mileage + in service'})),
+        h('button', {type: 'button', class: 'dkstamp cancel' + (resp.cancelled ? ' set' : ''), disabled: ro || !!cleared, onclick: () => clearCall(true)}, 'Cancelled / Cleared', h('small', {text: resp.cancelled ? hhmmOf(resp.cancelled) : 'Call cancelled'}))));
   }
   async function stamp(k, label) {
     if (!d || ro) return;
@@ -519,15 +524,16 @@
     };
     if (prev) A.confirm(`Change ${label}?`, `${label} is set to ${fmt12(hhmmOf(prev))}. Set it to now instead?`, 'Set to now', go); else go();
   }
-  async function clearCall() {
+  async function clearCall(cancelled) {
     if (!d || ro) return;
     if (saveT || keepT) await saveNow(true);
     const id = d.id;
     A.respClear(id, (at) => {
       if (!d || d.id !== id) return;
       d.times.cleared = hhmmOf(at); const inp = host.querySelector('[data-f="times.cleared"]'); if (inp) inp.value = d.times.cleared;
+      const r1 = A.S.reports[id] || {}; if (cancelled && (r1.ntypes || []).length && !d.ntypes.length) { d.ntypes = r1.ntypes.slice(0, 3); renderTypes(); }
       touch(); update(); renderResp(); renderQueue();
-    });
+    }, {cancelled: !!cancelled});
   }
 
   // ---------- derived panels ----------
@@ -537,7 +543,9 @@
     $('#dkCrewTotal').value = crewCount() || ''; $('#dkUnitSum').textContent = `${d.unitcrew.filter((u) => u.unit).length} units · ${crewCount()} personnel`;
   }
   function renderHead() {
-    $('#dkTitle').textContent = `${d.test ? 'Test · ' : d.num ? '#' + d.num + ' · ' : ''}${d.type || 'New call'}`;
+    const ic = window.ST93Icons ? window.ST93Icons.info({ntypes: d.ntypes, type: d.type}, typeLabel, (k) => A.NT.cats[k.split('@@')[0]] || '') : null;
+    $('#dkTitle').textContent = `${d.test ? 'Test · ' : d.num ? '#' + d.num + ' · ' : ''}${ic ? ic.title : d.type || 'New call'}`;
+    const io = $('#dkIco'); if (io) { io.className = 'cico big' + (ic ? ' g-' + ic.group : ''); io.title = ic ? window.ST93Icons.NAME[ic.kind] : ''; io.replaceChildren(...(ic ? [window.ST93Icons.svg(ic.kind, 26)] : [])); }
     $('#dkSub').textContent = [d.cad || 'CAD pending', fmtDate(d.date), [d.area, d.cross].filter(Boolean).join(' '), d.zone ? `${d.district} · ${d.zone}` : '', A.SL(d.stage)].filter(Boolean).join(' · ');
     const t = d.times;
     $('#dkChips').replaceChildren(...[['Response', span(t.dispatch, t.onScene)], ['On scene', span(t.onScene, t.cleared)], ['Total', span(t.dispatch, t.cleared)]].map(([l, v]) => h('div', {class: 'metric'}, h('b', {text: v == null ? '—' : fmtDur(v)}), h('span', {text: l}))));
@@ -600,15 +608,22 @@
   function copyFw() { if (!d) return; copy(fwRows().map(([k, v]) => `${k}: ${v || ''}`).join('\n'), 'FireWorks values'); }
   const approved = () => !!(d && (d.approvals.a913 || d.approvals.c9));
   function renderAppr() {
-    const a = d.approvals;
-    $('#dkA913').checked = !!a.a913; $('#dkAC9').checked = !!a.c9; $('#dkA913').disabled = ro; $('#dkAC9').disabled = ro;
-    $('#dkA913At').textContent = a.a913 ? `Approved ${fmtStamp(a.a913_at)}` : 'Not yet'; $('#dkAC9At').textContent = a.c9 ? `Approved ${fmtStamp(a.c9_at)}` : 'Not yet';
-    $('#dkApprText').textContent = approved() ? `Approved by ${[a.a913 ? '913' : '', a.c9 ? 'C9' : ''].filter(Boolean).join(' and ')}. One of 913 or C9 is enough - it can be Completed in FireWorks after your OK in a chat.` : 'Waiting on 913 or C9. One approval from either is enough.';
+    const r = A.S.reports[d.id] || {}; d.approvals = Object.assign({a913: false, c9: false}, r.approvals || {}); const a = d.approvals; const adm = A.isAdmin();
+    $('#dkA913').checked = !!a.a913; $('#dkAC9').checked = !!a.c9;
+    [['#dkA913', 'a913'], ['#dkAC9', 'c9']].forEach(([sel, k]) => { const cb = $(sel); cb.disabled = ro || !adm; cb.closest('label').classList.toggle('locked', ro || !adm); cb.closest('label').title = adm ? 'Administrator: change it with your PIN' : 'Set when Claude sends the approval back - only an Administrator can change it'; });
+    const st = (k) => a[k] ? `Approved ${fmtStamp(a[k + '_at'])}${a[k + '_by'] ? (a[k + '_by'] === 'Claude' ? ' · from Claude' : ' · set by ' + a[k + '_by']) : ''}` : 'Not yet';
+    $('#dkA913At').textContent = st('a913'); $('#dkAC9At').textContent = st('c9');
+    $('#dkApprText').textContent = (approved() ? `Approved by ${[a.a913 ? '913' : '', a.c9 ? 'C9' : ''].filter(Boolean).join(' and ')}. One of 913 or C9 is enough - it can be Completed in FireWorks after your OK in a chat.` : 'Waiting on 913 or C9. One approval from either is enough.') + ' 🔒 These are set when Claude sends the approval back' + (adm ? '; as Administrator you can change them with your PIN.' : '; only an Administrator can change them.');
     const left = checks().filter((c) => c.sev === 'req' && !c.ok).length; const b = $('#dkReady');
     b.disabled = ro || left > 0 || !approved() || d.stage === 'Ready to Complete' || !A.isOfficer();
     b.title = ro ? 'Read-only' : !A.isOfficer() ? 'Officers set the stage' : left ? `${left} required item${left === 1 ? '' : 's'} still open` : !approved() ? '913 or C9 approval is needed first' : d.stage === 'Ready to Complete' ? 'Already Ready to Complete' : 'Set the stage to Ready to Complete';
   }
-  function setAppr(k, on) { if (!d || ro) return; d.approvals[k] = on; d.approvals[k + '_at'] = on ? A.nowISO() : ''; touch(); update(); }
+  async function setAppr(k, on) {
+    if (!d || ro) return; const id = d.id;
+    if (saveT || keepT) await saveNow(true);
+    await A.setApproval(id, k, on);
+    if (d && d.id === id) { renderAppr(); update(); }
+  }
   async function markReady() {
     if (!d || ro) return;
     const left = checks().filter((c) => c.sev === 'req' && !c.ok);

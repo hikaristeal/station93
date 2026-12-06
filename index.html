@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-EWL4dd0hcMGoCYvk7LP0z1Cgb2jJFsVtLanN9nKI0Zo=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Bf2Z+0mVUEGQVVPclj9PWyU/JwE9zb04VTyb49PlYBo=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -501,12 +501,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script src="ntypes.js"></script>
 <script src="changelog.js"></script>
 <script src="arcade93.js"></script>
+<script src="icons.js"></script>
 <script src="drafting.js"></script>
 <script src="exchange.js"></script>
 <script>
 (function () {
   'use strict';
-  const APPV = '2.24.2';
+  const APPV = '2.25.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -707,7 +708,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!o.tone && !o.readCall) return;
     alertBusy = alertBusy.then(async () => { if (o.tone) await playKind(toneFor(o, r), o.vol); if (o.readCall) { const w = callWords(r); await speak(w, o); await new Promise((x) => setTimeout(x, 600)); await speak(w, o); } });
   }
-  const STAMP_SAY = {enroute: 'en route', onscene: 'on scene', ptcontact: 'patient contact', cleared: 'clear'};
+  const STAMP_SAY = {enroute: 'en route', onscene: 'on scene', ptcontact: 'patient contact', cleared: 'clear', cancelled: 'cancelled'};
   function sayResponse(r, k, at) {
     const o = aset(); if (!o.readResp || !STAMP_SAY[k]) return;
     const mine = units((Object.values(S.crew).find((c) => c.name === ME) || {}).assigned); const on = (r.unitcrew || []).map((u) => u.unit);
@@ -908,6 +909,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     });
   }
   function purgeDeleted() { for (const [id, d] of Object.entries(S.deleted || {})) { const r = S.reports[id]; if (r && !newer(r._mod, d.at)) delete S.reports[id]; } }
+  // who approved: explicit flags first ({a913: true} / {c9: true}), else "913" / "C9" / "Chief 9" in by, approver or text
+  function apWho(ap) { const w = []; if (ap.a913 === true) w.push('a913'); if (ap.c9 === true) w.push('c9'); if (w.length) return w;
+    const tx = String(ap.text || ''); if (ap.a913 === false || ap.c9 === false || /correct|declin|reject|not approv|denied|returned|send back|sent back/i.test(tx)) return w;   // a correction is never an approval
+    const who = `${ap.by || ''} ${ap.approver || ''}`.trim(); const t = who || (/approv/i.test(tx) ? tx : ''); if (/\b913\b/.test(t)) w.push('a913'); if (/\bC-?9\b|chief\s*9/i.test(t)) w.push('c9'); return w; }
   function applyClaude(j) {
     const L = (x) => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []; j = Object.assign({}, j); ['reports', 'approvals', 'crew', 'apparatus', 'mileage', 'requests_done'].forEach((k) => { j[k] = L(j[k]); }); j.notices = L(j.notices).map((x) => typeof x === 'string' ? {text: x} : x);
     const g = j.generated_at || ''; let n = 0; const notes = [];
@@ -927,6 +932,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     }
     cfg.seen_ap = cfg.seen_ap || [];
     for (const ap of j.approvals || []) { const key = `${ap.id}|${ap.text}`; if (cfg.seen_ap.includes(key)) continue; cfg.seen_ap.push(key); pop('approval', `${ap.id}: ${ap.text || 'approval'}`, ap.stage || '', String(ap.id)); const r = S.reports[String(ap.id)]; if (r && !newer(r._mod, g)) { if (g) r._mod = g; if (ap.stage) r.stage = ap.stage; if (ap.needs) r.needs = ap.needs; } notes.push(`${ap.id}: ${ap.text || 'approval'}`); n++; }
+    // 2.25.0: approvals from Claude tick 913 / C9 on the report (the desk's approval boxes are locked otherwise)
+    for (const ap of j.approvals || []) { const r = S.reports[String(ap.id)]; const who = apWho(ap); if (!r || !who.length) continue;
+      const a = Object.assign({}, r.approvals || {}); let ch = false; for (const w of who) if (!a[w]) { a[w] = true; a[w + '_at'] = ap.at || g || nowISO(); a[w + '_by'] = 'Claude'; ch = true; }
+      if (ch) { r.approvals = a; r.history = (r.history || []).concat([{at: g || nowISO(), by: 'Claude', items: ['Approval received: ' + who.map((w) => w === 'a913' ? '913' : 'C9').join(' + ')]}]).slice(-40); if (!newer(r._mod, g)) r._mod = g || nowISO(); } }
     cfg.seen_ap = cfg.seen_ap.slice(-300);
     for (const k of ['crew', 'apparatus']) for (const inc0 of j[k] || []) { const cur = S[k][inc0.id]; const inc = keepAssign(cur, inc0); if (!cur || !newer(cur.status_at, inc.status_at || g)) { popStatus(k, cur && Object.assign({}, cur), inc); S[k][inc.id] = Object.assign(cur || {}, inc); if (g && !newer(S[k][inc.id]._mod, g)) S[k][inc.id]._mod = g; n++; } }
     for (const m of j.mileage || []) { const cur = S.mileage[m.vehicle]; if (!cur || m.page > cur.page || (m.page === cur.page && (m.rows || []).length >= (cur.rows || []).length)) { if (cur && (m.rows || []).length > (cur.rows || []).length) pop('other', `${m.vehicle} mileage`, `Row ${m.rows.length} added`, ''); if (cur && (m.rows || []).length > (cur.rows || []).length) notes.push(`${m.vehicle} mileage: row ${m.rows.length} added`); S.mileage[m.vehicle] = Object.assign(cur || {}, m); n++; } }
@@ -2003,7 +2012,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
     openCall: (id) => openCall(id, null, {sheet: true}), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox,
-    isUnlocked: (id) => deskUnlocked.has(id), unlock: deskUnlock, deleteCall: deleteCallAsk,
+    isUnlocked: (id) => deskUnlocked.has(id), unlock: deskUnlock, deleteCall: deleteCallAsk, isAdmin,
+    // 2.25.0: the approval boxes change only from Claude's approvals, or by an Administrator with the PIN
+    setApproval: async (id, k, on) => { const r = S.reports[id]; if (!r || !['a913', 'c9'].includes(k)) return false; if (!isAdmin()) { toast('Only an Administrator can change approvals'); return false; }
+      if (r.locked || (LOCKED_ST(r.stage) && !deskUnlocked.has(id))) { toast('This report is locked'); return false; }
+      const nm = k === 'a913' ? '913' : 'C9'; if (!(await askPin(on ? `Mark ${nm} approved` : `Remove the ${nm} approval`, 'Approvals normally come from Claude when the narrative is approved. Your PIN confirms this manual change.'))) return false;
+      const a = Object.assign({}, r.approvals || {}); const by = (me() || {}).username || ME || 'Administrator'; a[k] = !!on; a[k + '_at'] = on ? nowISO() : ''; a[k + '_by'] = on ? by : '';
+      await put('reports/' + id, {approvals: a, history: (r.history || []).concat([{at: nowISO(), by: `${by} (Administrator)`, items: [`${nm} approval ${on ? 'set' : 'removed'} by hand`]}]).slice(-40), _mod: nowISO(), _by: 'tablet'}, true); toast(`${nm} approval ${on ? 'set' : 'removed'}`); return true; },
     respStamp, respClear, activeResp: () => store.get('resp', '')});
   // ----- Exchange tab (2.22.1): every platform, Administrator profiles only -----
   const syncLog = () => store.get('synclog', []);
@@ -2494,17 +2509,21 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     return now;
   }
   // Clear call (from the desk): unit, beginning = last row's ending, ending reading, then cleared + back in service
-  function respClear(id, done) {
-    const r = S.reports[id]; if (!r) return;
+  // opt.cancelled (2.25.0): Cancelled / Cleared - the call was cancelled; it is cleared the same way (mileage if a unit rolled)
+  function respClear(id, done, opt) {
+    const r = S.reports[id]; if (!r) return; const cx = !!(opt && opt.cancelled);
     const after = async (f, row, v) => {
-      await put('reports/' + id, Object.assign(f, {_mod: nowISO(), _by: 'tablet'}), true); sayResponse(r, 'cleared', f.resp.cleared);
+      if (cx) { f.resp.cancelled = f.resp.cleared; f.cancelled = true; f.cancelled_at = f.resp.cleared; if (!(r.ntypes || []).length) f.ntypes = ['NOEMERG@@CANCELLED@@-'];
+        f.history = (r.history || []).concat([{at: f.resp.cleared, by: 'You (response)', items: ['Cancelled / cleared' + (f.ntypes ? ' · incident type set to Cancelled' : '')]}]).slice(-40);
+        if (!r.stage || r.stage === 'Needs info') f.needs = 'Cancelled - ' + (f.needs ? f.needs.replace(/^Cleared - /, '') : 'check the narrative'); }
+      await put('reports/' + id, Object.assign(f, {_mod: nowISO(), _by: 'tablet'}), true); sayResponse(r, cx ? 'cancelled' : 'cleared', f.resp.cleared);
       if (!r.test) { const me = Object.values(S.crew).find((c) => c.name === ME);
         if (me && me.status !== 'In service') { await setStatus('crew', me, 'In service'); for (const u of units(me.assigned)) { const a = Object.values(S.apparatus).find((x) => x.unit === u); if (a && a.status !== 'In service') await setStatus('apparatus', a, 'In service'); } } }
       if (store.get('resp', '') === id) store.set('resp', ''); keepAwake(false);
-      toast(r.test ? `Test call ${r.cad} cleared - no mileage` : `Call ${r.num} cleared${row ? ` · ${v} row added (${row.beg || '?'} → ${row.end})` : ''} · you are in service`);
+      toast(r.test ? `Test call ${r.cad} ${cx ? 'cancelled' : 'cleared'} - no mileage` : `Call ${r.num} ${cx ? 'cancelled and cleared' : 'cleared'}${row ? ` · ${v} row added (${row.beg || '?'} → ${row.end})` : ''} · you are in service`);
       if (done) done(f.resp.cleared);
     };
-    if (r.test) { confirmBox('Clear the test call?', 'Stamps Clear and ends the practice run. No mileage row, no service change.', 'Clear test call', () => { const now = nowISO(); after({resp: Object.assign({}, r.resp || {}, {cleared: now}), cleared_at: now, needs: 'Test call - cleared'}); }); return; }
+    if (r.test) { confirmBox(cx ? 'Cancel the test call?' : 'Clear the test call?', `Stamps ${cx ? 'Cancelled / Cleared' : 'Clear'} and ends the practice run. No mileage row, no service change.`, cx ? 'Cancelled / Cleared' : 'Clear test call', () => { const now = nowISO(); after({resp: Object.assign({}, r.resp || {}, {cleared: now}), cleared_at: now, needs: 'Test call - cleared'}); }); return; }
     const vehs = Object.keys(S.mileage).sort(); const pick = myVeh(r.unitcrew) || vehs[0];
     const sel = el('select', {id: 'respVeh', 'aria-label': 'Unit'}, vehs.map((v) => el('option', {value: v, text: v, selected: v === pick})));
     const end = el('input', {type: 'text', id: 'respEnd', inputmode: 'decimal', placeholder: 'Ending reading'}); const endH = el('input', {type: 'text', id: 'respEndH', inputmode: 'numeric', placeholder: 'Ending hours'});
@@ -2512,8 +2531,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const lh1 = el('label', {}, 'Beginning hours', begRH), lh2 = el('label', {}, 'Ending hours', endH);
     const info = el('p', {class: 'note'}); const sync = () => { const b = begOf(sel.value); begR.value = b.mi; begRH.value = b.h; info.textContent = `${milDec(sel.value) ? sel.value + ' needs tenths (000000.0). ' : ''}${b.mi ? 'Beginning is the ' + b.from + '.' : 'No earlier reading for this unit.'}`; lh1.hidden = lh2.hidden = !milHrs(sel.value); };
     sel.addEventListener('change', sync);
-    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Clear the call'}, el('h2', {text: `Clear call ${r.num}`}), el('div', {class: 'grid'}, el('label', {}, 'Unit', sel), el('label', {}, 'Beginning reading', begR), el('label', {}, 'Ending reading', end), lh1, lh2), info,
-      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn ghost', text: 'Clear without mileage', onclick: () => finish(null)}), el('button', {type: 'button', class: 'btn primary', text: 'Clear call', onclick: () => finish(sel.value)}))));
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Clear the call'}, el('h2', {text: cx ? `Cancelled - clear call ${r.num}` : `Clear call ${r.num}`}), cx ? el('p', {class: 'note', text: 'Marks the call Cancelled and clears it. If a unit rolled, enter its ending reading; if nobody left the station, use Clear without mileage.'}) : null, el('div', {class: 'grid'}, el('label', {}, 'Unit', sel), el('label', {}, 'Beginning reading', begR), el('label', {}, 'Ending reading', end), lh1, lh2), info,
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn ghost', text: 'Clear without mileage', onclick: () => finish(null)}), el('button', {type: 'button', class: 'btn primary', text: cx ? 'Cancelled / Cleared' : 'Clear call', onclick: () => finish(sel.value)}))));
     sync();   // mileage runs on its own (11/30): Beginning is always the last entry's ending, never a kept value
     async function finish(v) {
       let row = null;

@@ -1,6 +1,12 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.25.0', date: '2026-12-06', title: 'Call type icons and Cancelled / Cleared', items: [
+    "Drafting desk: every call card in the Draft queue has a call-type icon (structure / brush / vehicle fire, medical, injury, motor vehicle crash, rescue, water, hazmat, smoke / CO, alarm, tree / obstruction, public assist, cancelled, law enforcement) and shows the incident type: the NERIS type when it is set, otherwise what the dispatch type says, with \"NERIS type not set\".",
+    "Dispatch codes such as 10D01 show the response level: Emergent (C, D, E) or Non-emergent (A, B, \u03a9), next to the code.",
+    "The icon and incident type also head the report in the desk.",
+    "Approvals (913 / C9) are locked: they are ticked when Claude sends the approval back with the report. Only an Administrator can tick or untick one by hand, with their PIN, and that is noted in the call history. Typing in the report can no longer change them.",
+    "Response card: new Cancelled / Cleared button. It clears the call like Clear call (mileage if a unit rolled, back in service), stamps the call cancelled, and sets the NERIS incident type to No Emergency > Cancelled if none was set."]},
   {v: '2.24.2', date: '2026-12-06', title: 'Tidier Draft queue', items: [
     "Drafting desk: the call cards in the Draft queue no longer get squeezed together when the list is long. Each card shows the call number and date, the call type, the address (street and cross street) with the zone on its own line, and the stage."]},
   {v: '2.24.1', date: '2026-12-06', title: 'Deleted test calls stay deleted', items: [
