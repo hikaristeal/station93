@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-bDAppFlk/zxLwiI2oEmvmOVOgbrsTDuOJbPOaY19R1s=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-T+0riX/8ySlpb3u2wRSoJb2jDW9iGwfJt/1Py2xaDiw=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -503,7 +503,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.22.1';
+  const APPV = '2.23.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -1978,7 +1978,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
   const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
-    openCall: (id) => openCall(id), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox});
+    openCall: (id) => openCall(id), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox,
+    respStamp, respClear, activeResp: () => store.get('resp', '')});
   // ----- Exchange tab (2.22.1): every platform, Administrator profiles only -----
   const syncLog = () => store.get('synclog', []);
   function logSync(x) { const L = syncLog(); L.unshift(Object.assign({at: nowISO()}, x)); store.set('synclog', L.slice(0, 24)); }
@@ -1996,10 +1997,11 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!window.ST93Exchange) { v.replaceChildren(el('div', {class: 'empty', text: 'The Exchange tab did not load. Check for an update in Settings.'})); return; }
     window.ST93Exchange.render(v, exApi());
   }
-  function renderDrafting() {
+  function renderDrafting(wantId) {
     const v = $('#v-drafting');
     if (!window.ST93Drafting) { v.replaceChildren(el('div', {class: 'empty', text: 'The drafting desk did not load. Check for an update in Settings.'})); return; }
-    window.ST93Drafting.render(v, deskApi());
+    const want = (typeof wantId === 'string' && wantId) || deskWant; deskWant = '';
+    window.ST93Drafting.render(v, deskApi(), want || undefined);
   }
 
   // ---------- calls list ----------
@@ -2399,7 +2401,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
 
   // ---------- response mode: big call screen, one-tap times, quick notes, clear with mileage ----------
-  const STAMPS = [['enroute', 'En route'], ['onscene', 'On scene'], ['ptcontact', 'Patient contact'], ['cleared', 'Clear']];
+  const STAMPS = [['enroute', 'En route'], ['onscene', 'On scene'], ['cleared', 'Clear']];   // 2.23.0: Patient contact removed (older calls keep any time they had)
   const hhmm = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   let wake = null;
   async function keepAwake(on) { try { if (on && navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch (e) { wake = null; } }
@@ -2417,75 +2419,68 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       el('button', {type: 'button', class: 'go', text: on ? 'Open response' : 'Respond', onclick: () => openResponse(r.id)}),
       on ? null : el('button', {type: 'button', class: 'x', text: 'Not mine', onclick: () => { store.set('respOffer', ''); renderCalls(); }}));
   }
-  function openResponse(id, unlocked) {
+  // 2.23.0: Respond opens the call in the Drafting desk. Its Response card stamps En route / On scene and clears the call
+  // (Patient contact was dropped). The old full-screen response overlay is retired.
+  let deskWant = '';
+  function openResponse(id) {
     const r = S.reports[id]; if (!r) { toast('That call is not on this tablet yet'); return; }
-    if (LOCKED_ST(r.stage) && !unlocked) { askPin('Unlock this report', `Call ${r.num || r.cad} is ${r.stage === 'Under Review' ? 'under review by Claude' : 'Completed'}.`).then((ok) => { if (ok) openResponse(id, true); }); return; }
-    store.set('resp', id); store.set('respOffer', ''); keepAwake(true);
+    if (!LOCKED_ST(r.stage) && !r.locked && !r.cleared_at) { store.set('resp', id); keepAwake(true); }
+    store.set('respOffer', '');
     $('#respHost') && $('#respHost').remove();
-    const host = el('div', {class: 'resp', id: 'respHost', role: 'dialog', 'aria-label': 'Response mode'}); document.body.append(host);
-    const rk = keepFields(host, 'resp:' + id);   // quick note and ending readings survive a redraw, reload or log out
-    const save = async (f, msg) => { const was = Object.assign({}, r.resp || {}); f._mod = nowISO(); f._by = 'tablet'; Object.assign(r, f); await put('reports/' + id, f, true); if (msg) toast(msg); draw(); if (f.resp) STAMPS.forEach(([k]) => { if (f.resp[k] && f.resp[k] !== was[k]) sayResponse(r, k, f.resp[k]); }); };
-    if (!r.crew_import_done && !(r.unitcrew || []).some((u) => (u.members || []).length)) setTimeout(() => crewPicker(r, r.unitcrew, {
-      onDone: async (pk) => { const uc = mergeCrew(r.unitcrew, pk); const deps = Object.values(S.apparatus).map((a) => a.unit).concat(['AVFD', 'POV']); const others = units(r.units).filter((x) => !deps.includes(x)); const f2 = {unitcrew: uc, units: [...new Set(uc.map((u) => u.unit).concat(units(r.units)).concat(others))].join(', '), crew: crewTextOf(uc), crew_import_done: true, history: (r.history || []).concat([{at: nowISO(), by: 'You (response)', items: ['Crew added from apparatus assignments: ' + crewTextOf(pk)]}]).slice(-40)}; await save(f2, 'Crew added: ' + pk.map((p2) => p2.unit).join(', ')); },
-      onSkip: () => save({crew_import_done: true})}), 250);
-    function draw() {
-      const resp = r.resp || {};
-      const note = el('textarea', {id: 'respNote', placeholder: 'Quick note - what you see, what you did (no patient names)', rows: '2'});
-      const addNote = async () => { const t = note.value.trim(); if (!t) return; note.value = ''; rk.write(); const line = `${hhmm(nowISO())} - ${t}`; await save({notes: (r.notes ? r.notes.replace(/\s+$/, '') + '\n' : '') + line}, 'Note added'); };
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const mic = SR ? el('button', {type: 'button', class: 'btn', text: '🎤 Talk', 'aria-label': 'Dictate a note', onclick: () => { try { const rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.onresult = (e) => { note.value = (note.value + ' ' + e.results[0][0].transcript).trim(); }; rec.onerror = () => toast('Dictation is not available - use the keyboard mic'); rec.start(); toast('Listening…'); } catch (e) { toast('Dictation is not available - use the keyboard mic'); } }}) : null;
-      host.replaceChildren(
-        el('div', {class: 'rtop'}, el('h2', {text: r.test ? `TEST response · ${r.cad}` : `Response · ${r.num}`}), el('button', {type: 'button', text: 'Full call sheet', onclick: () => { host.remove(); openCall(id); }}), el('button', {type: 'button', text: 'Minimize', onclick: () => { host.remove(); render(); }})),
-        el('div', {class: 'rbody'},
-          r.test ? el('p', {class: 'note', style: 'color:var(--warn);font-weight:600;font-size:15px', text: 'Practice run - times and notes stay on this tablet. Clear adds no mileage and does not change your service status.'}) : null,
-          el('div', {class: 'rcall'}, el('b', {text: r.type || 'Call'}), el('span', {text: [r.area, r.zone && r.zone !== '—' ? r.zone : '', r.units].filter(Boolean).join(' · ')})),
-          el('div', {class: 'row'}, el('span', {class: 'note', style: 'font-size:15px', text: (r.unitcrew || []).some((u) => (u.members || []).length) ? 'Crew: ' + crewTextOf(r.unitcrew) : 'No crew on this call yet'}), el('button', {type: 'button', class: 'btn', text: 'Add crew', onclick: () => crewPicker(r, r.unitcrew, {onDone: async (pk) => { const uc = mergeCrew(r.unitcrew, pk); await save({unitcrew: uc, units: [...new Set(uc.map((u) => u.unit).concat(units(r.units)))].join(', '), crew: crewTextOf(uc), crew_import_done: true, history: (r.history || []).concat([{at: nowISO(), by: 'You (response)', items: ['Crew added from apparatus assignments: ' + crewTextOf(pk)]}]).slice(-40)}, 'Crew added'); }})})),
-          (() => { const an = DEK ? addrNoteFor(r.la, r.lo) : null; const k = repeatsOf(r).length; return an || k >= 2 ? el('div', {class: 'addrnote', style: 'font-size:17px'}, an ? el('div', {}, el('b', {text: 'Address note: '}), an.a.text) : null, k >= 2 ? el('div', {text: `Repeat address - ${k} other calls here in 90 days`}) : null) : null; })(),
-          el('div', {class: 'rstamps'}, STAMPS.map(([k, label]) => el('button', {type: 'button', class: 'rstamp' + (k === 'cleared' ? ' clear' : '') + (resp[k] ? ' set' : ''), onclick: () => {
-            if (k === 'cleared') { clearFromResponse(); return; }
-            if (resp[k]) { confirmBox(`Change ${label}?`, `${label} is set to ${hhmm(resp[k])}. Set it to now instead, or clear it?`, 'Set to now', () => save({resp: Object.assign({}, resp, {[k]: nowISO()})}, `${label} ${hhmm(nowISO())}`)); return; }
-            save({resp: Object.assign({}, resp, {[k]: nowISO()})}, `${label} ${hhmm(nowISO())}`);
-          }}, label, el('small', {text: resp[k] ? hhmm(resp[k]) : 'Tap to stamp'})))),
-          el('div', {class: 'rnote'}, note, el('div', {style: 'display:flex;flex-direction:column;gap:8px'}, el('button', {type: 'button', class: 'btn primary', text: 'Add', onclick: addNote}), mic)),
-          r.notes ? el('ol', {class: 'rlog'}, r.notes.split('\n').filter(Boolean).slice(-8).map((x) => el('li', {text: x}))) : el('p', {class: 'note', text: 'Notes you add show here and go into the call notes.'})));
-    }
-    function clearFromResponse() {
-      if (r.test) { confirmBox('Clear the test call?', 'Stamps Clear and ends the practice run. No mileage row, no service change.', 'Clear test call', async () => { const now = nowISO(); await save({resp: Object.assign({}, r.resp || {}, {cleared: now}), cleared_at: now, needs: 'Test call - cleared'}); store.set('resp', ''); keepAwake(false); host.remove(); render(); toast(`Test call ${r.cad} cleared`); }); return; }
-      const mine = units((Object.values(S.crew).find((c) => c.name === ME) || {}).assigned);
-      const onCall = (r.unitcrew || []).map((u) => u.unit).concat(units(r.units));
-      const vehs = Object.keys(S.mileage).sort(); const pick = myVeh(r.unitcrew) || vehs[0];
-      const sel = el('select', {id: 'respVeh', 'aria-label': 'Unit'}, vehs.map((v) => el('option', {value: v, text: v, selected: v === pick})));
-      const end = el('input', {type: 'text', id: 'respEnd', inputmode: 'decimal', placeholder: 'Ending reading'}); const endH = el('input', {type: 'text', id: 'respEndH', inputmode: 'numeric', placeholder: 'Ending hours'});
-      const begR = el('input', {type: 'text', id: 'respBeg', readonly: true, title: 'Beginning = last recorded ending reading'}); const begRH = el('input', {type: 'text', id: 'respBegH', readonly: true, title: 'Beginning hours = last recorded ending hours'});
-      const info = el('p', {class: 'note'}); const sync = () => { const b = begOf(sel.value); begR.value = b.mi; begRH.value = b.h; info.textContent = `${milDec(sel.value) ? sel.value + ' needs tenths (000000.0). ' : ''}${b.mi ? 'Beginning is the ' + b.from + '.' : 'No earlier reading for this unit.'}`; endH.hidden = !milHrs(sel.value); begRH.closest && begRH.parentElement && (begRH.parentElement.hidden = !milHrs(sel.value)); if (endH.parentElement) endH.parentElement.hidden = !milHrs(sel.value); };
-      sel.addEventListener('change', () => { sync(); });
-      modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Clear the call'}, el('h2', {text: `Clear call ${r.num}`}), el('div', {class: 'grid'}, el('label', {}, 'Unit', sel), el('label', {}, 'Beginning reading', begR), el('label', {}, 'Ending reading', end), el('label', {}, 'Beginning hours', begRH), el('label', {}, 'Ending hours', endH)), info,
-        el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn ghost', text: 'Clear without mileage', onclick: () => finish(null)}), el('button', {type: 'button', class: 'btn primary', text: 'Clear call', onclick: () => finish(sel.value)}))));
-      sync();   // mileage runs on its own (11/30): Beginning is always the last entry's ending, never a kept value
-      async function finish(v) {
-        let row = null;
-        if (r.test) v = null;
-        if (v) {
-          const m = S.mileage[v]; const e = end.value.trim(); const dec = milDec(v);
-          if (dec && !tenthsRe(v).test(e)) { toast(`${v} needs tenths: 000000.0`); return; } if (!dec && !/^\d+$/.test(e)) { toast('Enter the ending reading'); return; }
-          const b0 = begOf(v); const beg = b0.mi;
-          if (beg && Number(e) <= Number(beg)) { toast(`End ${e} is not higher than the last reading ${beg}`); return; }
-          const d = new Date(); const t = r.type || ''; const purpose = /fire|alarm|smoke|brush|grass/i.test(t) ? 'Fire - ' + t : /tree|line|service|hazard|storm|public/i.test(t) ? 'Service - ' + t : 'EMS - ' + t;
-          row = {date: `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, beg, end: e, beg_h: b0.h, end_h: endH.value.trim(), purpose, comments: `CAD ${r.cad} - ${t}`.trim(), initials: myInitials()};
-          await addMileRow(v, row);
-        }
-        closeModal();
-        const now = nowISO(); const miss = []; if (!(r.unitcrew || []).some((u) => u.members && u.members.length)) miss.push('crew'); if (!String(r.notes || '').trim()) miss.push('notes'); if (!String(r.narrative || '').trim()) miss.push('narrative');
-        const f = {resp: Object.assign({}, r.resp || {}, {cleared: now}), cleared_at: now}; if (row) { f.cleared_miles = row.end; f.cleared_beg = row.beg; f.cleared_unit = v; } if (!r.stage || r.stage === 'Needs info') f.needs = miss.length ? 'Cleared - needs ' + miss.join(', ') : 'Cleared - ready for narrative review';
-        await save(f);
-        const me = Object.values(S.crew).find((c) => c.name === ME);
-        if (me && me.status !== 'In service') { await setStatus('crew', me, 'In service'); for (const u of units(me.assigned)) { const a = Object.values(S.apparatus).find((x) => x.unit === u); if (a && a.status !== 'In service') await setStatus('apparatus', a, 'In service'); } }
-        store.set('resp', ''); keepAwake(false); rk.clear(); host.remove(); render();
-        toast(`Call ${r.num} cleared${row ? ` · ${v} row added (${row.beg || '?'} → ${row.end})` : ''} · you are in service`);
+    if ($('#sheetHost').children.length) { store.set('openCall', ''); $('#sheetHost').replaceChildren(); document.body.style.overflow = ''; }
+    deskWant = id; show('drafting');
+    if (!LOCKED_ST(r.stage) && !r.locked && !r.crew_import_done && !(r.unitcrew || []).some((u) => (u.members || []).length)) setTimeout(() => crewPicker(r, r.unitcrew, {
+      onDone: async (pk) => { const uc = mergeCrew(r.unitcrew, pk); const deps = Object.values(S.apparatus).map((x) => x.unit).concat(['AVFD', 'POV']); const others = units(r.units).filter((x) => !deps.includes(x));
+        await put('reports/' + id, {unitcrew: uc, units: [...new Set(uc.map((u) => u.unit).concat(units(r.units)).concat(others))].join(', '), crew: crewTextOf(uc), crew_import_done: true, history: (r.history || []).concat([{at: nowISO(), by: 'You (response)', items: ['Crew added from apparatus assignments: ' + crewTextOf(pk)]}]).slice(-40), _mod: nowISO(), _by: 'tablet'}, true);
+        toast('Crew added: ' + pk.map((p2) => p2.unit).join(', ')); if (view === 'drafting') renderDrafting(id); },
+      onSkip: () => put('reports/' + id, {crew_import_done: true}, true)}), 250);
+  }
+  // a response stamp (enroute / onscene) on the record, spoken like before
+  async function respStamp(id, k) {
+    const r = S.reports[id]; if (!r || LOCKED_ST(r.stage) || r.locked) return null;
+    const now = nowISO(); const resp = Object.assign({}, r.resp || {}, {[k]: now});
+    await put('reports/' + id, {resp, _mod: now, _by: 'tablet'}, true); sayResponse(r, k, now);
+    if (!r.cleared_at) { store.set('resp', id); keepAwake(true); }
+    return now;
+  }
+  // Clear call (from the desk): unit, beginning = last row's ending, ending reading, then cleared + back in service
+  function respClear(id, done) {
+    const r = S.reports[id]; if (!r) return;
+    const after = async (f, row, v) => {
+      await put('reports/' + id, Object.assign(f, {_mod: nowISO(), _by: 'tablet'}), true); sayResponse(r, 'cleared', f.resp.cleared);
+      if (!r.test) { const me = Object.values(S.crew).find((c) => c.name === ME);
+        if (me && me.status !== 'In service') { await setStatus('crew', me, 'In service'); for (const u of units(me.assigned)) { const a = Object.values(S.apparatus).find((x) => x.unit === u); if (a && a.status !== 'In service') await setStatus('apparatus', a, 'In service'); } } }
+      if (store.get('resp', '') === id) store.set('resp', ''); keepAwake(false);
+      toast(r.test ? `Test call ${r.cad} cleared - no mileage` : `Call ${r.num} cleared${row ? ` · ${v} row added (${row.beg || '?'} → ${row.end})` : ''} · you are in service`);
+      if (done) done(f.resp.cleared);
+    };
+    if (r.test) { confirmBox('Clear the test call?', 'Stamps Clear and ends the practice run. No mileage row, no service change.', 'Clear test call', () => { const now = nowISO(); after({resp: Object.assign({}, r.resp || {}, {cleared: now}), cleared_at: now, needs: 'Test call - cleared'}); }); return; }
+    const vehs = Object.keys(S.mileage).sort(); const pick = myVeh(r.unitcrew) || vehs[0];
+    const sel = el('select', {id: 'respVeh', 'aria-label': 'Unit'}, vehs.map((v) => el('option', {value: v, text: v, selected: v === pick})));
+    const end = el('input', {type: 'text', id: 'respEnd', inputmode: 'decimal', placeholder: 'Ending reading'}); const endH = el('input', {type: 'text', id: 'respEndH', inputmode: 'numeric', placeholder: 'Ending hours'});
+    const begR = el('input', {type: 'text', id: 'respBeg', readonly: true, title: 'Beginning = last recorded ending reading'}); const begRH = el('input', {type: 'text', id: 'respBegH', readonly: true, title: 'Beginning hours = last recorded ending hours'});
+    const lh1 = el('label', {}, 'Beginning hours', begRH), lh2 = el('label', {}, 'Ending hours', endH);
+    const info = el('p', {class: 'note'}); const sync = () => { const b = begOf(sel.value); begR.value = b.mi; begRH.value = b.h; info.textContent = `${milDec(sel.value) ? sel.value + ' needs tenths (000000.0). ' : ''}${b.mi ? 'Beginning is the ' + b.from + '.' : 'No earlier reading for this unit.'}`; lh1.hidden = lh2.hidden = !milHrs(sel.value); };
+    sel.addEventListener('change', sync);
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Clear the call'}, el('h2', {text: `Clear call ${r.num}`}), el('div', {class: 'grid'}, el('label', {}, 'Unit', sel), el('label', {}, 'Beginning reading', begR), el('label', {}, 'Ending reading', end), lh1, lh2), info,
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Cancel', onclick: closeModal}), el('button', {type: 'button', class: 'btn ghost', text: 'Clear without mileage', onclick: () => finish(null)}), el('button', {type: 'button', class: 'btn primary', text: 'Clear call', onclick: () => finish(sel.value)}))));
+    sync();   // mileage runs on its own (11/30): Beginning is always the last entry's ending, never a kept value
+    async function finish(v) {
+      let row = null;
+      if (v) {
+        const e = end.value.trim(); const dec = milDec(v);
+        if (dec && !tenthsRe(v).test(e)) { toast(`${v} needs tenths: 000000.0`); return; } if (!dec && !/^\d+$/.test(e)) { toast('Enter the ending reading'); return; }
+        const b0 = begOf(v); const beg = b0.mi;
+        if (beg && Number(e) <= Number(beg)) { toast(`End ${e} is not higher than the last reading ${beg}`); return; }
+        const d = new Date(); const t = r.type || ''; const purpose = /fire|alarm|smoke|brush|grass/i.test(t) ? 'Fire - ' + t : /tree|line|service|hazard|storm|public/i.test(t) ? 'Service - ' + t : 'EMS - ' + t;
+        row = {date: `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, beg, end: e, beg_h: b0.h, end_h: endH.value.trim(), purpose, comments: `CAD ${r.cad} - ${t}`.trim(), initials: myInitials()};
+        await addMileRow(v, row);
       }
+      closeModal();
+      const now = nowISO(); const miss = []; if (!(r.unitcrew || []).some((u) => u.members && u.members.length)) miss.push('crew'); if (!String(r.notes || '').trim()) miss.push('notes'); if (!String(r.narrative || '').trim()) miss.push('narrative');
+      const f = {resp: Object.assign({}, r.resp || {}, {cleared: now}), cleared_at: now}; if (row) { f.cleared_miles = row.end; f.cleared_beg = row.beg; f.cleared_unit = v; } if (!r.stage || r.stage === 'Needs info') f.needs = miss.length ? 'Cleared - needs ' + miss.join(', ') : 'Cleared - ready for narrative review';
+      await after(f, row, v);
     }
-    const draw0 = draw; draw = function () { draw0(); rk.restore(); };   // eslint-disable-line no-func-assign
-    draw();
   }
 
   // ---------- modal helpers ----------

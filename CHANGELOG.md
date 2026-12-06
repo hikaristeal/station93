@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.23.0 - Respond opens the Drafting desk (2026-12-06)
+
+- Respond now opens the call in the Drafting desk. A Response card at the top has En route, On scene and Clear call - tap to stamp the time, and the times fill the report's timeline.
+- Clear call works as before: pick the unit, the beginning is the last row's ending, enter the ending reading (or Clear without mileage), and you're put back in service. Test calls clear with no mileage.
+- Patient contact is no longer stamped (older calls keep any time they already had).
+- The old full-screen response screen is retired; Respond on the call sheet, the Respond bar and Bryx pop-ups all go to the desk.
+
 ## 2.22.1 - Administrator profile (2026-12-06)
 
 - The Exchange tab now shows on every device - PC, tablet and phone - but only while an Administrator is signed in. Everyone else never sees it.

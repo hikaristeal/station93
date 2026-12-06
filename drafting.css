@@ -249,3 +249,19 @@
 .xreq{border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 /* 2.22.1: 8 tabs on a phone when the Administrator is signed in */
 @media (max-width:640px){body.is-admin .rail .tabbtn{font-size:8.5px;letter-spacing:-.01em}body.is-admin .rail .tabbtn svg{width:20px;height:20px}}
+
+/* ===== 2.23.0: Response card in the desk (En route / On scene / Clear call) ===== */
+.dk .dkresp{border:1px solid var(--line);border-left:5px solid var(--gray);border-radius:var(--r);background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.dk .dkresp.on{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.dk .dkresp.done{border-left-color:var(--ok)}
+.dk .dkresphead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.dk .dkresphead b{font-size:15px}
+.dk .dkstamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dk .dkstamp{min-height:64px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font:700 17px/1.1 var(--display);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--fg)}
+.dk .dkstamp small{font:600 12.5px var(--body);color:var(--muted)}
+.dk .dkstamp.set{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--panel))}
+.dk .dkstamp.set small{color:var(--ok)}
+.dk .dkstamp.clear{border-color:var(--accent);color:var(--accent)}
+.dk .dkstamp.clear.set{border-color:var(--ok);color:var(--ok)}
+.dk .dkstamp:disabled{opacity:.6;cursor:default}
+@media (max-width:720px){.dk .dkstamp{min-height:72px;font-size:16px}}

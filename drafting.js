@@ -237,6 +237,7 @@
           h('div', {class: 'row'}, h('span', {class: 'dksave ok', id: 'dkSave', role: 'status', text: ''}), stageSel,
             h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Open call', onclick: () => d && A.openCall(d.id)}),
             h('button', {class: 'btn', type: 'button', id: 'dkPrint', text: 'Print report', onclick: printSheet})))),
+      h('section', {class: 'dkresp', id: 'dkResp', 'aria-label': 'Response'}),
       h('div', {class: 'dklock', id: 'dkLock', hidden: true}),
       h('nav', {class: 'sectionnav', id: 'dkNav', 'aria-label': 'Report sections'}),
       h('div', {id: 'dkForm', class: 'dkform'},
@@ -425,7 +426,7 @@
         h('span', {class: 'hint', text: rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
         h('button', {class: 'btn', type: 'button', text: 'Open the call', onclick: () => A.openCall(d.id)}));
     }
-    renderTypes(); renderLocType(); renderActions(); renderUnits();
+    renderTypes(); renderLocType(); renderActions(); renderUnits(); renderResp();
   }
 
   function renderTypes() {
@@ -486,6 +487,43 @@
     $('#dkAddUnit').replaceChildren(opt('', '+ Add unit'), ...deptList().filter((u) => !d.unitcrew.some((x) => x.unit === u)).sort().map((u) => opt(u, u)));
     $('#dkUnitSum').textContent = `${d.unitcrew.filter((u) => u.unit).length} units · ${crewCount()} personnel`;
     $('#dkCrewTotal').value = crewCount() || '';
+  }
+
+  // ---------- response (2.23.0): En route / On scene / Clear call, on the call's own record ----------
+  const RSTAMPS = [['enroute', 'En route', 'enroute'], ['onscene', 'On scene', 'onScene']];
+  function renderResp() {
+    const box = $('#dkResp'); if (!box || !d) return;
+    const r = A.S.reports[d.id] || {}; const resp = r.resp || {}; const active = A.activeResp() === d.id;
+    const cleared = resp.cleared || r.cleared_at;
+    box.className = 'dkresp' + (active ? ' on' : '') + (cleared ? ' done' : '');
+    box.replaceChildren(
+      h('div', {class: 'dkresphead'}, h('b', {text: active ? `On call · ${d.test ? 'TEST ' + d.cad : '#' + d.num}` : 'Response'}),
+        h('span', {class: 'hint', text: d.test ? 'Practice run - Clear adds no mileage and does not change your service status.' : cleared ? `Cleared ${hhmmOf(cleared)}${r.cleared_unit ? ' · ' + r.cleared_unit + ' ' + (r.cleared_beg ? r.cleared_beg + ' → ' : '') + (r.cleared_miles || '') : ''}` : 'Tap to stamp the time. Clear call adds the mileage row and puts you back in service.'})),
+      h('div', {class: 'dkstamps'},
+        ...RSTAMPS.map(([k, label]) => h('button', {type: 'button', class: 'dkstamp' + (resp[k] ? ' set' : ''), disabled: ro || !!cleared, onclick: () => stamp(k, label)}, label, h('small', {text: resp[k] ? hhmmOf(resp[k]) : 'Tap to stamp'}))),
+        h('button', {type: 'button', class: 'dkstamp clear' + (cleared ? ' set' : ''), disabled: ro || !!cleared, onclick: clearCall}, 'Clear call', h('small', {text: cleared ? hhmmOf(cleared) : d.test ? 'No mileage' : 'Mileage + in service'}))));
+  }
+  async function stamp(k, label) {
+    if (!d || ro) return;
+    const r = A.S.reports[d.id] || {}; const prev = (r.resp || {})[k];
+    const go = async () => {
+      if (saveT || keepT) await saveNow(true);
+      const at = await A.respStamp(d.id, k); if (!at) return;
+      const tk = RSTAMPS.find((x) => x[0] === k)[2]; d.times[tk] = hhmmOf(at);
+      const inp = host.querySelector(`[data-f="times.${tk}"]`); if (inp) inp.value = d.times[tk];
+      touch(); update(); renderResp(); renderQueue(); A.toast(`${label} ${fmt12(d.times[tk])}`);
+    };
+    if (prev) A.confirm(`Change ${label}?`, `${label} is set to ${fmt12(hhmmOf(prev))}. Set it to now instead?`, 'Set to now', go); else go();
+  }
+  async function clearCall() {
+    if (!d || ro) return;
+    if (saveT || keepT) await saveNow(true);
+    const id = d.id;
+    A.respClear(id, (at) => {
+      if (!d || d.id !== id) return;
+      d.times.cleared = hhmmOf(at); const inp = host.querySelector('[data-f="times.cleared"]'); if (inp) inp.value = d.times.cleared;
+      touch(); update(); renderResp(); renderQueue();
+    });
   }
 
   // ---------- derived panels ----------
@@ -654,7 +692,7 @@
       if (id && A.S.reports[id]) {
         // a newer record from a sync replaces the working copy unless you have unsaved changes here
         const r = A.S.reports[id];
-        if (!d || d.id !== id || (!saveT && !keepT && JSON.stringify(patchOf(draftOf(r))) !== JSON.stringify(patchOf(d)))) select(id); else { renderQueue(); update(); }
+        if (!d || d.id !== id || (!saveT && !keepT && JSON.stringify(patchOf(draftOf(r))) !== JSON.stringify(patchOf(d)))) select(id); else { renderQueue(); update(); renderResp(); }
       } else { d = null; renderQueue(); showEmpty(); }
     },
     leave() { flush(); },

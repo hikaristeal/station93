@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.23.0', date: '2026-12-06', title: 'Respond opens the Drafting desk', items: [
+    "Respond now opens the call in the Drafting desk. A Response card at the top has En route, On scene and Clear call - tap to stamp the time, and the times fill the report's timeline.",
+    "Clear call works as before: pick the unit, the beginning is the last row's ending, enter the ending reading (or Clear without mileage), and you're put back in service. Test calls clear with no mileage.",
+    "Patient contact is no longer stamped (older calls keep any time they already had).",
+    "The old full-screen response screen is retired; Respond on the call sheet, the Respond bar and Bryx pop-ups all go to the desk."]},
   {v: '2.22.1', date: '2026-12-06', title: 'Administrator profile', items: [
     "The Exchange tab now shows on every device - PC, tablet and phone - but only while an Administrator is signed in. Everyone else never sees it.",
     "New role: Administrator (Settings > Sign-in & lock > Users). An Administrator has every Officer right plus the admin options. Only an Administrator can make someone else one, and a device always keeps at least one.",
