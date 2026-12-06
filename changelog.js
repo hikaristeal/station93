@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.28.3', date: '2026-12-06', title: 'No A903 transport', items: [
+    "Drafting desk, EMS detail: no \"Transported by A903\" anywhere - A903 does not transport. The Transporting unit hint now reads MD4.",
+    "Any dropdown whose saved value is no longer a choice (for example an old \"Transported by A903\", or an answer changed by the FireWorks match in 2.28.2) still shows it, marked \"no longer a choice\", until you pick another option. Nothing is wiped silently."]},
   {v: '2.28.2', date: '2026-12-06', title: 'Drafting desk matches FireWorks', items: [
     'Drafting desk answers now match the FireWorks Incident Info page exactly: Action & Tactics (every FireWorks category and option, including Emergency Medical Care > Patient Assessment and No Action > Staged / Standby), Emergency / Non Emergency, Risk Category, Shift, District (01-04, ARGYLE, OUT), Zone (EAST, NORTH, OUT, SOUTH, WEST) and Mutual Aid (Aid Given, Aid Received, None). Lists that are not in FireWorks (alarm level, fire cause, area of origin, detectors, EMS disposition, unit role) were removed. Older desk actions convert to the matching FireWorks option where one exists.']},
   {v: '2.28.1', date: '2026-12-06', title: 'Fire detail only for fire calls', items: [

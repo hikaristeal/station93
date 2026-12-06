@@ -298,7 +298,7 @@
           h('fieldset', {class: 'fieldset'}, h('legend', {text: 'EMS detail - no names, no date of birth'}), h('div', {class: 'fgrid'},
             field('Patients', 'ems.patients', {inputmode: 'numeric', placeholder: '0'}), field('Patient age', 'ems.age', {inputmode: 'numeric'}),
             field('Vitals at contact', 'ems.vitals', {placeholder: 'BP · HR · RR · SpO2'}, 'w2'),
-            field('Transporting unit', 'ems.transport', {placeholder: 'A903'}, 'w2')),
+            field('Transporting unit', 'ems.transport', {placeholder: 'MD4'}, 'w2')),
             h('p', {class: 'hint', text: 'Age, vitals and findings belong in the report. Never a name or date of birth. Like notes, these stay in the locked part of this device and are removed once the report is Completed.'}))),
         card('dk-units', '05 · Resources', 'Units, crew & command', 'Units and crew are the call\'s own - the same list the call sheet uses.',
           h('div', {class: 'unitlist', id: 'dkUnits'}),
@@ -433,7 +433,10 @@
   function fillForm() {
     $('#dkForm').hidden = false; $('#dkNav').hidden = false; host.querySelector('.dkside').hidden = false; $('#dkOpen').hidden = false; $('#dkPrint').hidden = false;
     { const r0 = A.S.reports[d.id] || {}; $('#dkDel').hidden = !A.isOfficer() || (!d.test && (r0.locked || A.LOCKED_ST(r0.stage))); }
-    host.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(d, el.dataset.f); el.value = v == null ? '' : v; });
+    host.querySelectorAll('[data-f]').forEach((el) => { const v = getPath(d, el.dataset.f);
+      // 2.28.2: a value no longer on a list (e.g. "Transported by A903") is shown, marked, so it is not silently wiped - pick another to replace it
+      if (el.tagName === 'SELECT') { el.querySelectorAll('option.legacy').forEach((o) => o.remove()); if (v && ![...el.options].some((o) => o.value === v)) el.append(h('option', {class: 'legacy', value: v, text: v + ' (no longer a choice)'})); }
+      el.value = v == null ? '' : v; });
     $('#dkRoster').replaceChildren(...Object.values(A.S.crew).filter((c) => c.name).map((c) => A.lastName(c.name)).filter((v, i, a) => a.indexOf(v) === i).sort().map((n) => opt(n, n)));
     // stage: officers may change it here, as on the call sheet; Under Review only comes from OK to Complete
     const st = $('#dkStage'); st.hidden = false;

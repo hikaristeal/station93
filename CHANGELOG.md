@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.28.3 - No A903 transport (2026-12-06)
+
+- Drafting desk, EMS detail: no "Transported by A903" anywhere - A903 does not transport. The Transporting unit hint now reads MD4.
+- Any dropdown whose saved value is no longer a choice (for example an old "Transported by A903", or an answer changed by the FireWorks match in 2.28.2) still shows it, marked "no longer a choice", until you pick another option. Nothing is wiped silently.
+
 ## 2.28.2 - Drafting desk matches FireWorks (2026-12-06)
 
 - Drafting desk answers now match the FireWorks Incident Info page exactly: Action & Tactics (every FireWorks category and option, including Emergency Medical Care > Patient Assessment and No Action > Staged / Standby), Emergency / Non Emergency, Risk Category, Shift, District (01-04, ARGYLE, OUT), Zone (EAST, NORTH, OUT, SOUTH, WEST) and Mutual Aid (Aid Given, Aid Received, None). Lists that are not in FireWorks (alarm level, fire cause, area of origin, detectors, EMS disposition, unit role) were removed. Older desk actions convert to the matching FireWorks option where one exists.
