@@ -2,6 +2,14 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.26.0 - Local Command Staff (2026-12-06)
+
+- The Command tab chat now answers on the device: a built-in rule engine (no internet, no API key) replies as the Duty Officer, Communications, Dispatch, Report Writer, QA / Safety, Logistics or App Engineer.
+- It reads only this app's records: briefings, approvals, QA field checks, dispatch checks, mileage checks and reminders. It cannot read Gmail, Bryx or FireWorks, send email or Complete a report.
+- Orders given in the Command tab are worked locally while Local staff is on; anything gated still waits for you. The Report Writer saves a skeleton with [?] gaps only - never a made-up fact.
+- Chat replies sync through the shared file like any other chat message. No patient details in chat. Turn Local staff off in the chat to send orders back to Claude.
+
+
 ## 2.25.0 - Call type icons and Cancelled / Cleared (2026-12-06)
 
 - Drafting desk: every call card in the Draft queue has a call-type icon (structure / brush / vehicle fire, medical, injury, motor vehicle crash, rescue, water, hazmat, smoke / CO, alarm, tree / obstruction, public assist, cancelled, law enforcement) and shows the incident type: the NERIS type when it is set, otherwise what the dispatch type says, with "NERIS type not set".

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Bf2Z+0mVUEGQVVPclj9PWyU/JwE9zb04VTyb49PlYBo=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-iis4Jq7sv83uEXxMQdhDqsa2UR198sraBUy5cwsfVMI=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -504,10 +504,11 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script src="icons.js"></script>
 <script src="drafting.js"></script>
 <script src="exchange.js"></script>
+<script src="staff.js"></script>
 <script>
 (function () {
   'use strict';
-  const APPV = '2.25.0';
+  const APPV = '2.26.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -956,7 +957,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       notes.push(dc.new_id ? `New device ID${cfg.dev_order.name ? ' and name ' + cfg.dev_order.name : ''} for this device - confirm with your password` : `Rename this device to ${cfg.dev_order.name}`); setTimeout(runDevOrder, 900); }
     cfg.seen_dev = cfg.seen_dev.slice(-50);
     if (j.applied_through_tablet) { outbox = outbox.filter((c) => newer(c.at, j.applied_through_tablet)); store.set('outbox', outbox); }
-    purgeDeleted(); addNotices(notes); return n;
+    purgeDeleted(); addNotices(notes);
+    setTimeout(() => { sweepStaffChat(); sweepLocalOrders(); }, 0);
+    return n;
   }
 
   // ----- ONE shared data file on Drive (sync/station93-data.json): every device (tablet, phone, PC) merges it itself -----
@@ -1806,6 +1809,55 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     {label: 'TEST: new test call', agent: 'dispatch', order: 'TEST: generate a new randomized test call with details and send it to the app', test: true},
     {label: 'TEST: run the chain', agent: 'duty', order: 'TEST: work this test call through the whole chain - Dispatch check, Report Writer narrative from the test notes, QA - and report back. Dry run only.', needsTest: true},
   ];
+  // ----- local Command Staff (offline rule engine, staff.js): chat answers and order results without Claude -----
+  const staffOn = () => cfg.staff_on !== false;
+  const staffArr = (x) => Array.isArray(x) ? x : Object.values(x || {});
+  const staffCtx = () => ({reports: staffArr(S.reports), mileage: staffArr(S.mileage), reminders: staffArr(S.reminders), tasks: staffArr(S.tasks), crew: staffArr(S.crew), apparatus: staffArr(S.apparatus), requests: staffArr(S.requests), now: nowISO()});
+  function postStaffMsg(m) {
+    S.chat[m.id] = m;
+    persist(); markDirty(); setNet(net === 'bad' || net === 'tap' ? net : 'warn'); schedulePush();
+  }
+  function staffReply(m) {
+    if (!staffOn() || !window.NerisStaff || !m || m.from !== 'you' || !String(m.text || '').trim()) return;
+    if (document.body.classList.contains('locked')) return;
+    if (Object.values(S.chat || {}).some((x) => x && x.reply_to === m.id)) return;
+    const out = window.NerisStaff.answer(m.text, staffCtx(), {report_id: m.report_id});
+    const id = AG[out.agent] ? out.agent : 'duty'; const at = nowISO();
+    postStaffMsg({id: 'r-' + m.id, at, _mod: at, from: id, by: AG[id].name + ' (local)', to: 'you', text: String(out.text || '').slice(0, 4000), reply_to: m.id, report_id: m.report_id || '', local: true});
+    S.agent_status[id] = {id, status: 'idle', note: 'Answered in chat', at};
+    persist(); renderCommand();
+  }
+  function sweepStaffChat() {
+    if (!staffOn() || !window.NerisStaff || document.body.classList.contains('locked')) return;
+    const msgs = Object.values(S.chat || {}).filter((m) => m && m.from === 'you' && m.text && String(m.at || '') > (cfg.staff_floor || '') && (!m.to || m.to === 'all' || AG[m.to]) && !Object.values(S.chat).some((x) => x && x.reply_to === m.id)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    for (const m of msgs.slice(-2)) staffReply(m);
+  }
+  function runLocalOrder(t) {
+    if (!staffOn() || !window.NerisStaff || !t || t.status !== 'queued' || !String(t.order || '').trim()) return;
+    if (document.body.classList.contains('locked')) return;
+    const r = t.report_id ? S.reports[t.report_id] : null;
+    const out = window.NerisStaff.orderResult(t.order, t.agent, r, staffCtx());
+    const id = AG[out.agent] ? out.agent : 'duty'; const at = nowISO();
+    t.agent = id; t._mod = at; t.local = true; t.status = out.status; t.result = out.result;
+    if (out.approval) t.approval = out.approval; else delete t.approval;
+    t.chain = (t.chain || []).concat([{at, by: 'Duty Officer', text: `Assigned to ${AG[id].name}`}], (out.chain || []).map((c) => ({at, by: c.by, text: c.text})));
+    if (out.write === 'skeleton' && r) { r.narrative = window.NerisStaff.writerSkeleton(r); r.narrative_draft_pending = true; r._mod = at; r.history = (r.history || []).concat([{at, by: 'Local Report Writer', items: ['Narrative skeleton saved - fill [?] or have Claude write it']}]).slice(-40); }
+    S.agent_status[id] = {id, status: 'idle', note: String(out.result.summary || '').slice(0, 90), at};
+    S.tasks[t.id] = t;
+    // The local staff worked it, so do not also send a task.new change to Claude. The task
+    // (with its result) still rides in the shared file and in the snapshot Claude reads.
+    outbox = outbox.filter((x) => !(x && x.kind === 'task.new' && String(x.id) === String(t.id)));
+    store.set('outbox', outbox);
+    persist(); markDirty(); schedulePush(); renderCommand();
+  }
+  function sweepLocalOrders() {
+    if (!staffOn() || document.body.classList.contains('locked')) return;
+    const q = Object.values(S.tasks || {}).filter((t) => t && t.status === 'queued' && String(t.order || '').trim() && String(t.at || '') > (cfg.staff_floor || '')).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(0, 2);
+    for (const t of q) runLocalOrder(t);
+  }
+  if (!cfg.staff_floor) { cfg.staff_floor = nowISO(); saveCfg(); }   // first run after this update: do not answer old chat/orders
+  setTimeout(() => { sweepStaffChat(); sweepLocalOrders(); }, 2500);
+  setInterval(() => { sweepStaffChat(); sweepLocalOrders(); }, 60000);
   // test orders: a dry run. The test call's (made-up) details ride along in the task so Claude can work it - real calls, FireWorks, Gmail, memory and mileage are never touched
   const testSnap = (r) => r ? {id: r.id, cad: r.cad, date: r.date, type: r.type || '', area: r.area || '', zone: r.zone || '', district: r.district || '', units: r.units || '', crew: r.crew || '', unitcrew: r.unitcrew || [], oic: r.oic || '', notes: r.notes || '', narrative: r.narrative || '', resp: r.resp || {}, stage: r.stage || '', cleared_at: r.cleared_at || ''} : null;
   let cmdTest = false;
@@ -1848,7 +1900,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       if (isT) { t.test = true; if (r && r.test) t.test_call = testSnap(r); }
       saveTask(t, 'task.new', Object.assign({order, agent: a, report_id: t.report_id, cad: t.cad, precheck: pc.map((x) => x.text)}, isT ? {test: true, test_call: t.test_call || null} : {}));
       if (r) { r.history = (r.history || []).concat([{at, by: myName(), items: [`Order to ${AG[a].name}: ${order}`]}]).slice(-40); }
-      cmdDraft = ''; store.set('cmdDraft', ''); cmdTest = false; renderCommand(); toast(`${isT ? 'TEST order' : 'Order'} logged for ${AG[a].name} - goes to Claude with the next sync`);
+      cmdDraft = ''; store.set('cmdDraft', ''); cmdTest = false; renderCommand();
+      if (staffOn()) setTimeout(() => runLocalOrder(t), 0);
+      toast(`${isT ? 'TEST order' : 'Order'} logged for ${AG[a].name} - ${staffOn() ? 'the local staff will work it now' : 'goes to Claude with the next sync'}`);
     };
     const bad = pc.filter((x) => x.lvl === 'bad');
     if (bad.length) confirmBox('QA pre-check', bad.map((x) => x.text).join('\n') + '\n\nFix it first, or give the order anyway?', 'Give the order anyway', go); else go();
@@ -1936,7 +1990,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       el('div', {class: 'row'}, QUICK.map((qk) => el('button', {type: 'button', class: 'chip' + (qk.test || qk.needsTest ? ' testchip' : ''), text: qk.label, onclick: () => { if (qk.needsCall && !call.value) { toast('Pick the call first'); call.focus(); return; } if (qk.needsTest && !(call.value && S.reports[call.value] && S.reports[call.value].test)) { toast(testCalls.length ? 'Pick a test call first' : 'Make a test call first (Calls > + New call > Test call), or use TEST: new test call'); call.focus(); return; } ta.value = cmdDraft = qk.order; who.value = cmdAgent = qk.agent; if (qk.test || qk.needsTest) { tbox.checked = cmdTest = true; } ta.focus(); }}))),
       ta, el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'Call', call), el('label', {class: 'span2'}, 'To', who)),
       el('label', {class: 'row', style: 'gap:10px;flex-direction:row;align-items:center;min-height:var(--tap)'}, tbox, el('span', {}, el('b', {text: 'Test run'}), ' - dry run. The agents work it end to end, but no FireWorks, Gmail, mileage, memory or real call is touched.')),
-      pcl, el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Orders go to Claude with the next sync. No patient names, ages or vitals in an order.'}), el('button', {type: 'button', class: 'btn primary', text: 'Issue order', onclick: () => issueOrder(ta.value, who.value, call.value, tbox.checked)})));
+      pcl, el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Orders are worked by local staff when Local staff is on. No patient names, ages or vitals in an order.'}), el('button', {type: 'button', class: 'btn primary', text: 'Issue order', onclick: () => issueOrder(ta.value, who.value, call.value, tbox.checked)})));
     // chat with the Command Staff (2.18.0): messages ride in the shared file; the Command Staff answer at the next hourly sync
     const msgs = Object.values(S.chat || {}).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-60);
     const log = el('div', {class: 'chatlog', role: 'log', 'aria-label': 'Chat with the Command Staff'});
@@ -1945,17 +1999,22 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     for (const m of msgs) { const mine = m.from === 'you';
       log.append(el('div', {class: 'cmsg' + (mine ? ' me' : '') + (mine && !answered.has(m.id) && !msgs.some((x) => x.from !== 'you' && String(x.at) > String(m.at)) ? ' pending' : '')},
         el('span', {class: 'who', text: mine ? `You → ${m.to === 'all' ? 'Command Staff' : (AG[m.to] ? AG[m.to].name : 'Command Staff')}` : (m.by || (AG[m.from] ? AG[m.from].name : 'Command Staff'))}),
-        m.report_id && S.reports[m.report_id] ? el('span', {class: 'note', text: `Call ${callName(m.report_id)} · `}) : null, m.text, el('span', {class: 'when', text: fmtWhen(m.at)}))); }
+        m.report_id && S.reports[m.report_id] ? el('span', {class: 'note', text: `Call ${callName(m.report_id)} · `}) : null, m.text, m.local ? el('span', {class: 'pill c-c9', text: 'local'}) : null, el('span', {class: 'when', text: fmtWhen(m.at)}))); }
     const cta = el('textarea', {rows: 2, placeholder: 'Message the Command Staff', 'aria-label': 'Message'}); cta.value = store.get('chatDraft', '') || ''; cta.addEventListener('input', () => store.set('chatDraft', cta.value));
     const cto = el('select', {'aria-label': 'Send to'}, el('option', {value: 'all', text: 'All Command Staff'}), AGENTS.map((a) => el('option', {value: a.id, text: a.name}))); cto.value = store.get('chatTo', 'all') || 'all'; cto.addEventListener('change', () => store.set('chatTo', cto.value));
     const ccall = el('select', {'aria-label': 'About a call'}, el('option', {value: '', text: 'No specific call'}), openCalls.map((r) => el('option', {value: r.id, text: `${r.num || r.id} · ${r.type || ''}`})));
-    const sendChat = () => { const text = cta.value.trim(); if (!text) { toast('Type a message first'); return; } const at = nowISO(); const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      S.chat[id] = {id, at, _mod: at, from: 'you', by: myName(), to: cto.value, text: text.slice(0, 4000), report_id: ccall.value || '', device: DEV};
-      cta.value = ''; store.set('chatDraft', ''); persist(); markDirty(); setNet(net === 'bad' || net === 'tap' ? net : 'warn'); schedulePush(); renderCommand(); toast('Sent - the Command Staff answer at the next hourly sync'); };
+    const sendChat = () => { const text = cta.value.trim(); if (!text) { toast('Type a message first'); return; } if (window.NerisStaff && window.NerisStaff.hasChatPhi(text)) { toast('Leave patient details out of chat'); return; } const at = nowISO(); const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const m = {id, at, _mod: at, from: 'you', by: myName(), to: cto.value, text: text.slice(0, 4000), report_id: ccall.value || '', device: DEV};
+      S.chat[id] = m; cta.value = ''; store.set('chatDraft', ''); persist(); markDirty(); setNet(net === 'bad' || net === 'tap' ? net : 'warn'); schedulePush(); renderCommand();
+      if (staffOn()) setTimeout(() => staffReply(m), 0);
+      toast(staffOn() ? 'Sent - the local staff answer here instantly' : 'Sent - the Command Staff answer at the next hourly sync'); };
     cta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChat(); } });
-    const chatSec = el('div', {class: 'sec'}, el('h3', {text: 'Chat with the Command Staff'}), log, cta,
+    const staffT = el('input', {type: 'checkbox', 'aria-label': 'Local staff'}); staffT.checked = staffOn();
+    staffT.addEventListener('change', () => { cfg.staff_on = staffT.checked; saveCfg(); toast(staffT.checked ? 'Local staff on - answers here instantly' : 'Local staff off - orders wait for Claude'); renderCommand(); });
+    const chatSec = el('div', {class: 'sec'},
+      el('div', {class: 'row between'}, el('h3', {text: 'Chat with the Command Staff'}), el('label', {class: 'row small', style: 'gap:6px'}, staffT, 'Local staff')), log, cta,
       el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'To', cto), el('label', {class: 'span2'}, 'About', ccall)),
-      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Answers come with the hourly sync (about :40 past each hour). Chat is for questions and talk - orders that change things still go through "Give an order". No patient names in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
+      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Local staff answer here instantly from this device. Claude is the backup for email, FireWorks and narrative judgment. Chat is for questions and talk - orders that change things still go through "Give an order". No patient details in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
     setTimeout(() => { log.scrollTop = log.scrollHeight; const last = msgs.filter((m) => m.from !== 'you').pop(); if (last && String(last.at) > String(store.get('chatSeen', '') || '')) { store.set('chatSeen', last.at); cmdCount(); } }, 0);
     // chain of command
     const chain = el('div', {class: 'sec'}, el('h3', {text: 'Chain of command'}), el('p', {class: 'note', text: 'Orders go down, reports come up.'}),
