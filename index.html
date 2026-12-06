@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-yXb0cZ/se/fuIAHhsWglRvGjMZPqv+2SR30NYAf6alE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-DZqaOXdyNktfWKLQ0svi4yBjaUyieK563VwZUZPR+cA=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -509,7 +509,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.28.3';
+  const APPV = '2.29.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -681,6 +681,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     else send.forEach((x) => show(x.title, x.body, x.id, x.id ? 'st93-' + x.id + '-' + x.kind : 'st93-' + x.kind + '-' + Date.now()));
   }
   // tapping a pop-up opens that call (after sign-in if the app is locked)
+  let pendingResp = '';   // 2.29.0: a Bryx pop-up call waiting for the app to be unlocked
   let pendingOpen = new URLSearchParams(location.search).get('call') || '';
   function openFromPop(id) { if (!id) return; if (document.body.classList.contains('locked')) { pendingOpen = id; return; } if (S.reports[id]) { if (statusOnly()) openDesk(id); else { show('calls'); openCall(id); } } else if (String(id).indexOf('bryx:') === 0) bryxOpen(id); }
   // ----- Bryx pop-ups caught on the PC (Admin PC > Settings > Bryx notifications) -----
@@ -693,7 +694,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       el('h2', {text: 'Bryx: ' + (rec.type || 'dispatch')}),
       el('p', {text: rec.area || rec.text || ''}),
       rec.units ? el('p', {class: 'note', text: rec.units}) : null,
-      el('p', {class: 'note', text: 'Caught on the PC ' + fmtWhen(rec.at) + '. Nothing is recorded until you start the call and save it.'}),
+      el('p', {class: 'note', text: 'Caught on the PC ' + fmtWhen(rec.at) + '.' + ' New pop-ups start the call on their own.'}),
       el('div', {class: 'row', style: 'justify-content:flex-end'},
         el('button', {type: 'button', class: 'btn ghost', text: 'Close', onclick: closeModal}),
         el('button', {type: 'button', class: 'btn primary', text: 'Start call', onclick: () => { closeModal(); show('calls'); openCall(null, {area: rec.area || '', type: rec.type || ''}); }}))));
@@ -1027,8 +1028,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         if (c === 'devices') { const cur = map[id]; const ab = !cur || String(r.last_seen || '') > String(cur.last_seen || '') || (String(r.last_seen || '') === String(cur.last_seen || '') && stable(r) > stable(cur)); const m = ab ? Object.assign({}, cur || {}, r) : Object.assign({}, r, cur); if (r.revoked || (cur && cur.revoked)) { m.revoked = true; m.revoked_at = maxs(r.revoked_at, cur && cur.revoked_at); m.revoked_by = (ab ? r.revoked_by : cur && cur.revoked_by) || r.revoked_by || (cur && cur.revoked_by) || ''; } if (stable(m) !== stable(cur || {})) { map[id] = m; n++; } continue; }
         const cur = map[id]; if (!takeIn(c, cur, r)) continue;
         if ((c === 'crew' || c === 'apparatus') && cur) popStatus(c, cur, r);
-        if (c === 'bryx_notifications' && !cur) pop('bryx', 'Bryx: ' + (r.type || r.area || 'dispatch'), [r.area, r.units].filter(Boolean).join(' · '), 'bryx:' + (r.id || id));
-        else if (c === 'reports' && !cur) pop('call', `New call ${r.num || id}`, [r.type, r.area].filter(Boolean).join(' · '), id);
+        if (c === 'bryx_notifications' && !cur) { pop('bryx', 'Bryx: ' + (r.type || r.area || 'dispatch'), [r.area, r.units].filter(Boolean).join(' · '), 'bryx:' + (r.id || id)); bryxQ.push(r); }
+        else if (c === 'reports' && !cur) { pop('call', `New call ${r.num || id}`, [r.type, r.area].filter(Boolean).join(' · '), id); if ((r.bryx_popup || r.bryx_incident) && bryxFresh(r)) respQ.push(id); }
         else if (c === 'reports' && r.stage && r.stage !== cur.stage) pop(r.stage === 'Ready to Complete' ? 'approval' : 'other', `${r.num || id}: ${SL(r.stage)}`, redactText(r.needs || ''), id);
         map[id] = JSON.parse(JSON.stringify(r)); n++;
       }
@@ -1112,7 +1113,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by);
     { const d0 = S.devices[DEV]; const nm = cfg.device_name || ''; const un = (me() || {}).username || ''; if (!(d0 && d0.retired) && (!d0 || d0.name !== nm || d0.user !== un || Date.now() - Date.parse(d0.last_seen || 0) > 6 * 3600000)) S.devices[DEV] = Object.assign({}, d0 || {}, {id: DEV, name: nm, user: un, last_seen: nowISO(), created_at: (d0 && d0.created_at) || nowISO()}); }
     // 2.20.4: Bryx pop-ups caught by the Admin PC's helper (helper\station93-helper.ps1) arrive in their own file
-    try { const bf = (await find(`name='bryx-notifications.json' and '${cfg.syncId}' in parents`))[0]; if (bf && bf.modifiedTime !== cfg.bryx_mod) { const bj = await getJSON(bf.id); got += mergeShared({bryx_notifications: (bj.items || []).filter((it) => it && it.id).map((it) => Object.assign({_mod: it.at || ''}, it))}); cfg.bryx_mod = bf.modifiedTime; } } catch (e) { if (e.code === 'auth') throw e; }
+    try { const bf = (await find(`name='bryx-notifications.json' and '${cfg.syncId}' in parents`))[0]; if (bf && bf.modifiedTime !== cfg.bryx_mod) { const bj = await getJSON(bf.id); got += mergeShared({bryx_notifications: (bj.items || []).filter((it) => it && it.id).map((it) => Object.assign({_mod: it.at || ''}, it))}); cfg.bryx_mod = bf.modifiedTime; await bryxAuto(); } } catch (e) { if (e.code === 'auth') throw e; }
     clearDueReminders();   // reminders clear themselves at the first sync after they end, the same day (2.19.0)
     let mine = sharedPayload();
     if (sigOf(mine) !== cfg.shared_sig) {
@@ -1125,6 +1126,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       }
     }
     outbox = []; store.set('outbox', outbox); dirty = false; store.set('dirty', false); saveCfg(); sharedReady = true;
+    setTimeout(() => { respAuto(); }, 0);
     return got;
   }
   // ----- device settings shared by all devices (a separate small Drive file, never read by Claude): the Google Maps key -----
@@ -1214,11 +1216,89 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const ok = [new RegExp('^\\s*dmarc=pass\\b.*\\bheader\\.from=' + D, 'i'), new RegExp('^\\s*dkim=pass\\b.*\\bheader\\.(?:i=[^\\s@]*@|d=)' + D, 'i'), new RegExp('^\\s*spf=pass\\b.*\\bsmtp\\.mailfrom=(?:[^\\s@]*@)?' + D, 'i')];
     return g.split(';').some((part) => ok.some((re) => re.test(part)));
   }
+  // 2.29.0: one place makes a call from a Bryx dispatch - the Gmail watch and the PC helper's pop-ups both use it.
+  // Returns the new call's id, or '' when the dispatch is already a call (same Bryx incident or CAD #) or its number is taken.
+  // The PC pop-up and the Bryx email carry different ids for the same dispatch, so a call made by one is also matched by street
+  // and time (same street, within 20 min). The email then fills in what the pop-up lacked instead of making a second call.
+  const streetKey = (a) => String(a || '').toUpperCase().split(' - ')[0].replace(/^\d+[A-Z]?\s+/, '').replace(/,.*$/, '').replace(/[^A-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  function bryxTwin(d, when) {
+    const k = streetKey(d.area); if (!k) return null;
+    return Object.values(S.reports).find((r) => { if (!r || r.test || streetKey(r.area) !== k || (r.bryx_popup ? !!d.popup : !d.popup)) return false;
+      const t = new Date(`${r.date}T${r.time || '00:00'}:00`); return !isNaN(t) && Math.abs(t - when) <= 20 * 60000; }) || null;
+  }
+  async function bryxCall(d, when, by, from) {
+    const all = Object.values(S.reports);
+    if (all.some((r) => (d.incident && r.bryx_incident === d.incident) || (d.popup && r.bryx_popup === d.popup) || (d.cad && r.cad === d.cad))) return '';   // already a call
+    const twin = bryxTwin(d, when);
+    if (twin) {
+      if (!d.popup) {   // the email for a call the pop-up already started: add what the pop-up could not give
+        const z = d.la && d.lo && window.NerisZones ? window.NerisZones.lookup(d.la, d.lo, d.area) : null; const up = {bryx_incident: d.incident || twin.bryx_incident || '', _mod: nowISO(), _by: 'tablet'};
+        if (d.la && d.lo && !twin.la) Object.assign(up, {la: d.la, lo: d.lo}, z ? {zone: z.district === 'OUT' ? (z.zone_field || z.zone) + ' (OUT)' : z.zone, district: z.district, zone_note: z.why, zone_source: 'Proposed'} : {});
+        if (d.units) up.units = [...new Set(units(twin.units).concat(units(d.units)))].join(', ');
+        if (d.cad && twin.cad_provisional && d.cad !== twin.cad) up.needs = `CAD # from the Bryx email is ${d.cad} - change this call's CAD # to it`;
+        up.history = (twin.history || []).concat([{at: nowISO(), by, items: [`matched ${from}${d.cad ? ' (CAD ' + d.cad + ')' : ''} - added its details`]}]).slice(-40);
+        await put('reports/' + twin.id, up, true);
+        if (up.needs) addNotices([`Bryx: call ${twin.num} - the email gives CAD ${d.cad}; change the call's CAD # to it`]);
+      }
+      return '';
+    }
+    const num = d.cad ? Number(d.cad.slice(-3)) : Math.max(0, ...all.filter((r) => !r.test).map((r) => r.num || 0)) + 1;
+    const id = String(num); if (S.reports[id]) { addNotices([`Bryx: dispatch ${d.cad || ''} (${d.type}, ${d.area}) not added - call ${num} is already used${S.reports[id].cad_provisional ? ' by a call with a guessed CAD #' : ''}. Check the CAD #s.`]); return ''; }
+    const z = d.la && d.lo && window.NerisZones ? window.NerisZones.lookup(d.la, d.lo, d.area) : null;
+    const pad = (n) => String(n).padStart(2, '0');
+    const rec = {id, cad: d.cad || `2026-${String(num).padStart(8, '0')}`, num, date: `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`, time: `${pad(when.getHours())}:${pad(when.getMinutes())}`,
+      type: d.type, ntypes: [], area: d.area, la: d.la, lo: d.lo, zone: z ? (z.district === 'OUT' ? (z.zone_field || z.zone) + ' (OUT)' : z.zone) : '—', district: z ? z.district : 'ARGYLE', zone_note: z ? z.why : '', zone_source: 'Proposed',
+      loc: '', locmods: [], unitcrew: [], units: d.units, crew: '', oic: lastName(ME) || 'Bishop', assigned_to: ME || 'Alex Bishop', stage: 'Needs info',
+      needs: d.cad ? 'Crew, notes, narrative' : 'Confirm the CAD # in the Bryx app', cad_provisional: !d.cad, bryx_incident: d.popup ? '' : d.incident, bryx_popup: d.popup || '', bryx_box: d.box, notes: '', narrative: '', requests: [],
+      _mod: nowISO(), _by: 'tablet', history: [{at: nowISO(), by, items: [`created from ${from}${d.cad ? '' : ' - CAD # not assigned yet, number is a guess'}`]}]};
+    S.reports[id] = rec; await put('reports/' + id, rec);
+    pop('call', `New call ${num}${d.cad ? '' : ' (CAD # to confirm)'}`, [d.type, d.area].filter(Boolean).join(' · '), id);
+    addNotices([`Bryx: new call ${num}${d.type ? ' - ' + d.type : ''}${d.area ? ', ' + d.area : ''}${d.cad ? '' : ' (CAD # not assigned yet - confirm in Bryx)'}`]);
+    return id;
+  }
+  // 2.29.0: a Bryx pop-up caught by the PC helper starts the call at once on every device: the call is made from the pop-up
+  // (type, dispatch code, street, units, box), the dispatch tones sound and the call is read out, and the Response opens in the
+  // Drafting desk on every signed-in device. Only pop-ups from the last 15 minutes. Mandatory - there is no off switch.
+  const BRYX_AUTO_MIN = 15;
+  let bryxQ = [];
+  function bryxFromPopup(n) {
+    const u = String(n.units || ''); const box = (/\bB:\s*([A-Z0-9-]+)/i.exec(u) || [])[1] || ''; const code = (/\bT:\s*(\d{1,2}[A-EOΩ]\d{0,2})\b/i.exec(u) || [])[1] || '';
+    const units = u.split(/\s+-\s+B:/)[0].replace(/\s+-\s*$/, '').trim();
+    const title = String(n.type || '').toLowerCase().replace(/\b[a-z]/g, (x) => x.toUpperCase()).trim();
+    const area = String(n.area || '').replace(/^\d+[A-Z]?\s+/, '').replace(/,\s*[A-Z][A-Z .'-]*$/, '').trim();   // no house number, no city
+    return {cad: /^2026-\d{8}$/.test(n.cad || '') ? n.cad : '', incident: '', popup: String(n.id || ''), type: title ? title + (code ? ` (${code.toUpperCase()})` : '') : code.toUpperCase(), category: '', area, units, box, la: null, lo: null};
+  }
+  // 2.29.0: response mode on every device - a fresh Bryx call (made here or arriving from another device) sounds the tones,
+  // is read out and opens the Response. Not optional.
+  let respQ = [];
+  const bryxFresh = (r) => { if (!r || r.test || r.cleared_at || LOCKED_ST(r.stage)) return false; const t = new Date(`${r.date}T${r.time || '00:00'}:00`); return !isNaN(t) && Date.now() - t.getTime() < BRYX_AUTO_MIN * 60000 && t.getTime() - Date.now() < 5 * 60000; };
+  async function activateResp(id) {
+    const r = S.reports[id]; if (!r || r.cleared_at) return;
+    const done = new Set(cfg.resp_auto_seen || []); if (done.has(id + '|' + (r.bryx_popup || r.bryx_incident || r.cad))) return; done.add(id + '|' + (r.bryx_popup || r.bryx_incident || r.cad)); cfg.resp_auto_seen = [...done].slice(-100); saveCfg();
+    cfg.notify_armed = true; await flushPops(); setTimeout(() => { if (!alerted.has(id)) alertCall(id, true); }, 60);   // tones + read-out once
+    const act = store.get('resp', ''); if (act && act !== id && S.reports[act] && !S.reports[act].cleared_at) { store.set('respOffer', id); offerRespond(); toast(`New call ${r.num} - you are still on call ${S.reports[act].num}`); return; }
+    if (document.body.classList.contains('locked')) { pendingResp = id; return; }
+    openResponse(id);
+  }
+  async function respAuto() { const q = respQ; respQ = []; const id = q.filter((x) => S.reports[x] && bryxFresh(S.reports[x])).pop(); if (id) await activateResp(id); }
+  async function bryxAuto() {
+    const q = bryxQ; bryxQ = []; if (!q.length) return;
+    if (!sharedReady) { bryxQ = q.concat(bryxQ); return; }
+    const done = new Set(cfg.bryx_auto_seen || []); let last = '';
+    for (const n of q) {
+      const key = String(n.id || ''); if (!key || done.has(key)) continue; done.add(key);
+      const at = new Date(n.at || n._mod || 0); if (isNaN(at) || Date.now() - at.getTime() > BRYX_AUTO_MIN * 60000) continue;
+      const id = await bryxCall(bryxFromPopup(n), at, 'Bryx pop-up (PC helper)', 'the Bryx pop-up caught on the PC');
+      if (id) last = id;
+    }
+    cfg.bryx_auto_seen = [...done].slice(-200); saveCfg();
+    if (last) { await syncNow(false); await activateResp(last); }   // push the new call to the shared file now, then respond
+  }
   async function checkBryx(manual) {
     if (!cfg.bryx_watch || bryxBusy || !navigator.onLine) return;
     if (!sharedReady) return;   // 2.12.2: never add calls before this device has the shared file - otherwise numbers already in use look free
     if (!tokenOk() || !hasGmail()) { if (manual) { if (!(await signIn())) return; if (!hasGmail()) { cfg.bryx_err = 'Gmail permission was not given'; saveCfg(); renderSettings(); return; } } else return; }
-    bryxBusy = true; let made = 0;
+    bryxBusy = true; let made = 0, lastMade = '';
     try {
       const list = (await (await gd(`${GM}/messages?maxResults=15&q=${encodeURIComponent('from:no-reply@bryx.com newer_than:1d')}`)).json()).messages || [];
       const seen = new Set(cfg.bryx_seen || []); const first = !cfg.bryx_seen;
@@ -1229,23 +1309,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         const d = parseBryx(mailText(msg.payload)); if (!d) continue;
         const when = d.when || new Date(Number(msg.internalDate) || Date.now());
         if (Date.now() - when.getTime() > (first ? 6 : 24) * 3600000) continue;          // older dispatches are left to the hourly sync
-        const all = Object.values(S.reports);
-        if (all.some((r) => (d.incident && r.bryx_incident === d.incident) || (d.cad && r.cad === d.cad))) continue;   // already on the tablet
-        const num = d.cad ? Number(d.cad.slice(-3)) : Math.max(0, ...all.filter((r) => !r.test).map((r) => r.num || 0)) + 1;
-        const id = String(num); if (S.reports[id]) { addNotices([`Bryx: dispatch ${d.cad || ''} (${d.type}, ${d.area}) not added - call ${num} is already used${S.reports[id].cad_provisional ? ' by a call with a guessed CAD #' : ''}. Check the CAD #s.`]); continue; }
-        const z = d.la && d.lo && window.NerisZones ? window.NerisZones.lookup(d.la, d.lo, d.area) : null;
-        const pad = (n) => String(n).padStart(2, '0');
-        const rec = {id, cad: d.cad || `2026-${String(num).padStart(8, '0')}`, num, date: `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`, time: `${pad(when.getHours())}:${pad(when.getMinutes())}`,
-          type: d.type, ntypes: [], area: d.area, la: d.la, lo: d.lo, zone: z ? (z.district === 'OUT' ? (z.zone_field || z.zone) + ' (OUT)' : z.zone) : '—', district: z ? z.district : 'ARGYLE', zone_note: z ? z.why : '', zone_source: 'Proposed',
-          loc: '', locmods: [], unitcrew: [], units: d.units, crew: '', oic: lastName(ME) || 'Bishop', assigned_to: ME || 'Alex Bishop', stage: 'Needs info',
-          needs: d.cad ? 'Crew, notes, narrative' : 'Confirm the CAD # in the Bryx app', cad_provisional: !d.cad, bryx_incident: d.incident, bryx_box: d.box, notes: '', narrative: '', requests: [],
-          _mod: nowISO(), _by: 'tablet', history: [{at: nowISO(), by: 'Bryx watch (tablet)', items: [`created from the Bryx dispatch email${d.cad ? '' : ' - CAD # not assigned yet, number is a guess'}`]}]};
-        S.reports[id] = rec; await put('reports/' + id, rec); made++;
-        pop('call', `New call ${num}${d.cad ? '' : ' (CAD # to confirm)'}`, [d.type, d.area].filter(Boolean).join(' · '), id);
-        addNotices([`Bryx: new call ${num}${d.type ? ' - ' + d.type : ''}${d.area ? ', ' + d.area : ''}${d.cad ? '' : ' (CAD # not assigned yet - confirm in Bryx)'}`]);
+        { const nid = await bryxCall(d, when, 'Bryx watch (tablet)', 'the Bryx dispatch email'); if (nid) { made++; lastMade = nid; } }
       }
       cfg.bryx_seen = [...seen].slice(-200); cfg.bryx_at = nowISO(); cfg.bryx_err = ''; if (made) cfg.bryx_last = nowISO(); saveCfg();
-      if (made) { cfg.notify_armed = true; await flushPops(); offerRespond(); }
+      if (made) { setTimeout(async () => { await syncNow(false); if (S.reports[lastMade] && bryxFresh(S.reports[lastMade])) activateResp(lastMade); else { cfg.notify_armed = true; await flushPops(); offerRespond(); } }, 0); }
       if (manual) toast(made ? `${made} new call${made > 1 ? 's' : ''} from Bryx` : 'No new Bryx dispatches');
     } catch (e) {
       cfg.bryx_err = /accessNotConfigured|has not been used|is disabled/i.test(e.message) ? 'The Gmail API is turned off in the Google Cloud project - see the link below' : e.code === 403 ? 'Gmail permission missing - tap Turn on again' : e.message; saveCfg();
@@ -1290,6 +1357,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const on = !!cfg.bryx_watch, ok = on && hasGmail();
     const line = (k, v2) => el('div', {class: 'row'}, el('span', {class: 'note', style: 'min-width:170px', text: k}), el('span', {text: v2}));
     return el('div', {class: 'sec'}, el('h3', {text: 'Bryx dispatch watch'}),
+      el('p', {class: 'note', text: `Bryx calls start response mode on every signed-in device: a Bryx pop-up caught by the Admin PC's helper (or a Bryx email) becomes a call, and each open device checks Drive every 5 seconds (15 in the background), sounds the dispatch tones, reads the call out and opens the Response in the Drafting desk. Calls older than ${BRYX_AUTO_MIN} minutes don't. A pop-up's CAD # is a guess until you confirm it.`}),
       el('p', {class: 'note', text: 'While this app is open (or was used in the last few minutes) it checks Gmail every minute for Bryx dispatch emails and puts each new call on the Calls list right away, with a pop-up and the Respond bar. It keeps the time, CAD ID, call type, street, units, box and coordinates - never the dispatch narrative. The hourly sync still runs as the backup and will not make a second copy.'}),
       line('Status', !on ? 'Off' : !tok ? 'On - signs in at your next touch' : ok ? 'On' : 'On - needs Gmail permission (tap Turn on)'),
       line('Last check', cfg.bryx_at ? fmtWhen(cfg.bryx_at) : '—'), line('Last new call', cfg.bryx_last ? fmtWhen(cfg.bryx_last) : '—'),
@@ -3132,6 +3200,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); applyAdmin(); closeModal(); setMode('signin', reason); }
   function unlockApp(u) { setTimeout(maybeWhatsNew, 700); setTimeout(runDevOrder, 2500); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; waitUntil = 0; pin.fails = 0; pin.total = 0; pin.wait = 0; saveLockout(); lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
     if (pendingOpen) { const id = pendingOpen; pendingOpen = ''; setTimeout(() => openFromPop(id), 50); }
+    if (pendingResp) { const id = pendingResp; pendingResp = ''; setTimeout(() => { if (S.reports[id] && !S.reports[id].cleared_at) openResponse(id); }, 120); }
     if (new URLSearchParams(location.search).get('tv') === '1' && !$('#tvHost')) setTimeout(openTV, 400); }
   function shake(t) { GT.form.classList.remove('shake'); void GT.form.offsetWidth; GT.form.classList.add('shake'); GT.msg.textContent = t; }
   function slow() { const now = Date.now(); if (now < waitUntil) { GT.msg.textContent = `Too many tries - wait ${Math.ceil((waitUntil - now) / 1000)} s.`; return true; } return false; }
@@ -3346,6 +3415,20 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   syncNow(false);
   setInterval(() => { if (document.visibilityState === 'visible') checkBryx(false); }, 60000); setTimeout(() => checkBryx(false), 4000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkBryx(false); });
+  // 2.29.0: dispatch watch - every 5 s on screen (15 s in the background) one small Drive query asks whether the Bryx pop-up file
+  // or the shared file changed; if so this device syncs at once, so a new Bryx call reaches every signed-in device within seconds.
+  let fastAt = 0, fastBusy = false;
+  async function fastWatch() {
+    const gap = document.visibilityState === 'visible' ? 5000 : 15000; if (fastBusy || syncing || Date.now() - fastAt < gap) return; fastAt = Date.now();
+    if (!navigator.onLine || !tokenOk() || !cfg.syncId || (hasVault() && !vaultReady)) return;
+    fastBusy = true;
+    try {
+      const fs = (await (await gd(`${API}/files?q=${encodeURIComponent(`(name='bryx-notifications.json' or name='${SHARED}') and '${cfg.syncId}' in parents and trashed=false`)}&fields=files(id,name,modifiedTime)&pageSize=10`)).json()).files || [];
+      const b = fs.find((f) => f.name === 'bryx-notifications.json'), sh = fs.find((f) => f.name === SHARED && (!cfg.sharedId || f.id === cfg.sharedId));
+      if ((b && b.modifiedTime !== cfg.bryx_mod) || (sh && sh.modifiedTime !== cfg.shared_mod)) { lastTry = Date.now(); await syncNow(false); }
+    } catch (e) { /* the regular sync reports problems */ } finally { fastBusy = false; }
+  }
+  setInterval(fastWatch, 2500);
   let lastTry = 0; const tick = () => { const gap = document.visibilityState === 'visible' ? 2 * 60000 : 5 * 60000; if (Date.now() - lastTry >= gap) { lastTry = Date.now(); syncNow(false); } };
   setInterval(tick, 30000);
   window.addEventListener('online', () => syncNow(false));

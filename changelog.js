@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.29.0', date: '2026-12-06', title: 'Bryx calls start response mode on every device', items: [
+    "Bryx calls now put every signed-in device into response mode. When the Admin PC's helper catches a Bryx pop-up, the call is made from it at once: call type with its dispatch code (e.g. Seizure (32B03)), street, units and box.",
+    "Forced sync: every open device checks Drive every 5 seconds (15 in the background), and the Admin PC's helper now scans for Bryx pop-ups every 2 seconds (was 5) for a new Bryx pop-up or a changed shared file and syncs at once, so the call reaches all devices within seconds instead of up to 2-5 minutes.",
+    "On each device the dispatch tones sound, the call is read out and the Response opens in the Drafting desk. A locked device opens it right after you unlock; a device already on another call offers the new one instead of switching. Mandatory - there is no off switch. Calls older than 15 minutes don't trigger it.",
+    "A pop-up has no CAD #, so the number is a guess until you confirm it. When the Bryx email for the same dispatch arrives (same street, within 20 minutes) it adds the map position and units and tells you the real CAD # instead of making a second call. A call made from a Bryx email also starts response mode on every device."]},
   {v: '2.28.3', date: '2026-12-06', title: 'No A903 transport', items: [
     "Drafting desk, EMS detail: no \"Transported by A903\" anywhere - A903 does not transport. The Transporting unit hint now reads MD4.",
     "Any dropdown whose saved value is no longer a choice (for example an old \"Transported by A903\", or an answer changed by the FireWorks match in 2.28.2) still shows it, marked \"no longer a choice\", until you pick another option. Nothing is wiped silently."]},
