@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.28.2', date: '2026-12-06', title: 'Drafting desk matches FireWorks', items: [
+    'Drafting desk answers now match the FireWorks Incident Info page exactly: Action & Tactics (every FireWorks category and option, including Emergency Medical Care > Patient Assessment and No Action > Staged / Standby), Emergency / Non Emergency, Risk Category, Shift, District (01-04, ARGYLE, OUT), Zone (EAST, NORTH, OUT, SOUTH, WEST) and Mutual Aid (Aid Given, Aid Received, None). Lists that are not in FireWorks (alarm level, fire cause, area of origin, detectors, EMS disposition, unit role) were removed. Older desk actions convert to the matching FireWorks option where one exists.']},
   {v: '2.28.1', date: '2026-12-06', title: 'Fire detail only for fire calls', items: [
     "Drafting desk: the Fire detail section (cause, area of origin, loss estimate, acres, detectors) stays hidden unless a Fire incident type is picked. Anything typed there earlier is kept, but it is left out of the built narrative while no Fire type is set."]},
   {v: '2.28.0', date: '2026-12-06', title: 'Response strip in the Dispatch card · add / remove crew and apparatus', items: [

@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.28.2 - Drafting desk matches FireWorks (2026-12-06)
+
+- Drafting desk answers now match the FireWorks Incident Info page exactly: Action & Tactics (every FireWorks category and option, including Emergency Medical Care > Patient Assessment and No Action > Staged / Standby), Emergency / Non Emergency, Risk Category, Shift, District (01-04, ARGYLE, OUT), Zone (EAST, NORTH, OUT, SOUTH, WEST) and Mutual Aid (Aid Given, Aid Received, None). Lists that are not in FireWorks (alarm level, fire cause, area of origin, detectors, EMS disposition, unit role) were removed. Older desk actions convert to the matching FireWorks option where one exists.
+
 ## 2.28.1 - Fire detail only for fire calls (2026-12-06)
 
 - Drafting desk: the Fire detail section (cause, area of origin, loss estimate, acres, detectors) stays hidden unless a Fire incident type is picked. Anything typed there earlier is kept, but it is left out of the built narrative while no Fire type is set.

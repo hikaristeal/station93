@@ -7,12 +7,31 @@
 
   const EOR = 'EOR:ABishop#968';
   const TO = 'reports.avfd@gmail.com';
+  // 2.28.2: exactly the FireWorks Incident Info > Action & Tactics options (read from FireWorks 12/06/2026) - nothing added
   const ACTIONS = {
-    'Fire': ['Water applied', 'Interior fire attack', 'Ventilation', 'Overhaul', 'Salvage', 'Exposure protection', 'Hydrant established', 'RIT stood by', 'Wildland line built'],
-    'EMS': ['Patient care - BLS', 'Patient care - ALS assist', 'Patient refusal', 'Lift assist', 'Assist to family'],
-    'Rescue': ['Extrication - hydraulic', 'Extrication - hand tools', 'Vehicle stabilization', 'Primary search', 'Secondary search', 'Water rescue'],
-    'Service / hazard': ['Hazard removed', 'Lockout', 'Smoke alarm check', 'Utility secured', 'Traffic control', 'Standby', 'Absorbent applied', 'Air monitoring']
+    'No Action': ['Cancelled', 'No Incident Found', 'Staged / Standby'],
+    'Command And Control': ['Accountability Officer Assigned', 'Establish Incident Command', 'Incident Assessment (360 Degree Visualization) Completed', 'Notify Other Agencies', 'PIO Assigned', 'Rapid Intervention Established', 'Safety Officer Assigned'],
+    'Containment': ['Outside Fire Suppression - Dozer Fuel Break', 'Outside Fire Suppression - Hand Crew Fuel Break'],
+    'Control Utilities': ['Control Utilities'],
+    'Emergency Medical Care': ['No Patient / EMS Support', 'Patient Assessment', 'Patient Referral', 'Provide Advanced Life Support (ALS)', 'Provide Basic Life Support (BLS)', 'Provide Transport'],
+    'Forcible Entry': ['Forcible Entry'],
+    'Hazardous Situation Mitigation': ['Atmospheric Monitoring (Exterior / Fenceline)', 'Atmospheric Monitoring (Interior)', 'Decontamination', 'Earth Stabilization', 'Leak Stop', 'Remove Hazard', 'Spill Control', 'Structure Stabilization', 'Take Samples', 'Vehicle Electrical Disconnection', 'Vehicle Stabilization'],
+    'Information Enforcement': ['Enforce Code Or Law', 'Provide Public Information', 'Refer To Proper AHJ'],
+    'Investigation': ['Investigation'],
+    'Ladders': ['Aerial Ladder Use', 'Ground Ladder Use'],
+    'Non Structure Search': ['Body Recovery', 'Search Area of Collapse', 'Search Underground Infrastructure (Cave / Mine)', 'Search Waterway', 'USAR K9 Search', 'Wide Area / Outdoor Search'],
+    'Personnel Contamination Reduction': ['Clean Cab Transport', 'On-Scene Contamination Reduction', 'PPE Washed Post-Incident'],
+    'Provide Equipment': ['Provide Drone / Video Equipment', 'Provide Electrical Power', 'Provide Light', 'Provide Special Equipment'],
+    'Provide Evacuation Support': ['Connected Interior Spaces', 'Large Area', 'Nearby Buildings', 'Remote Interior Spaces'],
+    'Provide Services': ['Assist Animal', 'Assist Uninjured Person', 'Control Crowd', 'Control Traffic', 'Damage Assessment', 'Establish Landing Zone', 'Provide Apparatus/Water', 'Remove Water', 'Restore/Reset Alarm System', 'Restore Sprinkler System', 'Secure Property', 'Shut Down Alarm', 'Shut Down Sprinkler System'],
+    'Salvage And Overhaul': ['Salvage And Overhaul'],
+    'Search Structure': ['Door Initiated Search - Prior To Suppression', 'Door Initiated Search - During Suppression', 'Door Initiated Search - Post Suppression', 'Window Initiated Search - Prior To Suppression', 'Window Initiated Search - During Suppression', 'Window Initiated Search - Post Suppression'],
+    'Suppression': ['Outside Fire Suppression - Establish Fire Lines', 'Outside Fire Suppression - Backburn', 'Outside Fire Suppression - Confinement', 'Outside Fire Suppression - Structure Protection', 'Outside Fire Suppression - Fire Control / Extinguishment', 'Outside Fire Suppression - Fire Retardant Drop From Aircraft', 'Outside Fire Suppression - Water Drop', 'Structural Fire Suppression - Interior', 'Structural Fire Suppression - Exterior', 'Structural Fire Suppression - Exterior and Interior'],
+    'Ventilation': ['Horizontal - Prior To Suppression', 'Horizontal - During Suppression', 'Horizontal - Post Suppression', 'Hydraulic - Prior To Suppression', 'Hydraulic - During Suppression', 'Hydraulic - Post Suppression', 'Positive Pressure - Prior To Suppression', 'Positive Pressure - During Suppression', 'Positive Pressure - Post Suppression', 'Vertical - Prior To Suppression', 'Vertical - During Suppression', 'Vertical - Post Suppression']
   };
+  const ACT_ALL = [].concat(...Object.values(ACTIONS));
+  const OLD_ACT = {'Lift assist': 'Assist Uninjured Person', 'Standby': 'Staged / Standby', 'Patient care - BLS': 'Provide Basic Life Support (BLS)', 'Patient care - ALS assist': 'Provide Advanced Life Support (ALS)', 'Hazard removed': 'Remove Hazard', 'Traffic control': 'Control Traffic', 'Vehicle stabilization': 'Vehicle Stabilization'};
+  const fwActs = (list) => (list || []).map((a) => OLD_ACT[a] || a).filter((a, i, arr) => ACT_ALL.includes(a) && arr.indexOf(a) === i);
   const SECTIONS = [['dk-basics', 'Call'], ['dk-times', 'Times'], ['dk-class', 'Classification'], ['dk-location', 'Location'], ['dk-units', 'Units & crew'], ['dk-narrative', 'Narrative']];
   const STAGE_TONE = {'Needs info': 'warn', 'Under Review': 'e', 'Draft staged': 'n', 'Awaiting C9': 'n', 'Ready to Complete': 'ok', 'Blocked': 'bad', "Other's report": 'out', 'Completed': 'out'};
   const PRIVATE = ['narrative', 'notes', 'ems', 'findings', 'outcome_text'];   // kept in the locked vault on the device, like notes
@@ -65,9 +84,9 @@
     if (!r.times) { times.dispatch = (r.time || '').slice(0, 5); times.enroute = hhmmOf(resp.enroute); times.onScene = hhmmOf(resp.onscene); times.cleared = hhmmOf(resp.cleared || r.cleared_at); }
     const deptUnits = deptList();
     return {
-      id: r.id, cad: r.cad || '', num: r.num || '', date: r.date || '', type: r.type || '', alarm: r.alarm || '', stage: r.stage || 'Needs info', needs: r.needs || '', test: !!r.test,
-      district: r.district || 'ARGYLE', zone: r.zone && r.zone !== '—' ? r.zone : '', zone_note: r.zone_note || '', aid: r.aid || '', aid_agency: r.aid_agency || '',
-      times, ntypes: (r.ntypes || []).slice(0, 3), loc: r.loc || '', locmods: r.locmods || [], actions: (r.actions || []).slice(),
+      id: r.id, cad: r.cad || '', num: r.num || '', date: r.date || '', type: r.type || '', alarm: r.alarm || '', emergency: r.emergency || '', risk: r.risk || '', shift: r.shift || '', stage: r.stage || 'Needs info', needs: r.needs || '', test: !!r.test,
+      district: r.district || 'ARGYLE', zone: r.zone && r.zone !== '—' ? String(r.zone).replace(/\s*\(OUT\)$/, '') : '', zone_note: r.zone_note || '', aid: ({'Aid given': 'Aid Given', 'Aid received': 'Aid Received', 'Automatic aid': 'Aid Received'})[r.aid] || r.aid || '', aid_agency: r.aid_agency || '',
+      times, ntypes: (r.ntypes || []).slice(0, 3), loc: r.loc || '', locmods: r.locmods || [], actions: fwActs(r.actions),
       area: r.area || '', cross: r.cross || '', la: r.la == null ? '' : String(r.la), lo: r.lo == null ? '' : String(r.lo), occupancy: r.occupancy || '', stories: r.stories || '',
       fire: Object.assign({cause: '', origin: '', damage: '', detectors: '', acres: ''}, r.fire || {}),
       ems: Object.assign({patients: '', age: '', vitals: '', outcome: '', transport: ''}, r.ems || {}),
@@ -83,7 +102,7 @@
     const others = A.units(x.others);
     const uc = x.unitcrew.filter((u) => u.unit);
     return {
-      date: x.date, type: x.type.trim(), alarm: x.alarm, district: x.district, zone: zone ? (x.district === 'OUT' && !/\(OUT\)/.test(zone) ? zone + ' (OUT)' : zone) : '—', zone_note: x.zone_note,
+      date: x.date, type: x.type.trim(), alarm: x.alarm, emergency: x.emergency, risk: x.risk, shift: x.shift, district: x.district, zone: zone ? (x.district === 'OUT' && !/\(OUT\)/.test(zone) ? zone + ' (OUT)' : zone) : '—', zone_note: x.zone_note,
       aid: x.aid, aid_agency: x.aid_agency.trim(), times: clone(x.times), ntypes: x.ntypes.slice(0, 3), loc: x.loc, actions: x.actions.slice(),
       area: x.area.trim().replace(/^\d+[A-Z]?\s+/, ''), cross: x.cross.trim(), la: x.la === '' ? null : Number(x.la), lo: x.lo === '' ? null : Number(x.lo), occupancy: x.occupancy.trim(), stories: String(x.stories || '').trim(),
       fire: clone(x.fire), ems: clone(x.ems), unitcrew: clone(uc), units: uc.map((u) => u.unit).concat(others).join(', '), crew: A.crewTextOf(uc), oic: x.oic.trim(),
@@ -162,9 +181,7 @@
     rules.forEach((x, i) => add('rule' + i, x.t, x.lvl === 'fix' ? 'req' : 'quality', false, /narrative|EOR|typo|name|birth/i.test(x.t) ? 'dk-narrative' : /crew|OIC|AS904/i.test(x.t) ? 'dk-units' : /zone|street/i.test(x.t) ? 'dk-location' : 'dk-basics', x.lvl === 'fix' ? 'App rule' : 'App rule - check'));
 
     const fire = d.ntypes.some((k) => k.startsWith('FIRE@@')); const structure = d.ntypes.some((k) => k.includes('STRUCTURE_FIRE'));
-    add('cause', 'Cause recorded (fire calls)', 'neris', !fire || !!d.fire.cause, 'dk-location');
     add('damage', 'Loss estimate (fire calls)', 'neris', !fire || !!d.fire.damage, 'dk-location');
-    add('detectors', 'Detector status (structure calls)', 'neris', !structure || !!d.fire.detectors, 'dk-location');
     add('aid', 'Aid given / received noted', 'neris', d.district === 'ARGYLE' || !!d.aid, 'dk-basics', d.district === 'ARGYLE' ? '' : 'Aid given to another district needs the agency');
     return out;
   }
@@ -244,13 +261,14 @@
         card('dk-basics', '01 · Dispatch', 'Call details', 'The CAD # and date come from Bryx. Change the CAD on the call itself.',
           h('div', {class: 'fgrid'},
             field('CAD #', 'cad', {readonly: true, tabindex: '-1', class: 'locked'}), field('Call #', 'num', {readonly: true, tabindex: '-1', class: 'locked'}), field('Call date', 'date', {type: 'date'}),
-            field('Alarm level', 'alarm', {options: [['', '—'], 'Single company', 'Full assignment', 'Working fire', 'Second alarm', 'Mutual aid response', 'Standby']}),
+            field('Emergency / Non Emergency', 'emergency', {options: [['', '—'], 'Emergency', 'Non Emergency']}),
+            field('Risk Category', 'risk', {options: [['', '—'], 'Low', 'Moderate', 'Significant', 'Maximum']}),
+            field('Shift', 'shift', {options: [['', '—'], 'Vol-Day', 'Vol-Night']}),
             field('Dispatch call type', 'type', {placeholder: 'Fall (17B02)'}, 'w2'),
-            field('District', 'district', {options: [['ARGYLE', 'ARGYLE'], ['OUT', 'OUT (aid given)']]}),
-            field('Zone', 'zone', {list: 'dkZones', placeholder: 'NORTH'}),
-            field('Aid', 'aid', {options: [['', '— none —'], 'Aid given', 'Aid received', 'Automatic aid', 'Mutual aid standby']}),
-            field('Aid agency / unit', 'aid_agency', {placeholder: 'LVFD, WCFR…'}, 'w3'),
-            h('datalist', {id: 'dkZones'}, ['NORTH', 'SOUTH', 'EAST', 'WEST'].map((z) => opt(z, z)))),
+            field('District', 'district', {options: [['', '—'], '01', '02', '03', '04', 'ARGYLE', 'OUT']}),
+            field('Zone', 'zone', {options: [['', '—'], 'EAST', 'NORTH', 'OUT', 'SOUTH', 'WEST']}),
+            field('Mutual Aid', 'aid', {options: [['', '—'], 'Aid Given', 'Aid Received', 'None']}),
+            field('Aid agency / unit', 'aid_agency', {placeholder: 'LVFD, WCFR…'}, 'w3')),
           h('section', {class: 'dkresp', id: 'dkResp', 'aria-label': 'Response'})),   // 2.28.0: the response strip sits at the bottom of the Dispatch card
         card('dk-times', '02 · Times', 'Response timeline', '24-hour, from the dispatch log. First look fills in from the dispatch and your response stamps.',
           h('div', {class: 'fgrid'},
@@ -276,14 +294,10 @@
             field('Occupancy', 'occupancy', {placeholder: 'Single-family dwelling'}), field('Stories', 'stories', {inputmode: 'numeric', placeholder: '1'})),
           h('fieldset', {class: 'fieldset', id: 'dkFireSet', hidden: true}, h('legend', {text: 'Fire detail'}),   // 2.28.1: shown only for a Fire incident type
              h('div', {class: 'fgrid'},
-            field('Cause', 'fire.cause', {options: [['', '— undetermined —'], 'Cooking', 'Heating', 'Electrical', 'Smoking materials', 'Open flame', 'Incendiary', 'Children playing', 'Equipment malfunction', 'Natural', 'Other']}),
-            field('Area of origin', 'fire.origin', {options: [['', '—'], 'Room of origin', 'Contents', 'Vehicle', 'Exterior', 'Chimney', 'Roof', 'Wildland', 'Other']}),
-            field('Loss estimate ($)', 'fire.damage', {inputmode: 'numeric'}), field('Acres (wildland)', 'fire.acres', {inputmode: 'decimal'}),
-            field('Detectors', 'fire.detectors', {options: [['', '—'], 'Present, operated', 'Present, did not operate', 'None present', 'Unknown']}, 'w2'))),
+            field('Loss estimate ($)', 'fire.damage', {inputmode: 'numeric'}), field('Acres (wildland)', 'fire.acres', {inputmode: 'decimal'}))),
           h('fieldset', {class: 'fieldset'}, h('legend', {text: 'EMS detail - no names, no date of birth'}), h('div', {class: 'fgrid'},
             field('Patients', 'ems.patients', {inputmode: 'numeric', placeholder: '0'}), field('Patient age', 'ems.age', {inputmode: 'numeric'}),
             field('Vitals at contact', 'ems.vitals', {placeholder: 'BP · HR · RR · SpO2'}, 'w2'),
-            field('Disposition', 'ems.outcome', {options: [['', '—'], 'No patient', 'Treated and released', 'Refused transport', 'Transported by A903', 'Transported by mutual aid', 'No patient found']}, 'w2'),
             field('Transporting unit', 'ems.transport', {placeholder: 'A903'}, 'w2')),
             h('p', {class: 'hint', text: 'Age, vitals and findings belong in the report. Never a name or date of birth. Like notes, these stay in the locked part of this device and are removed once the report is Completed.'}))),
         card('dk-units', '05 · Resources', 'Units, crew & command', 'Units and crew are the call\'s own - the same list the call sheet uses.',
@@ -402,8 +416,8 @@
   }
   function draftFromPatch(p, t) {
     const x = Object.assign({}, p, t); const out = {};
-    ['date', 'type', 'alarm', 'district', 'zone_note', 'aid', 'aid_agency', 'loc', 'area', 'cross', 'occupancy', 'stories', 'oic', 'findings', 'outcome_text', 'narrative', 'narrative_src', 'notes'].forEach((k) => { if (k in x) out[k] = x[k] == null ? '' : x[k]; });
-    if ('zone' in x) out.zone = x.zone === '—' ? '' : x.zone;
+    ['date', 'type', 'alarm', 'emergency', 'risk', 'shift', 'district', 'zone_note', 'aid', 'aid_agency', 'loc', 'area', 'cross', 'occupancy', 'stories', 'oic', 'findings', 'outcome_text', 'narrative', 'narrative_src', 'notes'].forEach((k) => { if (k in x) out[k] = x[k] == null ? '' : x[k]; });
+    if ('zone' in x) out.zone = x.zone === '—' ? '' : String(x.zone || '').replace(/\s*\(OUT\)$/, '');
     if ('la' in x) out.la = x.la == null ? '' : String(x.la); if ('lo' in x) out.lo = x.lo == null ? '' : String(x.lo);
     ['times', 'fire', 'ems', 'approvals'].forEach((k) => { if (x[k]) out[k] = Object.assign({}, d[k], x[k]); });
     if (Array.isArray(x.ntypes)) out.ntypes = x.ntypes; if (Array.isArray(x.actions)) out.actions = x.actions;
@@ -497,15 +511,14 @@
     const box = $('#dkUnits'); box.replaceChildren();
     if (!d.unitcrew.length) box.append(h('p', {class: 'hint', text: 'No units yet - add the first one below.'}));
     d.unitcrew.forEach((u, i) => {
-      const role = h('select', {'aria-label': 'Role for ' + u.unit, style: 'width:auto'}, ['Primary', 'Support', 'Aid given', 'Command', 'Standby'].map((x) => opt(x, x, (u.role || 'Primary') === x)));
-      role.addEventListener('change', () => { u.role = role.value; touch(); update(); });
+      // 2.28.2: no unit role - FireWorks has no such question
       const add = h('select', {'aria-label': 'Add a member to ' + u.unit, style: 'width:auto'}, opt('', '+ Add member'), Object.values(A.S.crew).filter((c) => c.name && !u.members.includes(c.name)).sort((a, b) => a.name.localeCompare(b.name)).map((c) => opt(c.name, c.name + (c.number && c.number !== '—' ? ` (#${c.number})` : ''))));
       add.addEventListener('change', () => { if (add.value) { u.members.push(add.value); touch(); renderUnits(); update(); } });
       const clr = h('input', {type: 'time', 'aria-label': u.unit + ' cleared', value: u.cleared || '', style: 'width:auto'});
       clr.addEventListener('input', () => { u.cleared = clr.value; touch(); });
       box.append(h('div', {class: 'unitrow'},
         h('button', {type: 'button', class: 'unitchip', title: 'Remove unit', text: u.unit + ' ×', onclick: () => { d.unitcrew.splice(i, 1); touch(); renderUnits(); update(); }}),
-        role, u.members.map((m) => h('button', {type: 'button', class: 'member', title: 'Remove', text: m + ' ×', onclick: () => { u.members = u.members.filter((x) => x !== m); touch(); renderUnits(); update(); }})), add,
+        u.members.map((m) => h('button', {type: 'button', class: 'member', title: 'Remove', text: m + ' ×', onclick: () => { u.members = u.members.filter((x) => x !== m); touch(); renderUnits(); update(); }})), add,
         h('label', {class: 'clrlbl'}, 'Cleared', clr)));
     });
     $('#dkAddUnit').replaceChildren(opt('', '+ Add unit'), ...deptList().filter((u) => !d.unitcrew.some((x) => x.unit === u)).sort().map((u) => opt(u, u)));
@@ -721,10 +734,10 @@
       h('div', {class: 'phead'}, h('div', {}, h('div', {class: 'pdept', text: 'Argyle Fire District'}), h('div', {class: 'pstation', text: 'Station 93 · Emergency Response Report'})),
         h('div', {}, h('div', {class: 'ptitle', text: d.test ? 'Test call - not a report' : 'Emergency Response Report'}), h('div', {class: 'pmeta', text: `CAD ${d.cad || '—'} · ${fmtDate(d.date)}`}))),
       h('h2', {text: 'Incident'}),
-      h('table', {}, h('tbody', {}, row('Dispatch type', d.type), row('Incident types', d.ntypes.map(typeLabel).join('; ')), row('Location type', d.loc ? A.ltLabel(d.loc) : ''), row('Alarm level', d.alarm),
+      h('table', {}, h('tbody', {}, row('Dispatch type', d.type), row('Incident types', d.ntypes.map(typeLabel).join('; ')), row('Location type', d.loc ? A.ltLabel(d.loc) : ''), row('Emergency', d.emergency), row('Risk Category', d.risk), row('Shift', d.shift),
         row('District / zone', [d.district, d.zone].filter(Boolean).join(' / ')), row('Location', [d.area, d.cross].filter(Boolean).join(' ')),
         row('Occupancy', [d.occupancy, d.stories ? d.stories + ' story' : ''].filter(Boolean).join(' · ')), row('OIC', d.oic),
-        row('Units', ucs.map((u) => `${u.unit}${u.role ? ' (' + u.role + ')' : ''}: ${u.members.join(', ') || 'no crew'}${u.cleared ? ' · cleared ' + fmt12(u.cleared) : ''}`).join('; ')),
+        row('Units', ucs.map((u) => `${u.unit}: ${u.members.join(', ') || 'no crew'}${u.cleared ? ' · cleared ' + fmt12(u.cleared) : ''}`).join('; ')),
         row('Other agencies', d.others), row('Aid', [d.aid, d.aid_agency].filter(Boolean).join(' - ')))),
       h('h2', {text: 'Times'}), h('table', {}, h('tbody', {}, ...times)), ...fire, ...ems,
       h('h2', {text: 'Actions taken'}), h('div', {text: d.actions.join(' · ') || '—'}),
