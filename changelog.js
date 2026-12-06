@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.20.6', date: '2026-12-06', title: 'Flame icon on Android', items: [
+    'The new flame icon now reaches Android home screens: new icon files so Android sees the change, plus a themed (one-color) version for Android 13 and up.']},
   {v: '2.20.5', date: '2026-12-06', title: 'New icon', items: [
     'New app icon: AVFD 93 on a flame.']},
   {v: '2.20.4', date: '2026-12-06', title: 'New PC helper for Bryx pop-ups', items: [

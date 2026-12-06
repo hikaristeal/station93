@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.20.6 - Flame icon on Android (2026-12-06)
+
+- The new flame icon now reaches Android home screens: new icon files so Android sees the change, plus a themed (one-color) version for Android 13 and up.
+
 ## 2.20.5 - New icon (2026-12-06)
 
 - New app icon: AVFD 93 on a flame.
