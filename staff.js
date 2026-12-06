@@ -380,7 +380,7 @@
     }
     if (/(draft|narrative|write|skeleton)/.test(low)) {
       if (!report) return finish('writer', 'blocked', 'No call selected', 'Pick the call when you give the order. The writer only makes a skeleton with [?] gaps.', [{by: 'Report Writer', text: 'Blocked: no call'}]);
-      return Object.assign(finish('writer', 'done', `Skeleton ready for ${numOf(report)}`, 'A skeleton with [?] gaps was saved to the call for review. It contains no facts - fill every gap from Alex\'s notes, or let Claude write it. Local staff never invents a fact and never stages an email.', [{by: 'Report Writer', text: 'Made a skeleton only'}, {by: 'QA / Safety', text: 'Skeleton has [?] by design - not stageable'}]),
+      return Object.assign(finish('writer', 'done', `Skeleton ready for ${numOf(report)}`, isT ? 'TEST - dry run. No skeleton was saved and no record changed.' : 'A skeleton with [?] gaps was saved to the call for review. It contains no facts - fill every gap from Alex\'s notes, or let Claude write it. Local staff never invents a fact and never stages an email.', [{by: 'Report Writer', text: 'Made a skeleton only'}, {by: 'QA / Safety', text: 'Skeleton has [?] by design - not stageable'}]),
         {write: isT ? null : 'skeleton'});
     }
     if (/(improve|proposal|suggest|app|fix|change)/.test(low)) {

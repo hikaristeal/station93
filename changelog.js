@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.26.1', date: '2026-12-06', title: 'Local Command Staff fixes', items: [
+    "Local Command Staff: orders and chat refuse patient details (folded in from the other session's latest changes).",
+    "Report Writer: on a test call it does a dry run only - no skeleton is saved."]},
   {v: '2.26.0', date: '2026-12-06', title: 'Local Command Staff (built in another session, merged)', items: [
     'The Command tab chat now answers on the device: a built-in rule engine (no internet, no API key) replies as the Duty Officer, Communications, Dispatch, Report Writer, QA / Safety, Logistics or App Engineer.',
     'It reads only this app\'s records: briefings, approvals, QA field checks, dispatch checks, mileage checks and reminders. It cannot read Gmail, Bryx or FireWorks, send email or Complete a report.',

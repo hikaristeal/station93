@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.26.1 - Local Command Staff fixes (2026-12-06)
+
+- Local Command Staff: orders and chat refuse patient details (folded in from the other session's latest changes).
+- Report Writer: on a test call it does a dry run only - no skeleton is saved.
+
 ## 2.26.0 - Local Command Staff (2026-12-06)
 
 - The Command tab chat now answers on the device: a built-in rule engine (no internet, no API key) replies as the Duty Officer, Communications, Dispatch, Report Writer, QA / Safety, Logistics or App Engineer.
