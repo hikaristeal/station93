@@ -1,8 +1,14 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.20.3', date: '2026-12-06', title: 'Bryx dispatch pop-ups from the PC', items: [
+    'The PC now watches the Bryx 911 pop-ups and writes what it caught into the shared file. Each catch shows in the bell and as an Android notification, with the address, units and call type.',
+    "Tap a Bryx entry to see exactly what was caught. Start call fills the new call's address and type; nothing is recorded until you save it.",
+    'Catches are kept apart in the shared file (newest 100) and can be turned off on the PC under Settings > Bryx notifications.']},
   {v: '2.20.2', date: '2026-12-03', title: 'Automatic updates', items: [
-    'Updates now install themselves when the device is quiet: locked, or idle for 2 minutes with nothing open. Your work is saved first.', 'After an update, the app re-reads the whole shared file once, so features that are new on this device (like reminders) fill in right away.', 'Older versions no longer drop parts of the shared file they do not know about.']},
+    'Updates now install themselves when the device is quiet: locked, or idle for 2 minutes with nothing open. Your work is saved first.',
+    'After an update, the app re-reads the whole shared file once, so features that are new on this device (like reminders) fill in right away.',
+    'Older versions no longer drop parts of the shared file they do not know about.']},
   {v: '2.20.1', date: '2026-12-03', title: 'Are you sure? on Dismiss and Done', items: [
     'Dismiss on a reminder and Done on a Department Tasks/Events item now ask "Are you sure?" before clearing it.']},
   {v: '2.20.0', date: '2026-12-03', title: 'Assignments and Department Tasks/Events', items: [
