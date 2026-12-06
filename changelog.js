@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.24.0', date: '2026-12-06', title: 'Calls tab becomes a status page at 6:30 AM', items: [
+    "From 6:30 AM today (12/06) the Calls tab is a status page: each call shows its stage, what it needs and its coloured status bar. Tapping a call no longer opens it, and the select boxes and bulk changes are gone.",
+    "From 6:30 AM every edit is made in the Drafting desk (Respond opens it too). Opening a call from a pop-up or the bell goes straight to the desk.",
+    "The call sheet stays for new calls. For an existing call it opens read-only from the desk's Call sheet button, for the assessment sheet and OK to Complete.",
+    "Under Review and Completed calls: Unlock with PIN in the desk to make a change (this session only)."]},
   {v: '2.23.0', date: '2026-12-06', title: 'Respond opens the Drafting desk', items: [
     "Respond now opens the call in the Drafting desk. A Response card at the top has En route, On scene and Clear call - tap to stamp the time, and the times fill the report's timeline.",
     "Clear call works as before: pick the unit, the beginning is the last row's ending, enter the ending reading (or Clear without mileage), and you're put back in service. Test calls clear with no mileage.",

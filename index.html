@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-T+0riX/8ySlpb3u2wRSoJb2jDW9iGwfJt/1Py2xaDiw=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Aj22sQKDJL8XO5H3Ex+WL/K41CXhXmU1qITk99dHZHQ=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -419,6 +419,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   .unitchip,.member{min-height:32px}
   textarea{min-height:100px}
 }
+.call.ro{grid-template-columns:64px minmax(0,1fr) auto;padding-left:16px;cursor:default}   /* 2.24.0 status-only rows */
+@media (max-width:820px){.call.ro{grid-template-columns:56px minmax(0,1fr)}}
+.statusnote{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px dashed var(--line);border-radius:var(--r);padding:8px 12px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body class="locked">
@@ -503,7 +506,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.23.0';
+  const APPV = '2.24.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -656,7 +659,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
   // tapping a pop-up opens that call (after sign-in if the app is locked)
   let pendingOpen = new URLSearchParams(location.search).get('call') || '';
-  function openFromPop(id) { if (!id) return; if (document.body.classList.contains('locked')) { pendingOpen = id; return; } if (S.reports[id]) { show('calls'); openCall(id); } else if (String(id).indexOf('bryx:') === 0) bryxOpen(id); }
+  function openFromPop(id) { if (!id) return; if (document.body.classList.contains('locked')) { pendingOpen = id; return; } if (S.reports[id]) { if (statusOnly()) openDesk(id); else { show('calls'); openCall(id); } } else if (String(id).indexOf('bryx:') === 0) bryxOpen(id); }
   // ----- Bryx pop-ups caught on the PC (Admin PC > Settings > Bryx notifications) -----
   // They arrive in the shared file as bryx_notifications and show in the bell. Nothing is created
   // until Start call is pressed - the PC only ever reports what Windows displayed.
@@ -1964,7 +1967,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   const DESK_TEXT = ['narrative', 'notes', 'findings', 'outcome_text', 'ems', 'fire', 'times', 'approvals', 'actions', 'unitcrew'];
   async function deskSave(id, patch, quiet) {
     const base = S.reports[id]; if (!base) return null;
-    if (base.locked || LOCKED_ST(base.stage)) { if (!quiet) toast(base.stage === 'Under Review' ? 'Under review - read-only until Claude hands it back' : 'Completed - read-only'); return null; }
+    if (base.locked || (LOCKED_ST(base.stage) && !deskUnlocked.has(id))) { if (!quiet) toast(base.stage === 'Under Review' ? 'Under review - read-only until Claude hands it back' : 'Completed - read-only'); return null; }
     if (patch.stage && patch.stage !== base.stage && !isOfficer()) { patch = Object.assign({}, patch); delete patch.stage; }
     const diff = Object.keys(patch).filter((k) => k in DESK_L && JSON.stringify(base[k] ?? '') !== JSON.stringify(patch[k] ?? ''));
     const n = Object.assign({}, base, patch);
@@ -1978,7 +1981,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
   const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
-    openCall: (id) => openCall(id), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox,
+    openCall: (id) => openCall(id, null, {sheet: true}), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox,
+    isUnlocked: (id) => deskUnlocked.has(id), unlock: deskUnlock,
     respStamp, respClear, activeResp: () => store.get('resp', '')});
   // ----- Exchange tab (2.22.1): every platform, Administrator profiles only -----
   const syncLog = () => store.get('synclog', []);
@@ -2028,8 +2032,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (nts.length) v.insertBefore(el('div', {class: 'sec', style: 'margin-bottom:12px'}, el('h3', {}, `From Claude (${nts.length})`, el('span', {class: 'grow'}), el('button', {type: 'button', class: 'link', text: 'Clear', onclick: () => { store.set('notices', []); renderCalls(); }})), el('ul', {class: 'hist'}, nts.slice().reverse().slice(0, 8).map((x) => el('li', {}, el('b', {text: fmtWhen(x.at) + ' '}), x.text)))), v.firstChild);
     renderList();
   }
+  // 2.24.0: from 6:30 AM Central on 12/06/2026 the Calls tab is a status page only - stage, needs and the coloured
+  // status bars. Rows no longer open the call sheet and there is no bulk edit; every edit is made in the Drafting desk.
+  const STATUS_ONLY_AT = '2026-12-06T12:30:00.000Z';
+  const statusOnly = () => new Date().toISOString() >= STATUS_ONLY_AT;
+  { const ms = Date.parse(STATUS_ONLY_AT) - Date.now(); if (ms > 0 && ms < 864e5) setTimeout(() => { picked.clear(); if (view === 'calls' && !document.querySelector('.sheet')) renderCalls(); }, ms + 500); }
   function renderList() {
-    const ql = q.toLowerCase();
+    const ql = q.toLowerCase(); const so = statusOnly(); if (so) picked.clear();
     if (filter === 'Dept') { renderDept(ql); return; }
     const rows = Object.values(S.reports).sort((a, b) => (b.num || 0) - (a.num || 0)).filter((r) => {
       if (filter === 'Tests') { if (!r.test) return false; } else if (r.test) return false; else if (filter === 'Mine') { if (!(r.assigned_to === ME && OPEN.includes(r.stage))) return false; } else if (filter) { if (r.stage !== filter) return false; } else if (!OPEN.includes(r.stage)) return false;
@@ -2037,6 +2046,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     });
     for (const id of [...picked]) if (!rows.some((r) => r.id === id)) picked.delete(id);
     const list = $('#callList'); list.replaceChildren();
+    if (so) list.setAttribute('role', 'list'); else list.removeAttribute('role');
+    if (so) list.append(el('div', {class: 'statusnote'}, el('span', {class: 'grow', text: 'Status only - each call shows its stage, what it needs and its status bar. Respond to a call, or edit one, in the Drafting desk.'}), el('button', {type: 'button', class: 'btn', text: 'Open the Drafting desk', onclick: () => show('drafting')})));
     if (!rows.length) list.append(el('div', {class: 'empty', text: 'No calls here.'}));
     for (const r of rows) {
       const cls = CLS[r.stage] || 'done'; const old = ['Needs info', 'Draft staged'].includes(r.stage) && ageDays(r) >= 7;
@@ -2044,8 +2055,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       const rv = r.stage === 'Under Review';   // locked on the list too (2.18.1): no bulk select, opens read-only
       if (rv) picked.delete(r.id);
       const cb = el('input', {type: 'checkbox', 'aria-label': rv ? `${r.num} is under review - locked` : `Select ${r.num}`, title: rv ? 'Under review - locked until Claude hands it back' : '', checked: !rv && picked.has(r.id), disabled: rv}); cb.addEventListener('click', (e) => e.stopPropagation()); cb.addEventListener('change', () => { cb.checked ? picked.add(r.id) : picked.delete(r.id); renderBulk(); });
-      list.append(el('div', {class: 'call b-' + cls + (rv ? ' lockd' : ''), role: 'button', tabindex: '0', 'aria-label': rv ? `Call ${r.num || r.id}, under review, locked` : null, onclick: () => openCall(r.id), onkeydown: (e) => { if (e.key === 'Enter') openCall(r.id); }},
-        el('label', {class: 'pick', onclick: (e) => e.stopPropagation()}, cb),
+      list.append(el('div', so ? {class: 'call ro b-' + cls + (rv ? ' lockd' : ''), role: 'listitem', 'aria-label': `Call ${r.num || r.id}, ${SL(r.stage) || 'no stage'}${r.needs ? ', needs ' + r.needs : ''}`}
+        : {class: 'call b-' + cls + (rv ? ' lockd' : ''), role: 'button', tabindex: '0', 'aria-label': rv ? `Call ${r.num || r.id}, under review, locked` : null, onclick: () => openCall(r.id), onkeydown: (e) => { if (e.key === 'Enter') openCall(r.id); }},
+        so ? null : el('label', {class: 'pick', onclick: (e) => e.stopPropagation()}, cb),
         el('div', {class: 'num'}, r.test ? 'TEST' : String(r.num || r.id), el('small', {text: r.test ? (r.cad === 'TESTREPORT' ? '#1' : /^2026-TEST\d+$/.test(r.cad) ? '#' + Number(r.cad.slice(9)) : '#' + r.cad.split('-')[1]) : fmtDate(r.date)})),
         el('div', {class: 'what'}, el('b', {text: r.type || 'Call'}), el('div', {class: 'meta'}, [r.area, r.zone && r.zone !== '—' ? r.zone : '', r.oic ? 'OIC ' + r.oic : '', nt ? ntLabel(nt) : ''].filter(Boolean).join(' · '), (() => { const k = r.test ? 0 : repeatsOf(r).length; return k >= 2 ? el('span', {class: 'reppill', text: ` · ↻ ${k + 1} calls here in 90 days`}) : null; })()), r.test || r.stage === "Other's report" ? null : stepsBar(r)),
         el('div', {class: 'right'}, el('span', {class: 'pill c-' + cls, text: (rv ? '🔒 ' : '') + (SL(r.stage) || '—')}), el('div', {class: 'needs'}, r.needs || '', old ? el('span', {class: 'age', text: ` ${ageDays(r)} days`}) : null))));
@@ -2053,7 +2065,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     renderBulk();
   }
   function renderBulk() {
-    const h = $('#bulkHost'); if (!h) return; h.replaceChildren(); if (!picked.size) return;
+    const h = $('#bulkHost'); if (!h) return; h.replaceChildren(); if (!picked.size || statusOnly()) return;
     const st = el('select', {'aria-label': 'Change stage to'}, el('option', {value: '', text: 'Change stage to…'}), STAGES.map((s) => el('option', {value: s, text: SL(s)})));
     const as = el('select', {'aria-label': 'Assign to'}, el('option', {value: '', text: 'Assign to…'}), el('option', {value: '-', text: 'Unassigned'}), Object.values(S.crew).sort((a, b) => a.name.localeCompare(b.name)).map((c) => el('option', {value: c.name, text: c.name})));
     const nd = el('input', {type: 'text', placeholder: 'What it needs (optional)'});
@@ -2125,14 +2137,22 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
 
   // ---------- call sheet ----------
-  function openCall(id, pre) {
+  // 2.24.0 (from 6:30 AM 12/06): existing calls are edited only in the Drafting desk. openCall(id) for an existing call opens
+  // the desk; the sheet is for new calls, and shows an existing call read-only only when asked ({sheet: true}) - for the
+  // assessment sheet and OK to Complete, which live there.
+  const deskUnlocked = new Set();   // Under Review / Completed calls unlocked with the PIN, this session only
+  function openDesk(id) { if ($('#sheetHost').children.length) { store.set('openCall', ''); $('#sheetHost').replaceChildren(); document.body.style.overflow = ''; } deskWant = id; show('drafting'); }
+  async function deskUnlock(id) { const r = S.reports[id]; if (!r || r.locked) return false; const ok = await askPin('Unlock this report', `${r.test ? 'Test call ' + r.cad : 'Call ' + (r.num || r.cad)} is ${r.stage === 'Under Review' ? 'under review by Claude' : 'Completed'}.`); if (ok) { deskUnlocked.add(id); toast('Unlocked for this session - changes save as you go'); } return ok; }
+  function openCall(id, pre, opt) {
+    if (id && S.reports[id] && statusOnly() && !(opt && opt.sheet)) { openDesk(id); return; }
     const orig = id ? S.reports[id] : null;
     if (orig && orig.locked) toast('Completed in FireWorks - locked. Patient details were removed from the app; FireWorks keeps the report.');
     const nextNum = Math.max(0, ...Object.values(S.reports).map((r) => r.num || 0)) + 1;
     const r = JSON.parse(JSON.stringify(orig || {id: null, num: nextNum, cad: `2026-${String(nextNum).padStart(8, '0')}`, date: new Date().toISOString().slice(0, 10), stage: 'Needs info', needs: 'Crew, notes, narrative', oic: lastName(ME), assigned_to: ME, unitcrew: [], district: 'ARGYLE'}));
     if (pre && !orig) Object.assign(r, pre);   // e.g. a Bryx pop-up caught on the PC: address and type already filled
     const dk = 'call:' + (orig ? orig.id : 'new'); store.set('openCall', orig ? orig.id : 'new');
-    const dft = !(orig && orig.locked) && keepGet(dk); let restored = false;
+    const roSheet = !!orig && statusOnly();   // 2.24.0: an existing call is read-only on the sheet
+    const dft = !(orig && orig.locked) && !roSheet && keepGet(dk); let restored = false;
     if (dft && dft.d && (!orig || String(dft.at) > String(orig._mod || ''))) { Object.assign(r, dft.d, dft.t || {}); restored = true; }
     let unitcrew = Array.isArray(r.unitcrew) ? r.unitcrew : [];
     const nextTest = () => { let n = 1; const used = new Set(Object.values(S.reports).filter((x) => x.test).map((x) => x.cad)); while (used.has(`2026-TEST${String(n).padStart(3, '0')}`)) n++; return `2026-TEST${String(n).padStart(3, '0')}`; };   // 2.21.0: test calls only; real calls use the CAD from Bryx
@@ -2249,8 +2269,20 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       (r.requests || []).length ? el('div', {class: 'row'}, r.requests.slice(-4).reverse().map((x) => el('span', {class: 'pill ' + (x.status === 'done' ? 'c-ready' : x.status === 'review' ? 'c-c9' : 'c-needs'), text: `${x.label || x.action} · ${x.status}`}))) : null));
     // History
     if ((r.history || []).length) body.append(el('details', {class: 'sec'}, el('summary', {}, el('b', {text: 'Change history'})), el('ul', {class: 'hist'}, r.history.slice().reverse().map((h) => el('li', {}, el('b', {text: `${fmtWhen(h.at)} · ${h.by}: `}), (h.items || []).join(' · '))))));
-    // Completed reports (real and test) open locked; the signed-in user's PIN unlocks them for this sheet
-    if (orig && LOCKED_ST(orig.stage)) {
+    if (roSheet) {   // 2.24.0: read-only - every edit is made in the Drafting desk; the assessment sheet and OK to Complete stay here
+      const lk = LOCKED_ST(orig.stage) || orig.locked, rev = orig.stage === 'Under Review';
+      [...sheet.querySelectorAll('.foot button, .bar button')].filter((x) => /^(Save|Save & Respond|Respond)$/.test(x.textContent)).forEach((x) => { x.hidden = true; });
+      body.inert = true; body.classList.add('ro');
+      const bar = el('div', {class: 'sec lockbar' + (rev ? ' rev' : '')},
+        el('b', {text: orig.locked ? '🔒 Completed in FireWorks - read-only' : rev ? '🔒 Under review - read-only' : lk ? '🔒 Completed - read-only' : 'Read-only - edit this call in the Drafting desk'}),
+        el('span', {class: 'note', text: orig.locked ? 'Patient details were removed from the app; FireWorks keeps the report.' : lk ? 'Unlock it with your PIN; the changes are then made in the Drafting desk.' : 'Times, crew, types, location, notes and the narrative are edited in the Drafting desk. The assessment sheet and OK to Complete are below.'}),
+        el('span', {class: 'grow'}),
+        orig.locked ? null : lk ? el('button', {type: 'button', class: 'btn primary', text: 'Unlock in the desk', onclick: async () => { if (await deskUnlock(orig.id)) openDesk(orig.id); }})
+          : el('button', {type: 'button', class: 'btn primary', text: 'Edit in the Drafting desk', onclick: () => openDesk(orig.id)}),
+        lk ? null : el('button', {type: 'button', class: 'btn', text: 'Assessment sheet' + (r.sheet ? ' · ' + r.sheet : ''), onclick: () => openAssessment(orig.cad, orig.id, orig.date)}),
+        lk || orig.test ? null : el('button', {type: 'button', class: 'btn go', text: 'OK to Complete', onclick: okToComplete}));
+      body.parentNode.insertBefore(bar, body);
+    } else if (orig && LOCKED_ST(orig.stage)) {
       const rev = orig.stage === 'Under Review';
       const hide = [...sheet.querySelectorAll('.foot button, .bar button')].filter((x) => /^(Save|Save & Respond|Respond)$/.test(x.textContent)); hide.forEach((x) => { x.hidden = true; });
       body.inert = true; body.classList.add('ro');
@@ -2437,7 +2469,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   }
   // a response stamp (enroute / onscene) on the record, spoken like before
   async function respStamp(id, k) {
-    const r = S.reports[id]; if (!r || LOCKED_ST(r.stage) || r.locked) return null;
+    const r = S.reports[id]; if (!r || r.locked || (LOCKED_ST(r.stage) && !deskUnlocked.has(id))) return null;
     const now = nowISO(); const resp = Object.assign({}, r.resp || {}, {[k]: now});
     await put('reports/' + id, {resp, _mod: now, _by: 'tablet'}, true); sayResponse(r, k, now);
     if (!r.cleared_at) { store.set('resp', id); keepAwake(true); }

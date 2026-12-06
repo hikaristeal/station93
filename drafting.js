@@ -235,7 +235,7 @@
         h('div', {class: 'docid'}, h('p', {class: 'eyebrow', text: 'Emergency response report · draft'}), h('h2', {id: 'dkTitle', text: 'No call selected'}), h('p', {class: 'docsub', id: 'dkSub', text: '—'})),
         h('div', {class: 'doctools'}, h('div', {class: 'metrics', id: 'dkChips'}),
           h('div', {class: 'row'}, h('span', {class: 'dksave ok', id: 'dkSave', role: 'status', text: ''}), stageSel,
-            h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Open call', onclick: () => d && A.openCall(d.id)}),
+            h('button', {class: 'btn', type: 'button', id: 'dkOpen', text: 'Call sheet', title: 'Assessment sheet and OK to Complete', onclick: () => d && A.openCall(d.id)}),
             h('button', {class: 'btn', type: 'button', id: 'dkPrint', text: 'Print report', onclick: printSheet})))),
       h('section', {class: 'dkresp', id: 'dkResp', 'aria-label': 'Response'}),
       h('div', {class: 'dklock', id: 'dkLock', hidden: true}),
@@ -385,7 +385,7 @@
     if (d && d.id !== id) flush();
     const r = A.S.reports[id]; if (!r) { d = null; showEmpty(); return; }
     d = draftOf(r);
-    ro = !!(r.locked || A.LOCKED_ST(r.stage));
+    ro = !!(r.locked || (A.LOCKED_ST(r.stage) && !A.isUnlocked(id)));
     if (!ro) { const k = A.keepGet('desk:' + id); if (k && k.d && String(k.at) > String(r._mod || '')) { Object.assign(d, draftFromPatch(k.d, k.t || {})); setTimeout(() => { A.toast('Restored desk changes that were not saved yet - saving now'); touch(); }, 0); } }
     lastKept = ''; state.id = id; A.store.set('desk_call', id); state.typeCat = '';
     state.locCat = '';
@@ -424,7 +424,8 @@
       lk.className = 'dklock' + (rev ? ' rev' : '');
       lk.replaceChildren(h('b', {text: rev ? '🔒 Under review - read-only' : '🔒 Completed - read-only'}),
         h('span', {class: 'hint', text: rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
-        h('button', {class: 'btn', type: 'button', text: 'Open the call', onclick: () => A.openCall(d.id)}));
+        r.locked ? null : h('button', {class: 'btn primary', type: 'button', text: 'Unlock with PIN', onclick: async () => { const id = d.id; if (await A.unlock(id)) select(id); }}),
+        h('button', {class: 'btn', type: 'button', text: 'Call sheet', onclick: () => A.openCall(d.id)}));
     }
     renderTypes(); renderLocType(); renderActions(); renderUnits(); renderResp();
   }

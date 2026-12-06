@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.24.0 - Calls tab becomes a status page at 6:30 AM (2026-12-06)
+
+- From 6:30 AM today (12/06) the Calls tab is a status page: each call shows its stage, what it needs and its coloured status bar. Tapping a call no longer opens it, and the select boxes and bulk changes are gone.
+- From 6:30 AM every edit is made in the Drafting desk (Respond opens it too). Opening a call from a pop-up or the bell goes straight to the desk.
+- The call sheet stays for new calls. For an existing call it opens read-only from the desk's Call sheet button, for the assessment sheet and OK to Complete.
+- Under Review and Completed calls: Unlock with PIN in the desk to make a change (this session only).
+
 ## 2.23.0 - Respond opens the Drafting desk (2026-12-06)
 
 - Respond now opens the call in the Drafting desk. A Response card at the top has En route, On scene and Clear call - tap to stamp the time, and the times fill the report's timeline.
