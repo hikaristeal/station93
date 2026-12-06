@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.29.1', date: '2026-12-06', title: 'Claude-sent calls start response mode', items: [
+    "Calls Claude sends start response mode too: a new Bryx call (or a Claude test call marked as a drill) that arrives in a Claude reply puts the device that reads it into response mode, not only the other devices.",
+    "The 5-second dispatch check now also watches Claude's reply folder, so a call Claude pushes arrives within seconds instead of at the next 2-minute sync.",
+    "Test calls still never trigger response mode unless Claude marks them as a drill."]},
   {v: '2.29.0', date: '2026-12-06', title: 'Bryx calls start response mode on every device', items: [
     "Bryx calls now put every signed-in device into response mode. When the Admin PC's helper catches a Bryx pop-up, the call is made from it at once: call type with its dispatch code (e.g. Seizure (32B03)), street, units and box.",
     "Forced sync: every open device checks Drive every 5 seconds (15 in the background), and the Admin PC's helper now scans for Bryx pop-ups every 2 seconds (was 5) for a new Bryx pop-up or a changed shared file and syncs at once, so the call reaches all devices within seconds instead of up to 2-5 minutes.",

@@ -2,6 +2,12 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.29.1 - Claude-sent calls start response mode (2026-12-06)
+
+- Calls Claude sends start response mode too: a new Bryx call (or a Claude test call marked as a drill) that arrives in a Claude reply puts the device that reads it into response mode, not only the other devices.
+- The 5-second dispatch check now also watches Claude's reply folder, so a call Claude pushes arrives within seconds instead of at the next 2-minute sync.
+- Test calls still never trigger response mode unless Claude marks them as a drill.
+
 ## 2.29.0 - Bryx calls start response mode on every device (2026-12-06)
 
 - Bryx calls now put every signed-in device into response mode. When the Admin PC's helper catches a Bryx pop-up, the call is made from it at once: call type with its dispatch code (e.g. Seizure (32B03)), street, units and box.

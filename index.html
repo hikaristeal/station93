@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-DZqaOXdyNktfWKLQ0svi4yBjaUyieK563VwZUZPR+cA=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-/4nSxPjblXFKqo0NXm7vnjU7M4OkXA6+gc+/Q5ZJBC4=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -509,7 +509,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.29.0';
+  const APPV = '2.29.1';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -947,7 +947,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     for (const inc0 of j.reports || []) {
       const inc = Object.assign({}, inc0); const id = String(inc.id); const done = inc.requests_done; delete inc.requests_done; const cur = S.reports[id];
       if (!cur) { if (inc.test && testGone()[id]) continue;   // 2.24.1: a test call deleted here stays deleted
-        S.reports[id] = inc; n++; pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); notes.push(`New call ${inc.num || id}${inc.type ? ' - ' + inc.type : ''}${inc.area ? ', ' + inc.area : ''}`); continue; }
+        S.reports[id] = inc; n++; pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); if ((inc.bryx_incident || inc.bryx_popup || inc.drill) && bryxFresh(inc)) respQ.push(id); notes.push(`New call ${inc.num || id}${inc.type ? ' - ' + inc.type : ''}${inc.area ? ', ' + inc.area : ''}`); continue; }
       if (newer(cur._mod, g)) continue; // changed here after Claude wrote this
       if (inc.narrative_by_claude && inc.narrative && inc.narrative !== cur.narrative) { inc.narrative_draft_pending = true; pop('claude', `${cur.num || id}: narrative ready to check`, 'Drafted by Claude from your notes - open it and press Save', id); notes.push(`${cur.num || id}: narrative drafted by Claude - open it, check it, press Save`); }
       if (Array.isArray(done)) for (const dn of done) { if (dn.id && S.requests[dn.id]) Object.assign(S.requests[dn.id], {status: dn.status || 'done', done_at: dn.at, note: dn.note || S.requests[dn.id].note, updated_at: g || nowISO()}); const q2 = (cur.requests || []).find((x) => x.action === dn.action && x.status !== 'done'); if (q2) { q2.status = dn.status || 'done'; q2.done_at = dn.at; if (dn.note) q2.note = dn.note; pop('claude', `${cur.num || id}: ${q2.label || q2.action} - ${q2.status}`, dn.note || '', id); notes.push(`${cur.num || id}: ${q2.label || q2.action} - ${q2.status}${dn.note ? ' (' + dn.note + ')' : ''}`); } }
@@ -1271,7 +1271,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   // 2.29.0: response mode on every device - a fresh Bryx call (made here or arriving from another device) sounds the tones,
   // is read out and opens the Response. Not optional.
   let respQ = [];
-  const bryxFresh = (r) => { if (!r || r.test || r.cleared_at || LOCKED_ST(r.stage)) return false; const t = new Date(`${r.date}T${r.time || '00:00'}:00`); return !isNaN(t) && Date.now() - t.getTime() < BRYX_AUTO_MIN * 60000 && t.getTime() - Date.now() < 5 * 60000; };
+  const bryxFresh = (r) => { if (!r || (r.test && !r.drill) || r.cleared_at || LOCKED_ST(r.stage)) return false; const t = new Date(`${r.date}T${r.time || '00:00'}:00`); return !isNaN(t) && Date.now() - t.getTime() < BRYX_AUTO_MIN * 60000 && t.getTime() - Date.now() < 5 * 60000; };
   async function activateResp(id) {
     const r = S.reports[id]; if (!r || r.cleared_at) return;
     const done = new Set(cfg.resp_auto_seen || []); if (done.has(id + '|' + (r.bryx_popup || r.bryx_incident || r.cad))) return; done.add(id + '|' + (r.bryx_popup || r.bryx_incident || r.cad)); cfg.resp_auto_seen = [...done].slice(-100); saveCfg();
@@ -3425,7 +3425,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     try {
       const fs = (await (await gd(`${API}/files?q=${encodeURIComponent(`(name='bryx-notifications.json' or name='${SHARED}') and '${cfg.syncId}' in parents and trashed=false`)}&fields=files(id,name,modifiedTime)&pageSize=10`)).json()).files || [];
       const b = fs.find((f) => f.name === 'bryx-notifications.json'), sh = fs.find((f) => f.name === SHARED && (!cfg.sharedId || f.id === cfg.sharedId));
-      if ((b && b.modifiedTime !== cfg.bryx_mod) || (sh && sh.modifiedTime !== cfg.shared_mod)) { lastTry = Date.now(); await syncNow(false); }
+      let fc = null; if (cfg.fromId) { try { fc = ((await (await gd(`${API}/files?q=${encodeURIComponent(`'${cfg.fromId}' in parents and name contains 'from-claude-' and trashed=false`)}&orderBy=name desc&fields=files(name)&pageSize=1`)).json()).files || [])[0] || null; } catch (e) { /* optional */ } }
+      if ((b && b.modifiedTime !== cfg.bryx_mod) || (sh && sh.modifiedTime !== cfg.shared_mod) || (fc && (!cfg.claude_seen || fc.name > cfg.claude_seen))) { lastTry = Date.now(); await syncNow(false); }
     } catch (e) { /* the regular sync reports problems */ } finally { fastBusy = false; }
   }
   setInterval(fastWatch, 2500);
