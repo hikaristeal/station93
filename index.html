@@ -443,7 +443,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.20.2';
+  const APPV = '2.20.3';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -563,13 +563,13 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // ----- merging -----
   const newer = (a, b) => String(a || '') > String(b || '');
   // ----- Android pop-up notifications (shown when a sync brings something new) -----
-  const NK = {call: 'New calls', status: 'Vehicles and crew going in or out of service', approval: 'Approvals and Ready to Complete', claude: "Claude's work (narratives, OK to Complete results)", other: 'Other updates (stage changes, mileage, notices)'};
-  const nset = () => Object.assign({on: false, details: true, call: true, status: true, approval: true, claude: true, other: false}, store.get('notify', {}));
+  const NK = {call: 'New calls', status: 'Vehicles and crew going in or out of service', approval: 'Approvals and Ready to Complete', claude: "Claude's work (narratives, OK to Complete results)", bryx: 'Bryx dispatch pop-ups caught on the PC', other: 'Other updates (stage changes, mileage, notices)'};
+  const nset = () => Object.assign({on: false, details: true, call: true, status: true, approval: true, claude: true, bryx: true, other: false}, store.get('notify', {}));
   let pops = [];
   function pop(kind, title, body, id) { pops.push({kind, title, body, id}); bellAdd(kind, title, body, id); if (kind === 'call' && id && cfg.notify_armed) { respAsk = String(id); setTimeout(() => alertCall(String(id)), 0); } }
   let respAsk = '';
   // ----- notifications bell (header): everything the syncs, Bryx watch and Claude report, newest first -----
-  const BELL_KIND = {call: 'New call', approval: 'Approval', claude: 'From Claude', status: 'Service', other: 'Update'};
+  const BELL_KIND = {call: 'New call', approval: 'Approval', claude: 'From Claude', status: 'Service', bryx: 'Bryx', other: 'Update'};
   function bellAdd(kind, title, body, id) { const L = store.get('bell', []); L.push({at: nowISO(), kind: kind || 'other', title: String(title || ''), body: String(body || ''), id: id ? String(id) : ''}); store.set('bell', L.slice(-80)); bellCount(); }
   function bellCount() { const b = document.getElementById('bellCount'); if (!b) return; const seen = store.get('bell_seen', ''); const rd = new Set(store.get('bell_read', []) || []); const n = store.get('bell', []).filter((x) => x.at > seen && !rd.has(x.at + '|' + x.title)).length; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); const btn = document.getElementById('bellBtn'); if (btn) btn.setAttribute('aria-label', n ? `Updates, ${n} new` : 'Updates'); }
   function openBell() {   // 2.19.1: opening no longer clears anything; "Mark all as read" keeps the list and clears the badge
@@ -580,7 +580,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Updates'},
       el('div', {class: 'row'}, el('h2', {text: unread ? `Updates (${unread} new)` : 'Updates', style: 'margin:0'}), el('span', {class: 'grow'}), unread ? el('button', {type: 'button', class: 'btn ghost', text: 'Mark all as read', onclick: () => { store.set('bell_seen', nowISO()); store.set('bell_read', []); bellCount(); closeModal(); openBell(); toast('All marked as read'); }}) : null, el('button', {type: 'button', class: 'btn', text: 'Close', onclick: closeModal})),
       L.length ? el('ul', {class: 'bell-list'}, L.slice(0, 60).map((x) => el('li', {class: isNew(x) ? 'new' : ''},
-        el('button', {type: 'button', 'aria-label': `${BELL_KIND[x.kind] || 'Update'}: ${x.title}${x.id ? ', open the call' : ''}`, onclick: (e) => { markOne(x); const li = e.currentTarget.closest('li'); if (li) li.classList.remove('new'); if (x.id && S.reports[x.id]) { closeModal(); show('calls'); openCall(x.id); } }},
+        el('button', {type: 'button', 'aria-label': `${BELL_KIND[x.kind] || 'Update'}: ${x.title}${x.id ? ', open the call' : ''}`, onclick: (e) => { markOne(x); const li = e.currentTarget.closest('li'); if (li) li.classList.remove('new'); if (x.id && S.reports[x.id]) { closeModal(); show('calls'); openCall(x.id); } else if (x.kind === 'bryx' && x.id) bryxOpen(x.id); }},
           el('b', {text: x.title}), x.body ? el('span', {class: 'note', text: x.body}) : null),
         el('span', {class: 'bk', text: `${BELL_KIND[x.kind] || 'Update'} · ${fmtWhen(x.at)}`})))) : el('p', {class: 'note', text: 'No updates yet. New calls, approvals, service changes and messages from Claude show up here.'})));
   }
@@ -595,7 +595,22 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
   // tapping a pop-up opens that call (after sign-in if the app is locked)
   let pendingOpen = new URLSearchParams(location.search).get('call') || '';
-  function openFromPop(id) { if (!id) return; if (document.body.classList.contains('locked')) { pendingOpen = id; return; } if (S.reports[id]) { show('calls'); openCall(id); } }
+  function openFromPop(id) { if (!id) return; if (document.body.classList.contains('locked')) { pendingOpen = id; return; } if (S.reports[id]) { show('calls'); openCall(id); } else if (String(id).indexOf('bryx:') === 0) bryxOpen(id); }
+  // ----- Bryx pop-ups caught on the PC (Admin PC > Settings > Bryx notifications) -----
+  // They arrive in the shared file as bryx_notifications and show in the bell. Nothing is created
+  // until Start call is pressed - the PC only ever reports what Windows displayed.
+  function bryxRec(id) { const k = String(id).replace(/^bryx:/, ''); const map = S.bryx_notifications || {}; return map[k] || Object.values(map).find((r) => r && String(r.id) === k) || null; }
+  function bryxOpen(id) {
+    const rec = bryxRec(id); if (!rec) { toast('That Bryx notification is no longer in the shared file'); return; }
+    modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Bryx notification'},
+      el('h2', {text: 'Bryx: ' + (rec.type || 'dispatch')}),
+      el('p', {text: rec.area || rec.text || ''}),
+      rec.units ? el('p', {class: 'note', text: rec.units}) : null,
+      el('p', {class: 'note', text: 'Caught on the PC ' + fmtWhen(rec.at) + '. Nothing is recorded until you start the call and save it.'}),
+      el('div', {class: 'row', style: 'justify-content:flex-end'},
+        el('button', {type: 'button', class: 'btn ghost', text: 'Close', onclick: closeModal}),
+        el('button', {type: 'button', class: 'btn primary', text: 'Start call', onclick: () => { closeModal(); show('calls'); openCall(null, {area: rec.area || '', type: rec.type || ''}); }}))));
+  }
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.open) openFromPop(String(e.data.open)); });
   // ----- audible alert: dispatch tone + the call read out loud, and response steps read out (Settings > Alert tone & read-out) -----
   const aset = () => Object.assign({tone: true, kind: 'two', vol: 0.8, readCall: true, readResp: true, voice: '', rate: 1}, store.get('alerts', {}));
@@ -853,7 +868,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   // ----- ONE shared data file on Drive (sync/station93-data.json): every device (tablet, phone, PC) merges it itself -----
   // Newest record wins (reports by _mod; crew/apparatus by status/assignment time; mileage by page then rows);
   // exact ties are broken the same way on every device so they always agree. Claude only reads it and answers with replies.
-  const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status', 'chat', 'reminders'];
+  const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status', 'chat', 'reminders', 'bryx_notifications'];
   let DEV = (() => { let d = store.get('device', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
   const stable = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x);
   const maxs = (...a) => a.filter(Boolean).sort().pop() || '';
@@ -888,11 +903,14 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
         if (c === 'devices') { const cur = map[id]; const ab = !cur || String(r.last_seen || '') > String(cur.last_seen || '') || (String(r.last_seen || '') === String(cur.last_seen || '') && stable(r) > stable(cur)); const m = ab ? Object.assign({}, cur || {}, r) : Object.assign({}, r, cur); if (r.revoked || (cur && cur.revoked)) { m.revoked = true; m.revoked_at = maxs(r.revoked_at, cur && cur.revoked_at); m.revoked_by = (ab ? r.revoked_by : cur && cur.revoked_by) || r.revoked_by || (cur && cur.revoked_by) || ''; } if (stable(m) !== stable(cur || {})) { map[id] = m; n++; } continue; }
         const cur = map[id]; if (!takeIn(c, cur, r)) continue;
         if ((c === 'crew' || c === 'apparatus') && cur) popStatus(c, cur, r);
-        if (c === 'reports' && !cur) pop('call', `New call ${r.num || id}`, [r.type, r.area].filter(Boolean).join(' · '), id);
+        if (c === 'bryx_notifications' && !cur) pop('bryx', 'Bryx: ' + (r.type || r.area || 'dispatch'), [r.area, r.units].filter(Boolean).join(' · '), 'bryx:' + (r.id || id));
+        else if (c === 'reports' && !cur) pop('call', `New call ${r.num || id}`, [r.type, r.area].filter(Boolean).join(' · '), id);
         else if (c === 'reports' && r.stage && r.stage !== cur.stage) pop(r.stage === 'Ready to Complete' ? 'approval' : 'other', `${r.num || id}: ${SL(r.stage)}`, r.needs || '', id);
         map[id] = JSON.parse(JSON.stringify(r)); n++;
       }
     }
+    const bn = Object.values(S.bryx_notifications || {}).filter(Boolean);
+    if (bn.length > 100) S.bryx_notifications = Object.fromEntries(bn.sort((a, b) => String(b._mod || b.at || '').localeCompare(String(a._mod || a.at || ''))).slice(0, 100).map((r) => [String(r.id), r]));
     purgeDeleted(); return n;
   }
   function sharedPayload(tests) {
@@ -1941,11 +1959,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   }
 
   // ---------- call sheet ----------
-  function openCall(id) {
+  function openCall(id, pre) {
     const orig = id ? S.reports[id] : null;
     if (orig && orig.locked) toast('Completed in FireWorks - locked. Patient details were removed from the app; FireWorks keeps the report.');
     const nextNum = Math.max(0, ...Object.values(S.reports).map((r) => r.num || 0)) + 1;
     const r = JSON.parse(JSON.stringify(orig || {id: null, num: nextNum, cad: `2026-${String(nextNum).padStart(8, '0')}`, date: new Date().toISOString().slice(0, 10), stage: 'Needs info', needs: 'Crew, notes, narrative', oic: lastName(ME), assigned_to: ME, unitcrew: [], district: 'ARGYLE'}));
+    if (pre && !orig) Object.assign(r, pre);   // e.g. a Bryx pop-up caught on the PC: address and type already filled
     const dk = 'call:' + (orig ? orig.id : 'new'); store.set('openCall', orig ? orig.id : 'new');
     const dft = !(orig && orig.locked) && keepGet(dk); let restored = false;
     if (dft && dft.d && (!orig || String(dft.at) > String(orig._mod || ''))) { Object.assign(r, dft.d, dft.t || {}); restored = true; }
