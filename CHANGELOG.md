@@ -2,9 +2,15 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.22.1 - Administrator profile (2026-12-06)
+
+- The Exchange tab now shows on every device - PC, tablet and phone - but only while an Administrator is signed in. Everyone else never sees it.
+- New role: Administrator (Settings > Sign-in & lock > Users). An Administrator has every Officer right plus the admin options. Only an Administrator can make someone else one, and a device always keeps at least one.
+- Sign-ins are kept on each device, so set the Administrator role on every device that profile uses. On a device with no Administrator yet, an Officer or Chief can tap Make me the Administrator and confirm with their PIN or password.
+
 ## 2.22.0 - Exchange tab on the PC, safety and privacy (2026-12-06)
 
-- Exchange tab on the Admin PC (tabs across the top, between Stats and Settings). It shows the shared-file sync: Sync now, a Dry run that lists what the next sync would bring in and send out (nothing is written), calls with no date stamp (Preview, then Stamp), conflicts to settle (Keep this device's / Take the file's), open requests to Claude (Mark done / Decline), agents, devices and a sync log. Tablets and phones don't show it.
+- Exchange tab (between Stats and Settings). It shows the shared-file sync: Sync now, a Dry run that lists what the next sync would bring in and send out (nothing is written), calls with no date stamp (Preview, then Stamp), conflicts to settle (Keep this device's / Take the file's), open requests to Claude (Mark done / Decline), agents, devices and a sync log. Tablets and phones don't show it.
 - The sign-in and lock screens explain what's protected: notes are encrypted on this device, and notes and narratives of open reports are shared with Claude through your Google Drive until the report is Completed. (Drive keeps earlier versions of that file for about 30 days.)
 - "Download backup" now asks you to set a password for the backup file and saves it encrypted. Restoring needs the same password; if the password is lost, the backup can't be opened. Older backups still restore.
 - New and changed passwords need at least 6 characters. Existing passwords keep working, and you can change yours in Settings.

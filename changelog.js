@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.22.1', date: '2026-12-06', title: 'Administrator profile', items: [
+    "The Exchange tab now shows on every device - PC, tablet and phone - but only while an Administrator is signed in. Everyone else never sees it.",
+    "New role: Administrator (Settings > Sign-in & lock > Users). An Administrator has every Officer right plus the admin options. Only an Administrator can make someone else one, and a device always keeps at least one.",
+    "Sign-ins are kept on each device, so set the Administrator role on every device that profile uses. On a device with no Administrator yet, an Officer or Chief can tap Make me the Administrator and confirm with their PIN or password."]},
   {v: '2.22.0', date: '2026-12-06', title: 'Exchange tab on the PC, safety and privacy', items: [
     "Exchange tab on the Admin PC (tabs across the top, between Stats and Settings). It shows the shared-file sync: Sync now, a Dry run that lists what the next sync would bring in and send out (nothing is written), calls with no date stamp (Preview, then Stamp), conflicts to settle (Keep this device's / Take the file's), open requests to Claude (Mark done / Decline), agents, devices and a sync log. Tablets and phones don't show it.",
     "The sign-in and lock screens explain what's protected: notes are encrypted on this device, and notes and narratives of open reports are shared with Claude through your Google Drive until the report is Completed. (Drive keeps earlier versions of that file for about 30 days.)",

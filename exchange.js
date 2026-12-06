@@ -1,4 +1,4 @@
-// Station 93 - Exchange tab (2.22.0), shown on the Admin PC layout only.
+// Station 93 - Exchange tab (2.22.0; 2.22.1: every platform, Administrator profiles only).
 // Adapted from the PC app's Exchange tab (app/bridge.js). This app already reads and writes the shared file
 // (sync/station93-data.json) itself on every sync, so there is no separate Pull / Push: "Sync now" is the exchange.
 // Dry run and the conflict list use the app's OWN merge rules (takeIn / recKey / stable) on copies - nothing is
@@ -104,7 +104,7 @@
     const wait = A.outbox().length;
     const notesHere = Object.values(S.reports).filter((r) => r && !r.test && String(r.notes || '').trim()).length;
     const head = h('div', {class: 'xhead'},
-      h('div', {}, h('h2', {text: 'Exchange'}), h('p', {class: 'note', text: 'This device and every other Station 93 device keep one file in your Google Drive: sync\\station93-data.json. Newest record wins. This app reads and writes that file itself on every sync, so "Sync now" is the exchange. Admin PC only.'})),
+      h('div', {}, h('h2', {text: 'Exchange'}), h('p', {class: 'note', text: 'This device and every other Station 93 device keep one file in your Google Drive: sync\\station93-data.json. Newest record wins. This app reads and writes that file itself on every sync, so "Sync now" is the exchange. Shown to Administrators only.'})),
       h('div', {class: 'row'},
         h('button', {class: 'btn primary', type: 'button', text: A.syncing() ? 'Syncing…' : 'Sync now', disabled: A.syncing(), onclick: async () => { await A.syncNow(true); plan = null; render(); }}),
         h('button', {class: 'btn', type: 'button', text: busy ? 'Reading the file…' : 'Dry run', disabled: busy, title: 'Read the shared file and list what the next sync would change - nothing is written', onclick: runDry}),
@@ -112,7 +112,7 @@
 
     const state = h('div', {class: 'xcard'},
       h('div', {class: 'row'}, h('span', {class: 'xdot ' + (connected ? 'ok' : 'bad')}), h('b', {text: connected ? 'Google Drive connected' : 'Google Drive not connected - connect it in Settings'})),
-      hrow('This device', `${cfg.device_name || 'Admin PC'} · ${A.DEV}`),
+      hrow('This device', `${cfg.device_name || 'Not named (Settings)'} · ${A.DEV}`),
       hrow('Shared file last written', cfg.shared_at ? `${when(cfg.shared_at)}${cfg.shared_by ? ' · ' + cfg.shared_by : ''}` : 'never'),
       hrow('Last sync', when(cfg.last_sync)),
       hrow('Changes waiting to sync', String(wait)),

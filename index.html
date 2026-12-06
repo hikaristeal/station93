@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-a0Pej1IWLV6mxL01HGWpSLNNaJ0FyZ+1iIgIuabca+Q=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-bDAppFlk/zxLwiI2oEmvmOVOgbrsTDuOJbPOaY19R1s=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -394,9 +394,9 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 .card b{font:650 16px var(--display)}
 .chip.on,.cat.on{background:var(--fg);color:var(--bg)}
 .pill{font-size:12px}
-.tabbtn.pconly{display:none}   /* 2.22.0: the Exchange tab is Admin PC only */
+.tabbtn.adminonly{display:none}   /* 2.22.1: admin options (Exchange tab) show only while an Administrator is signed in, on every platform */
+body.is-admin .rail .tabbtn.adminonly{display:flex}
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
-  .rail .tabbtn.pconly{display:flex}
   :root{--tap:38px}
   body{font-size:14px}
   .app{display:flex;flex-direction:column}
@@ -462,7 +462,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     <button class="tabbtn" data-view="crew" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg>Crew</button>
     <button class="tabbtn" data-view="map" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
     <button class="tabbtn" data-view="stats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
-    <button class="tabbtn pconly" data-view="exchange" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Exchange</button>
+    <button class="tabbtn adminonly" data-view="exchange" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Exchange</button>
     <button class="tabbtn" data-view="settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Settings</button>
   </nav>
   <div class="main">
@@ -503,7 +503,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 <script>
 (function () {
   'use strict';
-  const APPV = '2.22.0';
+  const APPV = '2.22.1';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -1386,9 +1386,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   function dropKeys() { sess.set('dek', null); DEK = null; vaultReady = false; vault = {notes: {}, sheets: {}, addr: {}}; if (hasVault()) for (const r of Object.values(S.reports)) { delete r.notes; delete r.narrative; } }
 
   // ----- #52 roles (labels on this device's users; they guide the screens, they are not a hard lock) -----
-  const ROLES = {member: 'Member', officer: 'Officer', chief: 'Chief'};
+  const ROLES = {member: 'Member', officer: 'Officer', chief: 'Chief', admin: 'Administrator'};   // 2.22.1: Administrator = officer rights + the admin options (Exchange tab)
   const roleOf = (u) => (u && u.role) || 'officer';
   const isOfficer = () => roleOf(me()) !== 'member';
+  const isAdmin = () => roleOf(me()) === 'admin';
+  const adminCount = () => (udb ? udb.users : []).filter((x) => roleOf(x) === 'admin').length;
+  function applyAdmin() { document.body.classList.toggle('is-admin', !!me() && isAdmin() && !document.body.classList.contains('locked')); }
 
   // ----- #50 lost device switch -----
   function wipeDevice(by) {
@@ -1953,7 +1956,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
 
   // ---------- views ----------
   function show(v) { if (view === 'drafting' && v !== 'drafting' && window.ST93Drafting) window.ST93Drafting.leave(); view = v; document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); $('#deskBtn').classList.toggle('on', v === 'drafting'); ['calls', 'command', 'mileage', 'crew', 'map', 'stats', 'settings', 'drafting', 'exchange'].forEach((x) => { $('#v-' + x).hidden = x !== v; }); store.set('view', v); render(); }
-  function render() { updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings, drafting: renderDrafting, exchange: renderExchange}[view] || renderCalls)(); renderSvc(); cmdCount(); }
+  function render() { applyAdmin(); updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings, drafting: renderDrafting, exchange: renderExchange}[view] || renderCalls)(); renderSvc(); cmdCount(); }
   document.querySelectorAll('.tabbtn').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
   $('#deskBtn').addEventListener('click', () => show('drafting'));
   // ----- Report Drafting desk (2.21.0): runs on the real calls and saves through put() like the call sheet -----
@@ -1976,10 +1979,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const deskApi = () => ({S, el, toast, store, NT, LT, ntLabel, ltLabel, STAGES, SL, LOCKED_ST, isOfficer, units, lastName, crewTextOf, nowISO, me: () => ME,
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
     openCall: (id) => openCall(id), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox});
-  // ----- Exchange tab (2.22.0): Admin PC layout only (mouse + wide screen); tablets and phones never show it -----
-  const PCQ = window.matchMedia ? matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)') : null;
-  const isPC = () => !!(PCQ && PCQ.matches);
-  if (PCQ && PCQ.addEventListener) PCQ.addEventListener('change', () => { if (!isPC() && view === 'exchange') show('calls'); });
+  // ----- Exchange tab (2.22.1): every platform, Administrator profiles only -----
   const syncLog = () => store.get('synclog', []);
   function logSync(x) { const L = syncLog(); L.unshift(Object.assign({at: nowISO()}, x)); store.set('synclog', L.slice(0, 24)); }
   async function readSharedFile() {   // read-only: the shared file as it is in Drive now
@@ -1991,7 +1991,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
   const exApi = () => ({S, el, toast, store, cfg, COLLS, asMap, takeIn, recKey, stable, put, nowISO, fmtWhen, LOCKED_ST, DEV, me: () => ME,
     outbox: () => outbox, syncing: () => syncing, syncNow, readShared: readSharedFile, logSync, syncLog, confirm: confirmBox});
   function renderExchange() {
-    if (!isPC()) { show('calls'); return; }
+    if (!isAdmin()) { show('calls'); return; }
     const v = $('#v-exchange');
     if (!window.ST93Exchange) { v.replaceChildren(el('div', {class: 'empty', text: 'The Exchange tab did not load. Check for an update in Settings.'})); return; }
     window.ST93Exchange.render(v, exApi());
@@ -2872,7 +2872,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     const T = {unlock: ['Locked', `${u.username} - enter your 4-digit PIN`], set: ['Choose a lock PIN', 'Pick 4 digits. The Lock button and auto-lock use this PIN; logging in still uses your password.'], confirm: ['Enter it again', 'Type the same 4 digits once more.'], verify: ['Current PIN', 'Enter your current PIN first.']}[mode];
     PC.title.textContent = T[0]; PC.hint.textContent = T[1]; PC.msg.textContent = note || '';
     PC.alt.textContent = mode === 'unlock' ? 'Log out' : 'Log out instead'; PC.alt.hidden = mode === 'verify'; PC.cancel.hidden = !(mode !== 'unlock' && (pin.after === 'lock' || pin.after === 'change'));
-    document.body.classList.add('locked'); GT.form.hidden = true; $('#splash').hidden = true; GT.gate.classList.add('signin'); PC.card.hidden = false; paintPin();
+    document.body.classList.add('locked'); applyAdmin(); GT.form.hidden = true; $('#splash').hidden = true; GT.gate.classList.add('signin'); PC.card.hidden = false; paintPin();
   }
   async function pinKey(k) {
     if (PC.card.hidden) return;
@@ -2907,7 +2907,7 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
     if (!u.pin) { if (auto) { logOut(reason + ' Set a lock PIN in Settings to use the quick lock screen.'); return; } showPin('set', u, 'Set a PIN to use the lock screen.', 'lock'); return; }
     sess.set('locked', '1'); showPin('unlock', u, reason === 'Locked.' ? '' : reason);
   }
-  function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); closeModal(); setMode('signin', reason); }
+  function logOut(reason) { dropKeys(); sess.set('unlocked', null); sess.set('user', null); sess.set('locked', null); PC.card.hidden = true; document.body.classList.add('locked'); applyAdmin(); closeModal(); setMode('signin', reason); }
   function unlockApp(u) { setTimeout(maybeWhatsNew, 700); setTimeout(runDevOrder, 2500); sess.set('locked', null); PC.card.hidden = true; sess.set('unlocked', '1'); sess.set('user', u.username); store.set('lastuser', u.username); document.body.classList.remove('locked'); fails = 0; waitUntil = 0; pin.fails = 0; pin.total = 0; pin.wait = 0; saveLockout(); lastAct = Date.now(); $('#lockBtn').title = `Signed in as ${u.username} - tap to lock`; if (view === 'settings') renderSettings(); if (store.get('resp', '') && S.reports[store.get('resp', '')] && !pendingOpen) setTimeout(() => openResponse(store.get('resp', '')), 60); else if (store.get('openCall', '') && !pendingOpen && !document.querySelector('.sheet')) { const oc = store.get('openCall', ''); if (oc === 'new' || S.reports[oc]) setTimeout(() => openCall(oc === 'new' ? null : oc), 60); else store.set('openCall', ''); }
     if (pendingOpen) { const id = pendingOpen; pendingOpen = ''; setTimeout(() => openFromPop(id), 50); }
     if (new URLSearchParams(location.search).get('tv') === '1' && !$('#tvHost')) setTimeout(openTV, 400); }
@@ -2965,10 +2965,12 @@ button.badge{border:0;width:100%;cursor:pointer;display:block}button.badge:hover
       el('details', {}, el('summary', {}, el('b', {text: 'Change my username or password'})), el('div', {class: 'grid', style: 'margin-top:10px'},
         el('label', {class: 'span2'}, 'Current password or PIN', f.cur), el('label', {class: 'span2'}, 'Username', f.user), el('label', {class: 'span2'}, 'New password or PIN (blank = keep)', f.n1), el('label', {class: 'span2'}, 'New password again', f.n2)),
         el('div', {class: 'row', style: 'margin-top:8px'}, el('button', {type: 'button', class: 'btn', text: 'Save', onclick: change}), out)),
+      u && !adminCount() && isOfficer() ? el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'No Administrator on this device yet. The Administrator profile gets the admin options (the Exchange tab) on every device it is set up on.'}),
+        el('button', {type: 'button', class: 'btn', text: 'Make me the Administrator', onclick: async () => { if (!(await askPin('Make me the Administrator', 'Confirm it is you.'))) return; const uu = me(); if (!uu || adminCount()) return; uu.role = 'admin'; saveUsers(); applyAdmin(); renderSettings(); toast(`${uu.username} is now the Administrator on this device`); }})) : null,
       el('b', {text: 'Users on this tablet'}),
       el('ul', {class: 'userlist'}, (udb ? udb.users : []).map((x) => el('li', {}, el('span', {class: 'grow', text: `${x.username}${u && x === u ? ' · you' : ''} · ${ROLES[roleOf(x)]}${x.created_by ? ' · added by ' + x.created_by : ''}${x.wrap ? '' : ' · no locked-notes key yet'}`}),
-        isOfficer() && !(u && x === u) ? (() => { const rs = el('select', {'aria-label': 'Role for ' + x.username, style: 'width:auto'}, Object.entries(ROLES).map(([k, l]) => el('option', {value: k, text: l, selected: roleOf(x) === k}))); rs.addEventListener('change', () => { x.role = rs.value; saveUsers(); toast(`${x.username} is now ${ROLES[rs.value]}`); }); return rs; })() : null,
-        u && x === u || !isOfficer() ? null : el('button', {type: 'button', class: 'btn ghost', text: 'Remove', onclick: () => confirmBox(`Remove ${x.username}?`, 'They will no longer be able to sign in on this tablet.', 'Remove', () => { udb.users = udb.users.filter((y) => y !== x); saveUsers(); renderSettings(); toast('User removed'); })})))),
+        (isOfficer() && !(u && x === u) && (roleOf(x) !== 'admin' || isAdmin())) ? (() => { const rs = el('select', {'aria-label': 'Role for ' + x.username, style: 'width:auto'}, Object.entries(ROLES).filter(([k]) => k !== 'admin' || isAdmin()).map(([k, l]) => el('option', {value: k, text: l, selected: roleOf(x) === k}))); rs.addEventListener('change', () => { if (roleOf(x) === 'admin' && rs.value !== 'admin' && adminCount() <= 1) { rs.value = 'admin'; toast('Keep at least one Administrator on this device'); return; } x.role = rs.value; saveUsers(); applyAdmin(); renderSettings(); toast(`${x.username} is now ${ROLES[rs.value]}`); }); return rs; })() : null,
+        u && x === u || !isOfficer() || (roleOf(x) === 'admin' && (!isAdmin() || adminCount() <= 1)) ? null : el('button', {type: 'button', class: 'btn ghost', text: 'Remove', onclick: () => confirmBox(`Remove ${x.username}?`, 'They will no longer be able to sign in on this tablet.', 'Remove', () => { udb.users = udb.users.filter((y) => y !== x); saveUsers(); renderSettings(); toast('User removed'); })})))),
       el('p', {class: 'note', text: 'New users are added from the sign-in screen (Create new user) with an existing user\'s approval. Passwords are never stored - only a scrambled check value on this tablet. Forgot it? Another user can sign in and remove your account so you can be added again. If nobody can sign in, clear this site\'s data in Chrome: calls come back from Google Drive at the next sync, but tablet-only assessment sheets would be lost.'}));
   }
   function renderSettings() {

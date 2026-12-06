@@ -247,3 +247,5 @@
 .xgrid th,.xgrid td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .xgrid th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
 .xreq{border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+/* 2.22.1: 8 tabs on a phone when the Administrator is signed in */
+@media (max-width:640px){body.is-admin .rail .tabbtn{font-size:8.5px;letter-spacing:-.01em}body.is-admin .rail .tabbtn svg{width:20px;height:20px}}
