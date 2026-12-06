@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.20.4 - New PC helper for Bryx pop-ups (2026-12-06)
+
+- Bryx pop-ups now come from the new Station 93 helper on the Admin PC (helper folder), so the old PC app is no longer needed. Its catches arrive in sync\bryx-notifications.json and show in the bell on every device.
+
 ## 2.20.3 - Bryx dispatch pop-ups from the PC (2026-12-06)
 
 - The PC now watches the Bryx 911 pop-ups and writes what it caught into the shared file. Each catch shows in the bell and as an Android notification, with the address, units and call type.
