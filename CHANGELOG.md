@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.31.0 - Narratives in your style; actions by type (2026-12-06)
+
+- Build narrative now writes in your own report style (from ~50 of your sent narratives): 'AVFD was dispatched to said address for emergent / non-emergent <call type>.', then '<units with crew #s> responded and arrived on scene, <what was found>.', the PT line and vitals when filled, the outcome, and your closing line 'All AVFD units returned to service with nothing further.'
+- Units are written your way - E906(#968), A903, two on one unit E906 (#968)(#959) - roadway calls say 'said area', mutual aid adds 'as mutual aid', and a cancelled call reads 'responded and was cancelled en route by [?]'. Anything not filled in is still marked [?]; nothing is made up.
+- The 'On arrival' and 'Outcome' boxes now hint at your wording (e.g. 'making contact with the patient inside the home', 'Medics arrived and took over patient care.').
+- Actions taken are now dropdowns grouped by the incident type: the groups that fit the call's NERIS type (e.g. Emergency Medical Care for a medical call, Suppression / Ventilation / Search for a fire) come first, closed; every other group is under Other actions. A group shows how many actions are ticked in it.
+
 ## 2.30.2 - No 80-word minimum; times not required (2026-12-06)
 
 - Drafting desk: the narrative no longer needs 80 words. Any written narrative counts as done, so Send for approval and Mark Ready to Complete are not held back by length.

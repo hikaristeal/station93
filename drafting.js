@@ -195,32 +195,49 @@
   }
 
   // ---------- narrative builder: only what is in the fields; every gap is [?] ----------
+  // 2.31.0: the built narrative follows Alex's own structure (the narrative skill, from ~50 of his sent reports):
+  // dispatch line -> units responded and arrived -> what they found -> patient -> medics / outcome -> his closing line.
+  // Only what is filled in is used; every gap is [?]. The email adds the blank line and EOR:ABishop#968.
+  const unitName = (u) => String(u || '').toUpperCase().replace(/^EG(?=\d)/, 'E').replace(/^AS(?=\d)/, 'A');
+  const tagOf = (m) => { const c = Object.values(A.S.crew).find((x) => x.name === m); const n = c && c.number && c.number !== '—' ? String(c.number).replace(/^#/, '') : '';
+    if (n) return `(#${n})`; const p = String(m || '').trim().split(/\s+/); return p.length > 1 ? `(${p[0][0]}.${p[p.length - 1]})` : p[0] ? `(${p[0]})` : ''; };
+  const andList = (xs) => xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
   function compose() {
-    const t = d.times, parts = [];
-    const where = [d.area, d.cross].map((s) => String(s || '').trim()).filter(Boolean).join(' ');
-    const type = d.type.replace(/\s*\(\w+\)$/, '').trim();
-    parts.push(`AVFD was dispatched${t.dispatch ? ` at ${fmt12(t.dispatch)}` : ''} to ${where || '[location ?]'} for a reported ${type ? type.charAt(0).toLowerCase() + type.slice(1) : '[call type ?]'}.`);
-    const us = d.unitcrew.filter((u) => u.unit).map((u) => u.unit + u.members.map((m) => { const c = Object.values(A.S.crew).find((x) => x.name === m); return c && c.number && c.number !== '—' ? `(#${c.number})` : ''; }).join(''));
-    parts.push(`${us.length ? us.join(', ') : '[unit ?]'} responded${d.oic.trim() ? ` with ${d.oic.trim()} as OIC` : ''}${d.aid_agency.trim() ? `, ${(d.aid || 'aid').toLowerCase()} with ${d.aid_agency.trim()}` : ''}.`);
-    const resp = span(t.dispatch, t.onScene);
-    const found = String(d.findings || '').trim().replace(/[.\s]+$/, '');
-    const foundTxt = found ? (/^(crews?|units?|found|arrived|met)\b/i.test(found) ? found : `crews found ${found}`) : 'crews found [?]';
-    parts.push(t.onScene ? `On arrival at ${fmt12(t.onScene)}${resp != null ? `, ${resp} minutes from dispatch,` : ','} ${foundTxt}.` : `On arrival, ${foundTxt}.`);
-    if (String(d.ems.age).trim()) parts.push(`The PT was ${String(d.ems.age).trim()} years of age.`);
-    if (String(d.ems.vitals).trim()) parts.push(`Vitals at contact: ${String(d.ems.vitals).trim().replace(/[.\s]+$/, '')}.`);
-    if (d.actions.length) parts.push(`Actions taken: ${d.actions.map((a) => a.charAt(0).toLowerCase() + a.slice(1)).join(', ')}.`);
-    if (isFire() && d.fire.damage) parts.push(`Estimated loss is $${Number(d.fire.damage || 0).toLocaleString()}${d.fire.cause ? `, cause ${d.fire.cause.toLowerCase()}` : ''}.`);
-    if (isFire() && d.fire.acres) parts.push(`Approximately ${d.fire.acres} acres burned.`);
-    if (t.controlled) parts.push(`The scene was placed under control at ${fmt12(t.controlled)}.`);
-    if (d.outcome_text.trim()) parts.push(d.outcome_text.trim().replace(/[.\s]*$/, '.'));
-    else if (d.ems.outcome && d.ems.outcome !== 'No patient') parts.push(`Disposition: ${d.ems.outcome.toLowerCase()}.`);
-    else parts.push('[outcome ?]');
-    if (t.cleared) parts.push(`All units cleared at ${fmt12(t.cleared)}.`);
+    const r = A.S.reports[d.id] || {}; const parts = [];
+    const c = window.ST93Icons ? window.ST93Icons.code(d.type) : null;
+    const lvl = d.emergency === 'Emergency' ? 'emergent' : d.emergency === 'Non Emergency' ? 'non-emergent' : c && c.level ? c.level.toLowerCase() : '';
+    let type = String(d.type || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/^\s*\d{1,2}[A-EΩO]\d{0,2}\s*$/i, '').trim();
+    if (!type && d.ntypes[0]) type = typeLabel(d.ntypes[0]);
+    type = type ? type.toLowerCase() : '[call type ?]';
+    const road = /traffic|crash|collision|mvc|mva|vehicle|tree|road|highway|roadway|i-?10/i.test(d.type + ' ' + d.ntypes.join(' ')) || /STREET|ROADWAY|HIGHWAY/.test(d.loc || '');
+    const where = /\bWCI\b/i.test(d.area || '') ? 'WCI Correctional Facility' : road ? 'said area' : 'said address';
+    const aid = d.aid && !/^(none|no aid)?$/i.test(String(d.aid).trim()) ? (/given|mutual/i.test(d.aid) ? ' as mutual aid' : '') : '';
+    parts.push(`AVFD was dispatched to ${where} for ${lvl ? lvl + ' ' : ''}${type}${aid}.`);
+    const us = d.unitcrew.filter((u) => u.unit && !/^POV$/i.test(u.unit)).map((u) => { const tags = u.members.map(tagOf).filter(Boolean); return unitName(u.unit) + (tags.length > 1 ? ' ' : '') + tags.join(''); });
+    const who = us.length ? andList(us) : '[unit ?]';
+    const cancelled = r.cancelled || (r.resp || {}).cancelled;
+    if (cancelled) {
+      parts.push(`${who} responded and ${us.length > 1 ? 'were' : 'was'} cancelled en route by [?].`);
+    } else {
+      const found = String(d.findings || '').trim().replace(/[.\s]+$/, '');
+      parts.push(`${who} responded and arrived on scene${found ? (/^(,|and\b|making|staging|staged|stood|to\b|with\b)/i.test(found) ? ' ' + found.replace(/^,\s*/, ', ') : ', ' + found.charAt(0).toLowerCase() + found.slice(1)) : ' [?]'}.`);
+      const age = String(d.ems.age || '').trim(); const vit = String(d.ems.vitals || '').trim().replace(/[.\s]+$/, '');
+      if (age) parts.push(`PT is a ${age} Y/O [?] with chief complaints of [?].`);
+      if (vit) parts.push(`PT vitals were ${vit}.`);
+      if (isFire() && d.fire.damage) parts.push(`Estimated loss is $${Number(d.fire.damage || 0).toLocaleString()}${d.fire.cause ? `, cause ${d.fire.cause.toLowerCase()}` : ''}.`);
+      if (isFire() && d.fire.acres) parts.push(`Approximately ${d.fire.acres} acres burned.`);
+      const out = String(d.outcome_text || '').trim();
+      if (out) parts.push(out.replace(/[.\s]*$/, '.'));
+      else if (/refus/i.test(d.ems.outcome || '')) parts.push('Medics arrived and eventually collected a patient refusal.');
+      else if (String(d.ems.transport || '').trim() || /transport/i.test(d.ems.outcome || '')) parts.push('Medics arrived, conducted their assessments and transported the patient.');
+      else parts.push('[outcome ?]');
+    }
+    parts.push('All AVFD units returned to service with nothing further.');
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
   function buildNarrative() {
     if (!d || ro) return;
-    const go = () => { d.narrative = compose(); d.narrative_src = 'generated'; $('#dk-narr').value = d.narrative; touch(); update(); A.toast('Generated from the report fields - check it and fill every [?]'); };
+    const go = () => { d.narrative = compose(); d.narrative_src = 'generated'; $('#dk-narr').value = d.narrative; touch(); update(); A.toast('Built in your report style from the fields - check it and fill every [?]'); };
     if (words(d.narrative) > 30) A.confirm('Replace the narrative?', 'Replace what is in the narrative box with a draft built from the report fields? The draft only uses what is filled in and marks every gap [?].', 'Replace', go); else go();
   }
 
@@ -286,7 +303,7 @@
           h('div', {class: 'fgrid'},
             h('label', {class: 'f w2'}, 'Location type - category', h('select', {id: 'dkLocCat', 'aria-label': 'Location category'})),
             h('label', {class: 'f w2'}, 'Location type', h('select', {id: 'dkLocType', 'aria-label': 'Location type'}))),
-          h('div', {class: 'actgroup'}, h('span', {}, 'Actions taken ', h('span', {class: 'hint', text: '- tap all that apply; the narrative builder uses them'})), h('div', {class: 'actwrap', id: 'dkActions'}))),
+          h('div', {class: 'actgroup'}, h('span', {}, 'Actions taken ', h('span', {class: 'hint', text: '- tap all that apply (they go to FireWorks)'})), h('div', {class: 'actwrap', id: 'dkActions'}))),
         card('dk-location', '04 · Location & detail', 'Where it happened', 'Street only in Area, as FireWorks expects. The coordinates give the district and zone.',
           h('div', {class: 'fgrid'},
             field('Area (street)', 'area', {placeholder: 'Hurley Dr'}, 'w2'), field('Cross street / landmark', 'cross', {placeholder: 'at US 90'}, 'w2'),
@@ -310,8 +327,8 @@
             h('datalist', {id: 'dkRoster'}))),
         card('dk-narrative', '06 · Narrative', 'The report narrative', 'Dry, chronological, third person: what was dispatched, what was found, what was done, how it ended.',
           h('div', {class: 'fgrid'},
-            field('On arrival, crews found…', 'findings', {rows: '2', placeholder: 'what crews found on arrival'}, 'full'),
-            field('Outcome / disposition', 'outcome_text', {rows: '2', placeholder: 'how it ended'}, 'full')),
+            field('On arrival…', 'findings', {rows: '2', placeholder: 'making contact with the patient inside the home / staged until medics arrived'}, 'full'),
+            field('Outcome / disposition', 'outcome_text', {rows: '2', placeholder: 'Medics arrived and took over patient care.'}, 'full')),
           h('div', {class: 'narrwrap'},
             h('div', {class: 'narrbar'}, h('div', {class: 'row'}, h('button', {class: 'btn primary', type: 'button', id: 'dkBuild', text: 'Build narrative from the report', onclick: buildNarrative}), h('span', {class: 'hint', text: 'Uses only the fields above. Gaps show as [?].'})), h('span', {class: 'wc', id: 'dkWc'})),
             h('p', {class: 'genbanner', id: 'dkGen', hidden: true, text: 'Generated - check it. This draft was built from the report fields only. Read every sentence, fill every [?], and fix anything that is not what happened.'}),
@@ -492,11 +509,33 @@
     typeSel.replaceChildren(opt('', '— choose one —'), ...A.LT.types.filter(([k]) => !catSel.value || k.split('@@')[0] === catSel.value).map(([k, v]) => opt(k, v)));
     typeSel.value = d.loc || '';
   }
+  // 2.31.0: actions are dropdowns grouped by the incident type - the groups that fit the call's NERIS type come first,
+  // everything else is under "Other actions". A group with a ticked action always shows.
+  const ACT_FOR = {
+    MEDICAL: ['Emergency Medical Care', 'No Action', 'Provide Services', 'Command And Control'],
+    FIRE: ['Suppression', 'Command And Control', 'Containment', 'Ventilation', 'Search Structure', 'Salvage And Overhaul', 'Forcible Entry', 'Ladders', 'Control Utilities', 'Investigation', 'Provide Evacuation Support', 'Personnel Contamination Reduction', 'No Action'],
+    HAZSIT: ['Hazardous Situation Mitigation', 'Control Utilities', 'Provide Evacuation Support', 'Command And Control', 'Provide Services', 'Information Enforcement', 'No Action'],
+    RESCUE: ['Hazardous Situation Mitigation', 'Emergency Medical Care', 'Non Structure Search', 'Forcible Entry', 'Provide Equipment', 'Command And Control', 'Provide Services', 'No Action'],
+    PUBSERV: ['Provide Services', 'Information Enforcement', 'Emergency Medical Care', 'Provide Equipment', 'No Action'],
+    NOEMERG: ['No Action', 'Provide Services', 'Information Enforcement'],
+    LAWENFORCE: ['Provide Services', 'Information Enforcement', 'Command And Control', 'No Action']};
+  const actOpen = new Set();
   function renderActions() {
     if (!d) return;
-    $('#dkActions').replaceChildren(...Object.entries(ACTIONS).map(([group, list]) => h('div', {class: 'actgroup'}, h('span', {text: group}),
-      h('div', {class: 'actgrid'}, list.map((a) => h('button', {class: 'act' + (d.actions.includes(a) ? ' on' : ''), type: 'button', text: a, 'aria-pressed': d.actions.includes(a) ? 'true' : 'false',
-        onclick: () => { d.actions = d.actions.includes(a) ? d.actions.filter((x) => x !== a) : d.actions.concat([a]); touch(); renderActions(); update(); }}))))));
+    const cats = [...new Set(d.ntypes.map((k) => String(k).split('@@')[0]))];
+    const fit = cats.length ? [...new Set([].concat(...cats.map((c) => ACT_FOR[c] || [])))] : [];
+    const has = (g) => ACTIONS[g].some((a) => d.actions.includes(a));
+    const groups = Object.keys(ACTIONS); const top = fit.length ? fit.filter((g) => ACTIONS[g]) : groups; const rest = fit.length ? groups.filter((g) => !top.includes(g)) : [];
+    const grp = (g) => { const n = ACTIONS[g].filter((a) => d.actions.includes(a)).length;
+      const det = h('details', {class: 'actgroup' + (n ? ' has' : ''), open: actOpen.has(g) || undefined}, h('summary', {}, h('span', {text: g}), n ? h('b', {class: 'actn', text: String(n)}) : null),
+        h('div', {class: 'actgrid'}, ACTIONS[g].map((a) => h('button', {class: 'act' + (d.actions.includes(a) ? ' on' : ''), type: 'button', text: a, 'aria-pressed': d.actions.includes(a) ? 'true' : 'false',
+          onclick: () => { d.actions = d.actions.includes(a) ? d.actions.filter((x) => x !== a) : d.actions.concat([a]); actOpen.add(g); touch(); renderActions(); update(); }}))));
+      det.addEventListener('toggle', () => { if (det.open) actOpen.add(g); else actOpen.delete(g); }); return det; };
+    const kids = [h('p', {class: 'hint acthint', text: fit.length ? `Actions for ${cats.map((c) => (window.NERIS_TYPES && window.NERIS_TYPES.cats[c]) || c).join(' / ')} - tap a group to open it.` : 'Pick a NERIS incident type to see the actions that fit it. Tap a group to open it.'})].concat(top.map(grp));
+    const restHas = rest.filter(has);
+    if (rest.length) { const o = h('details', {class: 'actother', open: actOpen.has('__other') || undefined}, h('summary', {text: `Other actions (${rest.length} groups)${restHas.length ? ' · ' + restHas.length + ' in use' : ''}`}), ...rest.map(grp));
+      o.addEventListener('toggle', () => { if (o.open) actOpen.add('__other'); else actOpen.delete('__other'); }); kids.push(o); }
+    $('#dkActions').replaceChildren(...kids);
   }
   // 2.27.0: Import - pick active units and their crew from the Crew tab, merged into this draft (nothing removed)
   function importCrew() {
