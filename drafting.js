@@ -330,6 +330,7 @@
         h('label', {class: 'apprrow'}, h('input', {type: 'checkbox', id: 'dkA913'}), h('span', {}, h('b', {text: '913'}), ' - Lieutenant approved', h('small', {id: 'dkA913At', text: 'Not yet'}))),
         h('label', {class: 'apprrow'}, h('input', {type: 'checkbox', id: 'dkAC9'}), h('span', {}, h('b', {text: 'C9'}), ' - Chief 9 approved', h('small', {id: 'dkAC9At', text: 'Not yet'}))),
         h('p', {class: 'apprtext', id: 'dkApprText'}),
+        h('button', {class: 'btn blue', type: 'button', id: 'dkSendAppr', text: 'Send for approval', onclick: sendAppr}),
         h('button', {class: 'btn go', type: 'button', id: 'dkReady', text: 'Mark Ready to Complete', onclick: markReady})),
       h('div', {class: 'dkcard'}, h('header', {}, h('div', {}, h('p', {class: 'eyebrow', text: 'Hand-off'}), h('h3', {text: 'What FireWorks receives'}))),
         h('div', {class: 'fwlist', id: 'dkFw'}),
@@ -448,8 +449,9 @@
     if (ro) {
       const r = A.S.reports[d.id]; const rev = r.stage === 'Under Review';
       lk.className = 'dklock' + (rev ? ' rev' : '');
-      lk.replaceChildren(h('b', {text: rev ? '🔒 Under review - read-only' : '🔒 Completed - read-only'}),
-        h('span', {class: 'hint', text: rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
+      const ap = rev && r.approval_sent_at;
+      lk.replaceChildren(h('b', {text: ap ? '🔒 Awaiting approval - read-only' : rev ? '🔒 Under review - read-only' : '🔒 Completed - read-only'}),
+        h('span', {class: 'hint', text: ap ? `Sent for approval ${fmtStamp(r.approval_sent_at)}. It unlocks by itself when 913 or C9 approves - sent back by Claude, or ticked in Approvals by an Administrator (PIN).` : rev ? 'Claude and the agents are reviewing this report. It unlocks by itself when Claude hands it back with its next status.' : r.locked ? 'Completed in FireWorks. Patient details were removed from the app; FireWorks keeps the report.' : 'This report is Completed. Open the call and unlock it with your PIN if something has to change.'}),
         r.locked ? null : h('button', {class: 'btn primary', type: 'button', text: 'Unlock with PIN', onclick: async () => { const id = d.id; if (await A.unlock(id)) select(id); }}),
         h('button', {class: 'btn', type: 'button', text: 'Call sheet', onclick: () => A.openCall(d.id)}));
     }
@@ -671,19 +673,35 @@
   function renderAppr() {
     const r = A.S.reports[d.id] || {}; d.approvals = Object.assign({a913: false, c9: false}, r.approvals || {}); const a = d.approvals; const adm = A.isAdmin();
     $('#dkA913').checked = !!a.a913; $('#dkAC9').checked = !!a.c9;
-    [['#dkA913', 'a913'], ['#dkAC9', 'c9']].forEach(([sel, k]) => { const cb = $(sel); cb.disabled = ro || !adm; cb.closest('label').classList.toggle('locked', ro || !adm); cb.closest('label').title = adm ? 'Administrator: change it with your PIN' : 'Set when Claude sends the approval back - only an Administrator can change it'; });
+    const awaiting = r.stage === 'Under Review' && !!r.approval_sent_at; const apLock = (ro && !awaiting) || !adm;   // 2.30.0: approvable while awaiting approval
+    [['#dkA913', 'a913'], ['#dkAC9', 'c9']].forEach(([sel, k]) => { const cb = $(sel); cb.disabled = apLock; cb.closest('label').classList.toggle('locked', apLock); cb.closest('label').title = adm ? 'Administrator: change it with your PIN' : 'Set when Claude sends the approval back - only an Administrator can change it'; });
     const st = (k) => a[k] ? `Approved ${fmtStamp(a[k + '_at'])}${a[k + '_by'] ? (a[k + '_by'] === 'Claude' ? ' · from Claude' : ' · set by ' + a[k + '_by']) : ''}` : 'Not yet';
     $('#dkA913At').textContent = st('a913'); $('#dkAC9At').textContent = st('c9');
     $('#dkApprText').textContent = (approved() ? `Approved by ${[a.a913 ? '913' : '', a.c9 ? 'C9' : ''].filter(Boolean).join(' and ')}. One of 913 or C9 is enough - it can be Completed in FireWorks after your OK in a chat.` : 'Waiting on 913 or C9. One approval from either is enough.') + ' 🔒 These are set when Claude sends the approval back' + (adm ? '; as Administrator you can change them with your PIN.' : '; only an Administrator can change them.');
     const left = checks().filter((c) => c.sev === 'req' && !c.ok).length; const b = $('#dkReady');
+    { const sb = $('#dkSendAppr'); const sent = r.stage === 'Under Review' && r.approval_sent_at; const done = ['Under Review', 'Awaiting C9', 'Ready to Complete', 'Completed'].includes(d.stage);
+      sb.textContent = sent ? 'Under Review' : 'Send for approval'; sb.className = 'btn ' + (sent ? 'review' : 'blue');
+      sb.disabled = ro || left > 0 || approved() || done || !String(d.narrative || '').trim() || !A.isOfficer();
+      sb.title = sent ? `Sent for approval ${fmtStamp(r.approval_sent_at)} - waiting on 913 or C9` : ro ? 'Read-only' : !A.isOfficer() ? 'Officers send reports for approval' : approved() ? 'Already approved' : done ? `Stage is ${d.stage}` : !String(d.narrative || '').trim() ? 'Write the narrative first' : left ? `${left} required item${left === 1 ? '' : 's'} still open` : 'Put the report in review (read-only) while it waits on 913 or C9'; }
     b.disabled = ro || left > 0 || !approved() || d.stage === 'Ready to Complete' || !A.isOfficer();
     b.title = ro ? 'Read-only' : !A.isOfficer() ? 'Officers set the stage' : left ? `${left} required item${left === 1 ? '' : 's'} still open` : !approved() ? '913 or C9 approval is needed first' : d.stage === 'Ready to Complete' ? 'Already Ready to Complete' : 'Set the stage to Ready to Complete';
   }
   async function setAppr(k, on) {
-    if (!d || ro) return; const id = d.id;
+    const r0 = d && A.S.reports[d.id]; const awaiting = r0 && r0.stage === 'Under Review' && r0.approval_sent_at;
+    if (!d || (ro && !awaiting)) return; const id = d.id;
+    if (!ro && (saveT || keepT)) await saveNow(true);
+    const ok = await A.setApproval(id, k, on);
+    if (d && d.id === id) { if (ok && awaiting) select(id); else { renderAppr(); update(); } }
+  }
+  // 2.30.0: Send for approval - Under Review (read-only) until 913 or C9 approves; nothing is emailed
+  async function sendAppr() {
+    if (!d || ro) return;
+    const left = checks().filter((c) => c.sev === 'req' && !c.ok);
+    if (left.length) { A.toast(left[0].detail || `Still open: ${left[0].label}`); jump(left[0].sec); return; }
+    if (!String(d.narrative || '').trim()) { A.toast('Write the narrative first'); jump('dk-narrative'); return; }
     if (saveT || keepT) await saveNow(true);
-    await A.setApproval(id, k, on);
-    if (d && d.id === id) { renderAppr(); update(); }
+    const id = d.id; const ok = await A.sendForApproval(id, patchOf(d));
+    if (ok && d && d.id === id) { A.keepDel('desk:' + id); select(id); }
   }
   async function markReady() {
     if (!d || ro) return;

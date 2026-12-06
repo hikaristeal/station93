@@ -1,6 +1,11 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.30.0', date: '2026-12-06', title: 'Send for approval', items: [
+    "Drafting desk, Approvals card: new blue Send for approval button. It asks 'Are you sure?', then puts the report into review mode - Under Review, read-only - and the button turns purple and reads Under Review.",
+    "It is ready once the narrative is written and every required item is done (officers only). Nothing is emailed from the app - send the report email yourself with Copy email, or in a Neris chat.",
+    "When 913 or C9 approves (sent back by Claude, or ticked by an Administrator with the PIN - no unlock needed while it waits), the report unlocks by itself and moves to Approved Narratives; then Mark Ready to Complete as before.",
+    "While it waits, the desk shows 'Awaiting approval - read-only'; hover the Under Review button to see when it was sent. Reports Claude is reviewing keep working the way they did."]},
   {v: '2.29.3', date: '2026-12-06', title: 'Respond banner; Dispatch card first again', items: [
     "Drafting desk: the Dispatch card is no longer pinned - it is the first card again and scrolls with the rest of the form (2.29.2's pin undone; the simpler timeline stays).",
     "Response mode now puts a Respond banner across the top of whatever screen you are on (red for Emergent calls) with Respond and Not mine. Respond opens the Drafting desk right at the Dispatch card, with En route, On scene, Clear call and Cancelled / Cleared ready.",
