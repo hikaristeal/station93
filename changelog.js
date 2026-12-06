@@ -5,6 +5,11 @@ window.ST93_CHANGES = [
     'Drafting desk, Resources card: new Import units & crew button next to + Add unit.',
     'It lists the units from the Crew tab with their status (in service first, out of service last) and the crew assigned to each. Tick who responded and tap Import.',
     "Imported units and crew are added to the report's Units & crew list; nothing already there is removed. Locked reports can't import."]},
+  {v: '2.26.3', date: '2026-12-06', title: 'Local Command Staff safety pass', items: [
+    'Task results, approval lines and Ready notices now withhold patient details from free-text fields, just like chat already did.',
+    'Reporting is paused by default (AGENTS.md). A new Reporting paused switch in the Command chat stops narrative and stage work; say "resume reporting" or untick it to resume.',
+    'Fixed: "approvals" / "913" orders now go to the Duty Officer instead of the App Engineer. Duplicate assignment line removed.',
+    'Local staff now catches "patient named ..." phrasing in chat, orders and QA.']},
   {v: '2.26.2', date: '2026-12-06', title: 'Ready to Complete notification', items: [
     'Notification when a report reaches Ready to Complete (1 or 2 approvals from 913 or Chief 9): it shows in the bell and as a pop-up on every device.']},
   {v: '2.26.1', date: '2026-12-06', title: 'Local Command Staff fixes', items: [

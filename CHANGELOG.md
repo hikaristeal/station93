@@ -8,6 +8,13 @@ Newest first. Kept in sync with changelog.js (the app shows the same list in Set
 - It lists the units from the Crew tab with their status (in service first, out of service last) and the crew assigned to each. Tick who responded and tap Import.
 - Imported units and crew are added to the report's Units & crew list; nothing already there is removed. Locked reports can't import.
 
+## 2.26.3 - Local Command Staff safety pass (2026-12-06)
+
+- Task results, approval lines and Ready notices now withhold patient details from free-text fields, just like chat already did.
+- Reporting is paused by default (AGENTS.md). A new Reporting paused switch in the Command chat stops narrative and stage work; say "resume reporting" or untick it to resume.
+- Fixed: "approvals" / "913" orders now go to the Duty Officer instead of the App Engineer. Duplicate assignment line removed.
+- Local staff now catches "patient named ..." phrasing in chat, orders and QA.
+
 ## 2.26.2 - Ready to Complete notification (2026-12-06)
 
 - Notification when a report reaches Ready to Complete (1 or 2 approvals from 913 or Chief 9): it shows in the bell and as a pop-up on every device.

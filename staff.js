@@ -9,7 +9,6 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const OPEN = ['Needs info', 'Under Review', 'Draft staged', 'Awaiting C9', 'Ready to Complete', 'Blocked'];
   const CLOSED = ['done', 'rejected', 'cancelled'];
   const arr = (x) => Array.isArray(x) ? x : Object.values(x || {});
   const str = (x) => String(x == null ? '' : x);
@@ -18,7 +17,6 @@
   const numOf = (r) => r ? (r.num || r.id || '') : '';
   const cadOf = (r) => str(r && r.cad);
   const label = (r) => r ? `${numOf(r)}${r.type ? ' ' + str(r.type) : ''}`.trim() : '';
-  const whenOf = (s) => { const d = new Date(s || ''); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const dayOf = (s) => { const d = new Date(s || ''); return isNaN(d) ? '' : d.toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}); };
   const timeOf = (s) => { const d = new Date(s || ''); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); };
   const crewOf = (r) => {
@@ -34,19 +32,31 @@
   const needsSheet = (r) => isMedical(r);
 
   const NAME = /\b(?:Mr|Mrs|Ms|Miss|Mister|Doctor|Dr)\.?\s+[A-Z][a-z]+/;
+  const NAMED = /\b(?:patient|pt|resident|victim|driver|owner)\s+(?:named|name is|by the name of)\s+[A-Z][a-z]+/i;
+  const NAMED_ALL = new RegExp(NAMED.source, 'gi');
   const DOB = /\b(?:DOB|D\.O\.B\.|date of birth|born)\b/i;
   const CHAT_PHI = [
     /\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/i,
     /\b(?:bp|blood pressure)\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}/i,
     /\b(?:hr|pulse|resp|rr|spo2|sp02|o2 sat|gcs|bgl|glucose|cbg)\s*[:=]?\s*\d{1,3}/i,
     NAME,
+    NAMED,
     DOB,
   ];
   const hasChatPhi = (s) => CHAT_PHI.some((re) => re.test(str(s)));
+  // Reporting is paused from AGENTS.md until Alex resumes it. Undefined means paused.
+  const reportingPaused = (state) => !(state && state.reporting_paused === false);
+  const pauseIntent = (text) => {
+    const low = str(text).toLowerCase();
+    if (/(resume|unpause|start) reporting/.test(low)) return false;
+    if (/(pause|hold|stop) reporting/.test(low)) return true;
+    return null;
+  };
   // Chat is not the place for patient details. Local staff summarize records; if a free-text field
   // (a "needs" note or request label) carries a name, age, vitals or DOB, it is withheld here.
   const redact = (s) => str(s)
     .replace(/\b(?:Mr|Mrs|Ms|Miss|Mister|Doctor|Dr)\.?\s+[A-Z][a-z]+/g, '[name withheld]')
+    .replace(NAMED_ALL, '[name withheld]')
     .replace(/\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/gi, '[age withheld]')
     .replace(/\b(?:bp|blood pressure)\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}/gi, '[vitals withheld]')
     .replace(/\b(?:hr|pulse|resp|rr|spo2|sp02|o2 sat|gcs|bgl|glucose|cbg)\s*[:=]?\s*\d{1,3}/gi, '[vitals withheld]')
@@ -82,6 +92,7 @@
     if (out.length) lines.push(`Out of service: ${out.join(', ')}`);
     if (rem.length) lines.push(`Next reminders: ${rem.map((m) => `${dayOf(m.start)} ${timeOf(m.start)} · ${m.title}`).join(' | ')}`);
     lines.push(tasks.length ? `Open orders: ${tasks.length} - ${tasks.slice(0, 5).map((t) => t.order || t.id).join(' | ')}` : 'Open orders: none. Board clear.');
+    if (reportingPaused(state)) lines.push('Reporting is paused - no narratives or stage work until you say "resume reporting" (or turn off Reporting paused in the chat).');
     lines.push('No email, FireWorks or report sending is done by local staff. Nothing is invented.');
     return lines.join('\n');
   }
@@ -110,7 +121,7 @@
     const lines = [];
     let hold = false, ret = false;
     const text = `${str(r.notes)}\n${str(r.narrative)}`;
-    if (NAME.test(text)) { hold = true; lines.push('HOLD - notes or narrative contain what looks like a patient name. Remove it.'); }
+    if (NAME.test(text) || NAMED.test(text)) { hold = true; lines.push('HOLD - notes or narrative contain what looks like a patient name. Remove it.'); }
     if (DOB.test(text)) { hold = true; lines.push('HOLD - notes or narrative contain a date of birth. Remove it.'); }
     if (isTest(r)) lines.push('TEST call - dry run. CAD form and Bryx checks are skipped.');
     else {
@@ -301,6 +312,7 @@
       '- "draft 997" - a report-writer skeleton with [?] gaps only',
       '- "reminders" / "schedule" - station items and services',
       '- "improve" - App Engineer proposals (no code changes)',
+      '- "resume reporting" / "pause reporting" - narrative and stage work (paused until you resume)',
       'I cannot read Gmail, Bryx or FireWorks, send email, Complete a report or change app code. Those stay with Alex and Claude/Freebuff in a chat.',
     ].join('\n');
   }
@@ -309,22 +321,32 @@
     const s = str(text).trim();
     const low = s.toLowerCase();
     const r = findReport(s, state, opts && opts.report_id);
+    // "CAD" alone is a dispatch question; "draft/QA ... CAD 948" is not.
+    const dispatchAsk = /(dispatch|zone|duplicate|new call)/.test(low) || (/\bcad\b/.test(low) && !/(draft|narrative|write|skeleton|qa|quality|check|hold|return)/.test(low));
+    const leadingWriter = /^\s*(?:draft|write)\b/.test(low);
+    const writerAnswer = () => reportingPaused(state)
+      ? {agent: 'writer', text: 'Reporting is paused. Say "resume reporting" or turn off Reporting paused in the chat before I draft a narrative. Nothing has been saved.'}
+      : {agent: 'writer', text: writerText(r)};
     if (!s) return {agent: 'duty', text: 'Ask me for a brief, approvals, a QA check, mileage or reminders.'};
     if (hasChatPhi(s)) return {agent: 'duty', text: 'Leave patient details out of chat - no names, DOB, ages or vitals. Put them in the call notes or the narrative, never in chat or a task.'};
+    const pause = pauseIntent(s);
+    if (pause === false) return {agent: 'duty', text: 'Reporting resumed. Narratives and stage work can run again. Nothing is sent or Completed.', set_paused: false};
+    if (pause === true) return {agent: 'duty', text: 'Reporting paused. No narratives or stage changes until you say resume reporting.', set_paused: true};
     if (/^(hi|hello|hey|good (morning|afternoon|evening)|yo|greetings)\b/.test(low)) return {agent: 'duty', text: 'Duty Officer on watch. Ask for a brief, approvals, QA, mileage, dispatch or reminders. Local staff answers from this device only - nothing is sent or Completed.'};
     if (/(what can you|help|who are you|capabilit|what do you do)/.test(low)) return {agent: 'duty', text: helpText()};
     if (/(brief|rundown|sitrep|what needs me|status|where do we stand)/.test(low)) return {agent: 'duty', text: briefing(state)};
     if (/(approval|ready to complete|913|c9|chief|sign off)/.test(low)) return {agent: 'duty', text: approvals(state)};
     if (/(mileage|odometer|log ?book|readings|engine hours)/.test(low)) return {agent: 'logistics', text: mileageCheck(state)};
     if (/(reminder|schedule|plumbing|inspection|station event|meeting|department task)/.test(low)) return {agent: 'logistics', text: reminders(state)};
-    if (/(dispatch|cad|zone|duplicate|new call)/.test(low)) return {agent: 'dispatch', text: dispatchCheck(r, state)};
+    if (dispatchAsk) return {agent: 'dispatch', text: dispatchCheck(r, state)};
+    if (leadingWriter) return writerAnswer();
     if (/(qa|quality|check|hold|return)/.test(low)) {
       if (/(all|every|open)/.test(low) && !r) return {agent: 'qa', text: qaOpen(state)};
       if (r) return {agent: 'qa', text: qaText(r, state)};
       return {agent: 'qa', text: 'Pick a call (About) or include its number, or say "QA all open".'};
     }
-    if (/(draft|narrative|write|skeleton)/.test(low)) return {agent: 'writer', text: writerText(r)};
-    if (/(improve|proposal|suggest|app|fix|change)/.test(low)) return {agent: 'engineer', text: engineer(state)};
+    if (/(draft|narrative|write|skeleton)/.test(low)) return writerAnswer();
+    if (/(improve|propos|suggest|fix|change|\bapp\b|application)/.test(low)) return {agent: 'engineer', text: engineer(state)};
     if (/(email|gmail|inbox|send|reply|message from|bryx mail)/.test(low)) return {agent: 'comms', text: comms(state)};
     if (r) return {agent: 'duty', text: `${label(r)} - ${stageOf(r)}${r.needs ? ' · ' + r.needs : ''}.\nAsk QA, Dispatch, Report Writer or Logistics about it, or say "brief".`};
     return {agent: 'duty', text: helpText()};
@@ -332,13 +354,18 @@
 
   function answer(text, state, opts) {
     const a = answerRaw(text, state, opts);
-    return {agent: a.agent, text: redact(a.text)};
+    const out = {agent: a.agent, text: redact(a.text)};
+    if ('set_paused' in a) out.set_paused = a.set_paused;
+    return out;
   }
 
   // ---------- orders on the task board ----------
-  function orderResult(order, agent, report, state) {
+  function orderResultRaw(order, agent, report, state) {
     const s = str(order).trim();
     const low = s.toLowerCase();
+    // "CAD" alone is a dispatch order; "draft/QA ... CAD 948" is not.
+    const dispatchAsk = /(dispatch|zone|duplicate|new call)/.test(low) || (/\bcad\b/.test(low) && !/(draft|narrative|write|skeleton|qa|quality|check|hold|return)/.test(low));
+    const leadingWriter = /^\s*(?:draft|write)\b/.test(low);
     const isT = /^TEST\b/i.test(s) || isTest(report);
     const pre = isT ? 'TEST - ' : '';
     const nameOf = (id) => ({duty: 'Duty Officer', comms: 'Communications', dispatch: 'Dispatch', writer: 'Report Writer', qa: 'QA / Safety', logistics: 'Logistics', engineer: 'App Engineer'}[id] || 'Duty Officer');
@@ -350,6 +377,12 @@
       approval: approval || null,
       write: null,
     });
+    const writerOrder = () => {
+      if (!report) return finish('writer', 'blocked', 'No call selected', 'Pick the call when you give the order. The writer only makes a skeleton with [?] gaps.', [{by: 'Report Writer', text: 'Blocked: no call'}]);
+      if (reportingPaused(state)) return finish('writer', 'blocked', 'Reporting is paused', 'No narrative or stage work while reporting is paused. Say "resume reporting" or turn off Reporting paused. Nothing was saved.', [{by: 'Duty Officer', text: 'Blocked: reporting is paused'}]);
+      return Object.assign(finish('writer', 'done', `Skeleton ready for ${numOf(report)}`, isT ? 'TEST - dry run. No skeleton was saved and no record changed.' : 'A skeleton with [?] gaps was saved to the call for review. It contains no facts - fill every gap from Alex\'s notes, or let Claude write it. Local staff never invents a fact and never stages an email.', [{by: 'Report Writer', text: 'Made a skeleton only'}, {by: 'QA / Safety', text: 'Skeleton has [?] by design - not stageable'}]),
+        {write: isT ? null : 'skeleton'});
+    };
 
     if (/(send|email|gmail|inbox|reply to)/.test(low)) {
       return finish('comms', 'blocked', 'Needs a chat - local staff has no email access', 'Reading or sending email is outside this app. Say what you need in a chat with Claude/Freebuff; nothing is sent without Alex saying send.', [{by: 'Communications', text: 'Blocked: no Gmail access in the offline app'}]);
@@ -367,9 +400,16 @@
     if (/(reminder|schedule|plumbing|inspection|station event|meeting|department task)/.test(low)) {
       return finish('logistics', 'done', 'Reminders and department items', reminders(state), [{by: 'Logistics', text: 'Listed open items'}]);
     }
-    if (/(dispatch|cad|zone|duplicate|new call)/.test(low)) {
+    if (dispatchAsk) {
       if (!report) return finish('dispatch', 'blocked', 'No call selected', 'Pick the call when you give the order. Dispatch can check a record but cannot read Bryx mail.', [{by: 'Dispatch', text: 'Blocked: no call'}]);
       return finish('dispatch', 'done', `Dispatch check ${numOf(report)}`, dispatchCheck(report, state), [{by: 'Dispatch', text: `Checked ${numOf(report)}`}, {by: 'QA / Safety', text: 'Record fields checked before the Duty Officer'}]);
+    }
+    if (leadingWriter) return writerOrder();
+    if (/(brief|rundown|sitrep|what needs me|status|where do we stand)/.test(low)) {
+      return finish('duty', 'done', 'Duty Officer brief', briefing(state), [{by: 'Duty Officer', text: 'Briefing from the app records'}]);
+    }
+    if (/(approval|ready to complete|913|c9|chief|sign off)/.test(low)) {
+      return finish('duty', 'done', 'Approval check', approvals(state), [{by: 'Duty Officer', text: 'Checked approvals in the app records'}]);
     }
     if (/(qa|quality|check|hold|return)/.test(low)) {
       if (!report && !/(all|every|open)/.test(low)) return finish('qa', 'blocked', 'No call selected', 'Pick the call when you give the order, or say "QA all open".', [{by: 'QA / Safety', text: 'Blocked: no call'}]);
@@ -378,26 +418,25 @@
       const hold = q.level === 'HOLD';
       return finish('qa', hold ? 'awaiting_you' : 'done', `QA ${numOf(report)} - ${q.level}`, q.lines.map((x) => '- ' + x).join('\n'), [{by: 'QA / Safety', text: `QA ${numOf(report)}: ${q.level}`}], hold ? {action: 'other', text: `QA hold on ${numOf(report)} - patient details in notes or narrative`} : null);
     }
-    if (/(draft|narrative|write|skeleton)/.test(low)) {
-      if (!report) return finish('writer', 'blocked', 'No call selected', 'Pick the call when you give the order. The writer only makes a skeleton with [?] gaps.', [{by: 'Report Writer', text: 'Blocked: no call'}]);
-      return Object.assign(finish('writer', 'done', `Skeleton ready for ${numOf(report)}`, isT ? 'TEST - dry run. No skeleton was saved and no record changed.' : 'A skeleton with [?] gaps was saved to the call for review. It contains no facts - fill every gap from Alex\'s notes, or let Claude write it. Local staff never invents a fact and never stages an email.', [{by: 'Report Writer', text: 'Made a skeleton only'}, {by: 'QA / Safety', text: 'Skeleton has [?] by design - not stageable'}]),
-        {write: isT ? null : 'skeleton'});
-    }
-    if (/(improve|proposal|suggest|app|fix|change)/.test(low)) {
+    if (/(draft|narrative|write|skeleton)/.test(low)) return writerOrder();
+    if (/(improve|propos|suggest|fix|change|\bapp\b|application)/.test(low)) {
       return finish('engineer', 'done', 'App Engineer proposals', engineer(state), [{by: 'App Engineer', text: 'Proposals only; nothing changed'}]);
-    }
-    if (/(brief|rundown|sitrep|what needs me|status|where do we stand)/.test(low)) {
-      return finish('duty', 'done', 'Duty Officer brief', briefing(state), [{by: 'Duty Officer', text: 'Briefing from the app records'}]);
-    }
-    if (/(approval|ready to complete|913|c9|chief|sign off)/.test(low)) {
-      return finish('duty', 'done', 'Approval check', approvals(state), [{by: 'Duty Officer', text: 'Checked approvals in the app records'}]);
     }
     return finish('duty', 'done', 'No action taken', 'Local staff did not find a task it can do in that order. Say "help" for what it can answer, or give the order to a division.', [{by: 'Duty Officer', text: 'No matching local action'}]);
   }
 
+  function orderResult(order, agent, report, state) {
+    const out = orderResultRaw(order, agent, report, state);
+    if (!out) return out;
+    if (out.result) { out.result.summary = redact(out.result.summary); out.result.detail = redact(out.result.detail); }
+    if (Array.isArray(out.chain)) out.chain = out.chain.map((c) => c && c.text ? Object.assign({}, c, {text: redact(c.text)}) : c);
+    if (out.approval && out.approval.text) out.approval = Object.assign({}, out.approval, {text: redact(out.approval.text)});
+    return out;
+  }
+
   return {
     briefing, approvals, qaReport, qaText, qaOpen, dispatchCheck, mileageCheck, reminders,
-    engineer, comms, writerSkeleton, writerText, findReport, answer, orderResult, hasChatPhi, redact,
+    engineer, comms, writerSkeleton, writerText, findReport, answer, orderResult, hasChatPhi, redact, reportingPaused, pauseIntent,
     openReports, activeReminders, openTasks,
   };
 });

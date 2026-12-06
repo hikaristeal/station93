@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-aq7Q0vWaB5DCQ50eaZSuiCJKP9M8hqYedgjcEtFI0SU=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-GbmblTDZfwNnngPNeSePKHKoa00bG3orEqSFch+vSEY=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -509,6 +509,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 (function () {
   'use strict';
   const APPV = '2.27.0';
+  const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
+  const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
+  const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -645,7 +648,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       if (fresh.length) {
         const lab = (id) => { const r = S.reports[id] || {}; return (r.num || id) + (r.type ? ' - ' + r.type : ''); };
         if (fresh.length > 3) pop('approval', `${fresh.length} reports Ready to Complete`, fresh.map((id) => S.reports[id] && S.reports[id].num || id).join(', '), '');
-        else fresh.forEach((id) => pop('approval', `${lab(id)}: Ready to Complete`, (S.reports[id] || {}).needs || 'Approved - Complete in FireWorks', id));
+        else fresh.forEach((id) => pop('approval', `${lab(id)}: Ready to Complete`, safeText((S.reports[id] || {}).needs) || 'Approved - Complete in FireWorks', id));
       }
       store.set('rtc_seen', ready.concat(seen.filter((id) => !ready.includes(id) && S.reports[id] && S.reports[id].stage !== 'Completed')).slice(-300));
     } catch (e) { /* never block the app */ }
@@ -944,12 +947,12 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       // Under Review (2.17.0): Claude hands the report back with its next status and that unlocks it. A hand-back without a status (an older Claude prompt) still unlocks it.
       if (cur.stage === 'Under Review' && !inc.stage && (inc.narrative_by_claude || (Array.isArray(done) && done.some((dn) => dn.action === 'review_complete' && dn.status !== 'queued')))) { inc.stage = 'Needs info'; inc.needs = inc.needs || (inc.narrative_by_claude ? "Claude's narrative is back - check it, press Save, then OK to Complete" : 'Back from review - see the notes from Claude'); }
       if (cur.stage === 'Under Review' && inc.stage && inc.stage !== 'Under Review') notes.push(`${cur.num || id}: review finished - unlocked (${SL(inc.stage)})`);
-      if (inc.stage && inc.stage !== cur.stage) pop(inc.stage === 'Ready to Complete' ? 'approval' : 'other', `${cur.num || id}: ${inc.stage}`, inc.needs || '', id);
-      if (inc.stage && inc.stage !== cur.stage) notes.push(`${cur.num || id}: ${inc.stage}${inc.needs ? ' - ' + inc.needs : ''}`);
+      if (inc.stage && inc.stage !== cur.stage) pop(inc.stage === 'Ready to Complete' ? 'approval' : 'other', `${cur.num || id}: ${inc.stage}`, safeText(inc.needs || ''), id);
+      if (inc.stage && inc.stage !== cur.stage) notes.push(`${cur.num || id}: ${inc.stage}${inc.needs ? ' - ' + safeText(inc.needs) : ''}`);
       Object.assign(cur, inc); if (g && !newer(cur._mod, g)) cur._mod = g; n++;
     }
     cfg.seen_ap = cfg.seen_ap || [];
-    for (const ap of j.approvals || []) { const key = `${ap.id}|${ap.text}`; if (cfg.seen_ap.includes(key)) continue; cfg.seen_ap.push(key); pop('approval', `${ap.id}: ${ap.text || 'approval'}`, ap.stage || '', String(ap.id)); const r = S.reports[String(ap.id)]; if (r && !newer(r._mod, g)) { if (g) r._mod = g; if (ap.stage) r.stage = ap.stage; if (ap.needs) r.needs = ap.needs; } notes.push(`${ap.id}: ${ap.text || 'approval'}`); n++; }
+    for (const ap of j.approvals || []) { const key = `${ap.id}|${ap.text}`; if (cfg.seen_ap.includes(key)) continue; cfg.seen_ap.push(key); const atx = safeText(ap.text || 'approval'); pop('approval', `${ap.id}: ${atx}`, ap.stage || '', String(ap.id)); const r = S.reports[String(ap.id)]; if (r && !newer(r._mod, g)) { if (g) r._mod = g; if (ap.stage) r.stage = ap.stage; if (ap.needs) r.needs = ap.needs; } notes.push(`${ap.id}: ${atx}`); n++; }
     // 2.25.0: approvals from Claude tick 913 / C9 on the report (the desk's approval boxes are locked otherwise)
     for (const ap of j.approvals || []) { const r = S.reports[String(ap.id)]; const who = apWho(ap); if (!r || !who.length) continue;
       const a = Object.assign({}, r.approvals || {}); let ch = false; for (const w of who) if (!a[w]) { a[w] = true; a[w + '_at'] = ap.at || g || nowISO(); a[w + '_by'] = 'Claude'; ch = true; }
@@ -1008,6 +1011,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     return false;
   }
   function mergeShared(j) {
+    const redactText = (s) => (typeof window !== 'undefined' && window.NerisStaff) ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
     let n = 0;
     for (const c of COLLS) {
       const inc = asMap(j[c], (r) => c === 'mileage' ? (r.vehicle || r.id) : r.id); const map = S[c] || (S[c] = {});
@@ -1019,7 +1023,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         if ((c === 'crew' || c === 'apparatus') && cur) popStatus(c, cur, r);
         if (c === 'bryx_notifications' && !cur) pop('bryx', 'Bryx: ' + (r.type || r.area || 'dispatch'), [r.area, r.units].filter(Boolean).join(' · '), 'bryx:' + (r.id || id));
         else if (c === 'reports' && !cur) pop('call', `New call ${r.num || id}`, [r.type, r.area].filter(Boolean).join(' · '), id);
-        else if (c === 'reports' && r.stage && r.stage !== cur.stage) pop(r.stage === 'Ready to Complete' ? 'approval' : 'other', `${r.num || id}: ${SL(r.stage)}`, r.needs || '', id);
+        else if (c === 'reports' && r.stage && r.stage !== cur.stage) pop(r.stage === 'Ready to Complete' ? 'approval' : 'other', `${r.num || id}: ${SL(r.stage)}`, redactText(r.needs || ''), id);
         map[id] = JSON.parse(JSON.stringify(r)); n++;
       }
     }
@@ -1829,7 +1833,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   // ----- local Command Staff (offline rule engine, staff.js): chat answers and order results without Claude -----
   const staffOn = () => cfg.staff_on !== false;
   const staffArr = (x) => Array.isArray(x) ? x : Object.values(x || {});
-  const staffCtx = () => ({reports: staffArr(S.reports), mileage: staffArr(S.mileage), reminders: staffArr(S.reminders), tasks: staffArr(S.tasks), crew: staffArr(S.crew), apparatus: staffArr(S.apparatus), requests: staffArr(S.requests), now: nowISO()});
+  const staffCtx = () => ({reports: staffArr(S.reports), mileage: staffArr(S.mileage), reminders: staffArr(S.reminders), tasks: staffArr(S.tasks), apparatus: staffArr(S.apparatus), reporting_paused: cfg.reporting_paused !== false, now: nowISO()});
   function postStaffMsg(m) {
     S.chat[m.id] = m;
     persist(); markDirty(); setNet(net === 'bad' || net === 'tap' ? net : 'warn'); schedulePush();
@@ -1839,12 +1843,24 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (document.body.classList.contains('locked')) return;
     if (Object.values(S.chat || {}).some((x) => x && x.reply_to === m.id)) return;
     const out = window.NerisStaff.answer(m.text, staffCtx(), {report_id: m.report_id});
+    if ('set_paused' in out) { cfg.reporting_paused = out.set_paused; saveCfg(); }
     const id = AG[out.agent] ? out.agent : 'duty'; const at = nowISO();
     postStaffMsg({id: 'r-' + m.id, at, _mod: at, from: id, by: AG[id].name + ' (local)', to: 'you', text: String(out.text || '').slice(0, 4000), reply_to: m.id, report_id: m.report_id || '', local: true});
     S.agent_status[id] = {id, status: 'idle', note: 'Answered in chat', at};
     persist(); renderCommand();
   }
+  function applyStaffPause() {
+    if (!window.NerisStaff || document.body.classList.contains('locked')) return false;
+    const floor = cfg.staff_floor || '';
+    let changed = false;
+    const msgs = Object.values(S.chat || {}).filter((m) => m && m.from === 'you' && m.text && String(m.at || '') > floor).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    for (const m of msgs) { const p = window.NerisStaff.pauseIntent(m.text); if (p !== null && cfg.reporting_paused !== p) { cfg.reporting_paused = p; changed = true; } }
+    if (changed) saveCfg();
+    return changed;
+  }
   function sweepStaffChat() {
+    const pauseChanged = applyStaffPause();
+    if (pauseChanged) renderCommand();
     if (!staffOn() || !window.NerisStaff || document.body.classList.contains('locked')) return;
     const msgs = Object.values(S.chat || {}).filter((m) => m && m.from === 'you' && m.text && String(m.at || '') > (cfg.staff_floor || '') && (!m.to || m.to === 'all' || AG[m.to]) && !Object.values(S.chat).some((x) => x && x.reply_to === m.id)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
     for (const m of msgs.slice(-2)) staffReply(m);
@@ -1857,7 +1873,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const id = AG[out.agent] ? out.agent : 'duty'; const at = nowISO();
     t.agent = id; t._mod = at; t.local = true; t.status = out.status; t.result = out.result;
     if (out.approval) t.approval = out.approval; else delete t.approval;
-    t.chain = (t.chain || []).concat([{at, by: 'Duty Officer', text: `Assigned to ${AG[id].name}`}], (out.chain || []).map((c) => ({at, by: c.by, text: c.text})));
+    t.chain = (t.chain || []).concat((out.chain || []).map((c) => ({at, by: c.by, text: c.text})));
     if (out.write === 'skeleton' && r) { r.narrative = window.NerisStaff.writerSkeleton(r); r.narrative_draft_pending = true; r._mod = at; r.history = (r.history || []).concat([{at, by: 'Local Report Writer', items: ['Narrative skeleton saved - fill [?] or have Claude write it']}]).slice(-40); }
     S.agent_status[id] = {id, status: 'idle', note: String(out.result.summary || '').slice(0, 90), at};
     S.tasks[t.id] = t;
@@ -1885,13 +1901,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function chatUnread() { const seen = store.get('chatSeen', '') || ''; return Object.values(S.chat || {}).filter((m) => m.from !== 'you' && String(m.at) > seen).length; }
   function cmdCount() { const b = $('#cmdCount'); if (!b) return; const w = tWaiting().length + chatUnread(); b.textContent = w > 9 ? '9+' : String(w); b.hidden = !w; }
   // QA's first look, on the tablet even offline
-  const PHI = [[/\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/i, 'an age'], [/\b(?:bp|blood pressure)\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}/i, 'a blood pressure'], [/\b(?:hr|pulse|resp|rr|spo2|sp02|o2 sat|gcs|bgl|glucose|cbg)\s*[:=]?\s*\d{1,3}/i, 'a vital sign'], [/\b(?:[Mm]rs?|[Mm]s|[Mm]iss)\.?\s+[A-Z][a-z]+/, 'what looks like a name'], [/\b(?:dob|d\.o\.b\.|born)\b/i, 'a date of birth']];
+  const PHI = [[/\b\d{1,3}\s?(?:yo|y\/o|y\.o\.|yr|yrs|year[- ]old|years old)\b/i, 'an age'], [/\b(?:bp|blood pressure)\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}/i, 'a blood pressure'], [/\b(?:hr|pulse|resp|rr|spo2|sp02|o2 sat|gcs|bgl|glucose|cbg)\s*[:=]?\s*\d{1,3}/i, 'a vital sign'], [/\b(?:[Mm]rs?|[Mm]s|[Mm]iss)\.?\s+[A-Z][a-z]+/, 'what looks like a name'], [/\b(?:patient|pt|resident|victim|driver|owner)\s+(?:named|name is|by the name of)\s+[A-Z][a-z]+/i, 'what looks like a name'], [/\b(?:dob|d\.o\.b\.|born)\b/i, 'a date of birth']];
   function precheck(r, order) {
     const out = [];
     for (const [re, what] of PHI) if (re.test(order || '')) out.push({lvl: 'bad', text: `The order contains ${what} - leave patient details out of orders`});
     if (!r) return out;
     const text = `${r.notes || ''}\n${r.narrative || ''}`;
-    if (/\bDOB\b/i.test(text)) out.push({lvl: 'bad', text: 'Notes or narrative contain a date of birth - leave it out'});
+    for (const [re, what] of PHI) if ((what === 'what looks like a name' || what === 'a date of birth') && re.test(text)) out.push({lvl: 'bad', text: `Notes or narrative contain ${what} - patient details go only in FireWorks or the assessment sheet`});
     if (r.test) out.push({lvl: 'warn', text: 'TEST call - dry run: nothing real (FireWorks, Gmail, mileage, memory) is touched'});
     else if (!/^2026-\d{8}$/.test(r.cad || '')) out.push({lvl: 'warn', text: 'CAD # is not in the 2026-00000NNN form'});
     if (r.cad_provisional) out.push({lvl: 'warn', text: 'CAD # is still a guess - confirm it in Bryx'});
@@ -1950,14 +1966,14 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const notes = []; let n = 0; const g = j.generated_at || nowISO(); const L = (x) => Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : [];
     for (const inc of L(j.tasks)) {
       if (!inc || !inc.id) continue; const id = String(inc.id);
-      let t = S.tasks[id]; if (!t) { t = {id, at: inc.at || g, by: inc.by || 'Duty Officer', order: inc.order || '', agent: AG[inc.agent] ? inc.agent : 'duty', report_id: inc.report_id ? String(inc.report_id) : '', cad: inc.cad || '', status: 'assigned', chain: []}; S.tasks[id] = t; }
+      let t = S.tasks[id]; if (!t) { t = {id, at: inc.at || g, by: inc.by || 'Duty Officer', order: safeText(inc.order || ''), agent: AG[inc.agent] ? inc.agent : 'duty', report_id: inc.report_id ? String(inc.report_id) : '', cad: inc.cad || '', status: 'assigned', chain: []}; S.tasks[id] = t; }
       const seen = new Set((t.chain || []).map((c) => `${c.at}|${c.by}|${c.text}`));
-      for (const c of L(inc.chain_add)) if (c && c.text && !seen.has(`${c.at}|${c.by}|${c.text}`)) t.chain = (t.chain || []).concat([{at: c.at || g, by: String(c.by || 'Duty Officer'), text: String(c.text)}]);
+      for (const c of L(inc.chain_add)) if (c && c.text && !seen.has(`${c.at}|${c.by}|${c.text}`)) t.chain = (t.chain || []).concat([{at: c.at || g, by: String(c.by || 'Duty Officer'), text: safeText(c.text)}]);
       if (!newer(t._mod, g)) {   // you decided or cancelled after Claude wrote this: keep yours
         const was = t.status;
         if (inc.status && TST[inc.status]) t.status = inc.status;
         if (inc.agent && AG[inc.agent]) t.agent = inc.agent;
-        if (inc.result) t.result = inc.result; if (inc.approval) t.approval = inc.approval;
+        if (inc.result) t.result = safeResult(inc.result); if (inc.approval) t.approval = safeApproval(inc.approval);
         if (t.status !== was) {
           const lbl = `${AG[t.agent].name}: ${String(t.order).slice(0, 70)}`;
           if (t.status === 'awaiting_you') { pop('approval', 'Awaiting your signature', (t.approval && t.approval.text) || lbl, t.report_id || ''); notes.push(`Awaiting your signature - ${(t.approval && t.approval.text) || lbl}`); }
@@ -2029,10 +2045,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     cta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendChat(); } });
     const staffT = el('input', {type: 'checkbox', 'aria-label': 'Local staff'}); staffT.checked = staffOn();
     staffT.addEventListener('change', () => { cfg.staff_on = staffT.checked; saveCfg(); toast(staffT.checked ? 'Local staff on - answers here instantly' : 'Local staff off - orders wait for Claude'); renderCommand(); });
+    const repT = el('input', {type: 'checkbox', 'aria-label': 'Reporting paused'}); repT.checked = cfg.reporting_paused !== false;
+    repT.addEventListener('change', () => { cfg.reporting_paused = repT.checked; saveCfg(); toast(repT.checked ? 'Reporting paused - no narratives or stage work' : 'Reporting on - local staff can draft a skeleton again'); renderCommand(); });
     const chatSec = el('div', {class: 'sec'},
-      el('div', {class: 'row between'}, el('h3', {text: 'Chat with the Command Staff'}), el('label', {class: 'row small', style: 'gap:6px'}, staffT, 'Local staff')), log, cta,
+      el('div', {class: 'row between'}, el('h3', {text: 'Chat with the Command Staff'}),
+        el('div', {class: 'row', style: 'gap:10px'}, el('label', {class: 'row small', style: 'gap:6px'}, staffT, 'Local staff'), el('label', {class: 'row small', style: 'gap:6px'}, repT, 'Reporting paused'))), log, cta,
       el('div', {class: 'grid'}, el('label', {class: 'span2'}, 'To', cto), el('label', {class: 'span2'}, 'About', ccall)),
-      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Local staff answer here instantly from this device. Claude is the backup for email, FireWorks and narrative judgment. Chat is for questions and talk - orders that change things still go through "Give an order". No patient details in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
+      el('div', {class: 'row'}, el('span', {class: 'note grow', text: 'Local staff answer here instantly from this device. Reporting stays paused until you untick Reporting paused. Claude is the backup for email, FireWorks and narrative judgment. Chat is for questions and talk - orders that change things still go through "Give an order". No patient details in chat.'}), el('button', {type: 'button', class: 'btn primary', text: 'Send', onclick: sendChat})));
     setTimeout(() => { log.scrollTop = log.scrollHeight; const last = msgs.filter((m) => m.from !== 'you').pop(); if (last && String(last.at) > String(store.get('chatSeen', '') || '')) { store.set('chatSeen', last.at); cmdCount(); } }, 0);
     // chain of command
     const chain = el('div', {class: 'sec'}, el('h3', {text: 'Chain of command'}), el('p', {class: 'note', text: 'Orders go down, reports come up.'}),
