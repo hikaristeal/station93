@@ -287,7 +287,8 @@
             h('p', {class: 'hint', text: 'Age, vitals and findings belong in the report. Never a name or date of birth. Like notes, these stay in the locked part of this device and are removed once the report is Completed.'}))),
         card('dk-units', '05 · Resources', 'Units, crew & command', 'Units and crew are the call\'s own - the same list the call sheet uses.',
           h('div', {class: 'unitlist', id: 'dkUnits'}),
-          h('div', {class: 'row'}, h('select', {id: 'dkAddUnit', 'aria-label': 'Add a unit', style: 'width:auto'}), h('span', {class: 'unitsum', id: 'dkUnitSum'})),
+          h('div', {class: 'row'}, h('select', {id: 'dkAddUnit', 'aria-label': 'Add a unit', style: 'width:auto'}),
+            h('button', {type: 'button', class: 'btn', id: 'dkImport', title: 'Import active units and their crew from the Crew tab', text: 'Import units & crew', onclick: importCrew}), h('span', {class: 'unitsum', id: 'dkUnitSum'})),
           h('div', {class: 'fgrid'}, field("Other agencies' units", 'others', {placeholder: 'MD4'}, 'w2'), field('OIC', 'oic', {list: 'dkRoster', placeholder: 'Bishop'}), h('label', {class: 'f'}, 'Crew total', h('input', {id: 'dkCrewTotal', readonly: true, tabindex: '-1', class: 'locked', 'aria-label': 'Crew total'})),
             h('datalist', {id: 'dkRoster'}))),
         card('dk-narrative', '06 · Narrative', 'The report narrative', 'Dry, chronological, third person: what was dispatched, what was found, what was done, how it ended.',
@@ -474,6 +475,20 @@
     $('#dkActions').replaceChildren(...Object.entries(ACTIONS).map(([group, list]) => h('div', {class: 'actgroup'}, h('span', {text: group}),
       h('div', {class: 'actgrid'}, list.map((a) => h('button', {class: 'act' + (d.actions.includes(a) ? ' on' : ''), type: 'button', text: a, 'aria-pressed': d.actions.includes(a) ? 'true' : 'false',
         onclick: () => { d.actions = d.actions.includes(a) ? d.actions.filter((x) => x !== a) : d.actions.concat([a]); touch(); renderActions(); update(); }}))))));
+  }
+  // 2.27.0: Import - pick active units and their crew from the Crew tab, merged into this draft (nothing removed)
+  function importCrew() {
+    if (!d || ro) return; if (!A.importCrew) { A.toast('Update the app to use Import'); return; }
+    const id = d.id;
+    A.importCrew(id, d.unitcrew, (pk) => {
+      if (!d || d.id !== id) return;
+      for (const p of pk) {
+        let u = d.unitcrew.find((x) => x.unit === p.unit);
+        if (!u) { u = {unit: p.unit, members: [], role: d.unitcrew.length ? 'Support' : 'Primary', cleared: ''}; d.unitcrew.push(u); }
+        for (const m of p.members) if (!u.members.includes(m)) u.members.push(m);
+      }
+      touch(); renderUnits(); update(); A.toast('Imported: ' + pk.map((p) => p.unit + (p.members.length ? ` (${p.members.length})` : '')).join(', '));
+    });
   }
   const crewCount = () => d ? d.unitcrew.reduce((n, u) => n + (u.unit ? u.members.length : 0), 0) : 0;
   function renderUnits() {

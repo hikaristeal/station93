@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.27.0', date: '2026-12-06', title: 'Import units & crew in the Drafting desk', items: [
+    'Drafting desk, Resources card: new Import units & crew button next to + Add unit.',
+    'It lists the units from the Crew tab with their status (in service first, out of service last) and the crew assigned to each. Tick who responded and tap Import.',
+    "Imported units and crew are added to the report's Units & crew list; nothing already there is removed. Locked reports can't import."]},
   {v: '2.26.2', date: '2026-12-06', title: 'Ready to Complete notification', items: [
     'Notification when a report reaches Ready to Complete (1 or 2 approvals from 913 or Chief 9): it shows in the bell and as a pop-up on every device.']},
   {v: '2.26.1', date: '2026-12-06', title: 'Local Command Staff fixes', items: [

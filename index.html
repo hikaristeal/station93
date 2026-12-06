@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Deedu7ESrBIBPVGH7LzgQuqSnZQQnqMbsF6IpgtbhLY=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-aq7Q0vWaB5DCQ50eaZSuiCJKP9M8hqYedgjcEtFI0SU=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -508,7 +508,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.26.2';
+  const APPV = '2.27.0';
   // ---------- tiny helpers ----------
   const $ = (s, r = document) => r.querySelector(s);
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
@@ -2090,6 +2090,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     keepGet, keepPut, keepDel, keepers: KEEPERS, saveReport: deskSave, review: (n, r) => reviewReport(Object.assign({unitcrew: [], units: '', oic: '', type: '', ntypes: [], loc: '', zone: '', area: '', notes: '', narrative: '', date: ''}, n), r),
     openCall: (id) => openCall(id, null, {sheet: true}), newCall: () => { show('calls'); newWhat(); }, confirm: confirmBox,
     isUnlocked: (id) => deskUnlocked.has(id), unlock: deskUnlock, deleteCall: deleteCallAsk, isAdmin,
+    // 2.27.0: Import in the Resources card - the Crew tab's units and their crew, ticked into the draft
+    importCrew: (id, uc, onDone) => { const r = S.reports[id]; if (!r) return; if (!Object.values(S.apparatus).some((a) => a.unit)) { toast('No apparatus yet - add them on the Crew tab'); return; }
+      crewPicker(r, uc, {all: true, title: 'Import units & crew', okText: 'Import', note: 'Active units from the Crew tab, in service first, with the crew assigned to each. Tick who responded - they are added to this report\'s Units & crew. Nothing already on the report is removed.', onDone}); },
     // 2.25.0: the approval boxes change only from Claude's approvals, or by an Administrator with the PIN
     setApproval: async (id, k, on) => { const r = S.reports[id]; if (!r || !['a913', 'c9'].includes(k)) return false; if (!isAdmin()) { toast('Only an Administrator can change approvals'); return false; }
       if (r.locked || (LOCKED_ST(r.stage) && !deskUnlocked.has(id))) { toast('This report is locked'); return false; }
@@ -2525,21 +2528,24 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function crewPicker(r, uc, opts) {
     const meC = Object.values(S.crew).find((c) => c.name === ME); const mine = units(meC && meC.assigned);
     const onCall = (uc || []).map((u) => u.unit).concat(units(r.units));
-    const cand = Object.values(S.apparatus).map((a) => a.unit).filter((u) => u && crewOnUnit(u).length).sort((a, b) => (mine.includes(b) - mine.includes(a)) || (onCall.includes(b) - onCall.includes(a)) || a.localeCompare(b));
+    // 2.27.0: opts.all lists every apparatus (Import in the Drafting desk) - in service first, out of service last
+    const apSt = (u) => { const a = Object.values(S.apparatus).find((x) => x.unit === u); return (a && a.status) || 'Not set'; }; const outU = (u) => apSt(u) === 'Out of service';
+    const cand = Object.values(S.apparatus).map((a) => a.unit).filter((u) => u && (opts.all || crewOnUnit(u).length)).sort((a, b) => (opts.all ? outU(a) - outU(b) : 0) || (mine.includes(b) - mine.includes(a)) || (onCall.includes(b) - onCall.includes(a)) || a.localeCompare(b));
     if (!cand.length) { toast('Nobody is assigned to an apparatus yet - assign crew on the Crew tab'); if (opts.onSkip) opts.onSkip(); return; }
     const myPick = mine.filter((u) => cand.includes(u)).sort((a, b) => crewOnUnit(b).length - crewOnUnit(a).length || mine.indexOf(a) - mine.indexOf(b))[0];   // the apparatus with the most assigned crew, then the first one listed
-    const first = cand.find((u) => onCall.includes(u) && mine.includes(u)) || myPick || cand.find((u) => onCall.includes(u));
+    const first = opts.all ? cand.find((u) => onCall.includes(u) && !outU(u) && !(uc || []).some((x) => x.unit === u)) : cand.find((u) => onCall.includes(u) && mine.includes(u)) || myPick || cand.find((u) => onCall.includes(u));
     const rows = (first ? [first, ...cand.filter((u) => u !== first)] : cand).map((u) => {
       const ucb = el('input', {type: 'checkbox', checked: u === first, style: 'width:24px;height:24px', 'aria-label': 'Add ' + u});
       const ms = crewOnUnit(u).map((c) => { const out = c.status === 'Out of service'; const cb = el('input', {type: 'checkbox', checked: u === first && !out, style: 'width:22px;height:22px'}); cb.addEventListener('change', () => { if (cb.checked) ucb.checked = true; }); return {c, cb, el: el('label', {class: 'row', style: 'gap:8px;min-height:44px;padding-left:34px'}, cb, `${c.name}${c.number && c.number !== '—' ? ' #' + c.number : ''}`, out ? el('span', {class: 'note', text: ' (out of service)'}) : null)}; });
       ucb.addEventListener('change', () => { if (ucb.checked && !ms.some((m) => m.cb.checked)) ms.forEach((m) => { if (m.c.status !== 'Out of service') m.cb.checked = true; }); if (!ucb.checked) ms.forEach((m) => { m.cb.checked = false; }); });
-      return {u, ucb, ms, el: el('div', {class: 'crewpick'}, el('label', {class: 'row', style: 'gap:10px;min-height:48px'}, ucb, el('b', {class: 'unitchip', style: 'display:inline-grid;place-items:center;padding:0 10px', text: u}), mine.includes(u) ? el('span', {class: 'note', text: 'your apparatus'}) : null, onCall.includes(u) ? el('span', {class: 'note', text: 'on the dispatch'}) : null), ms.map((m) => m.el))};
+      return {u, ucb, ms, el: el('div', {class: 'crewpick'}, el('label', {class: 'row', style: 'gap:10px;min-height:48px'}, ucb, el('b', {class: 'unitchip', style: 'display:inline-grid;place-items:center;padding:0 10px', text: u}), mine.includes(u) ? el('span', {class: 'note', text: 'your apparatus'}) : null, onCall.includes(u) ? el('span', {class: 'note', text: 'on the dispatch'}) : null,
+        opts.all ? el('span', {class: 'pill ' + (outU(u) ? 'c-needs' : apSt(u) === 'In service' ? 'c-ready' : ''), text: apSt(u)}) : null), ms.length ? ms.map((m) => m.el) : opts.all ? el('p', {class: 'note', style: 'padding-left:34px;margin:0', text: 'No crew assigned on the Crew tab'}) : null)};
     });
     const picks = () => rows.filter((x) => x.ucb.checked).map((x) => ({unit: x.u, members: x.ms.filter((m) => m.cb.checked).map((m) => m.c.name)}));
     modal(el('div', {class: 'box', role: 'dialog', 'aria-label': 'Add apparatus and crew'}, el('h2', {text: opts.title || `Crew for call ${r.num || ''}`}),
-      el('p', {class: 'note', text: 'From the Crew tab assignments. Tick the apparatus that responded and who was on it - it is added to the call\'s Units & crew.'}),
+      el('p', {class: 'note', text: opts.note || 'From the Crew tab assignments. Tick the apparatus that responded and who was on it - it is added to the call\'s Units & crew.'}),
       el('div', {class: 'crewpicks'}, rows.map((x) => x.el)),
-      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: 'Skip', onclick: () => { closeModal(); if (opts.onSkip) opts.onSkip(); }}), el('button', {type: 'button', class: 'btn primary', text: 'Add to call', onclick: () => { const pk = picks(); if (!pk.length) { toast('Tick an apparatus, or tap Skip'); return; } closeModal(); opts.onDone(pk); }}))));
+      el('div', {class: 'row', style: 'justify-content:flex-end'}, el('button', {type: 'button', class: 'btn ghost', text: opts.all ? 'Cancel' : 'Skip', onclick: () => { closeModal(); if (opts.onSkip) opts.onSkip(); }}), el('button', {type: 'button', class: 'btn primary', text: opts.okText || 'Add to call', onclick: () => { const pk = picks(); if (!pk.length) { toast(opts.all ? 'Tick a unit to import, or tap Cancel' : 'Tick an apparatus, or tap Skip'); return; } closeModal(); opts.onDone(pk); }}))));
   }
 
   // ---------- response mode: big call screen, one-tap times, quick notes, clear with mileage ----------
