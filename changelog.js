@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.33.2', date: '2026-12-07', title: 'Send for approval stages the email draft', items: [
+    "Fix: Send for approval never got the report email to Gmail - it only locked the report, and the app never sends email. It now also asks Claude to stage the report email (CAD subject, narrative, AVFD units, EOR) as a Gmail draft at the next sync. Nothing is sent from the app; you send the draft.",
+    "The report shows 'email draft requested; waiting on 913 or C9' until the approval comes back."]},
   {v: '2.33.1', date: '2026-12-07', title: 'Drafting desk scrolling fixes', items: [
     "Drafting desk: the section tabs (Call, Times, Classification...) now stick to the very top while you scroll the report - before, a strip of the form showed above them.",
     "The Draft queue is its own scrolling box: the list scrolls inside it and + New call stays at its bottom. On tablets the Required items / Report email / Approvals cards now sit under the report form instead of under the queue, so the queue no longer runs over them."]},

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-SWCeK2mJCYgsH+E1nZHamAZZqVNcST3qccPxmje7sNk=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-alyKF8txXSqImhWALCHM/M5bSUL11EJhqkcmTnor9PQ=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -526,7 +526,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.33.1';
+  const APPV = '2.33.2';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -2298,12 +2298,15 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     // 2.25.0: the approval boxes change only from Claude's approvals, or by an Administrator with the PIN
     // 2.30.0: Send for approval - the report goes to Under Review (read-only) until 913 or C9 approves. Nothing is emailed.
     importCad: (id, cur) => importCad(id, cur), putRec: (id, f) => put('reports/' + id, Object.assign({}, f, {_mod: nowISO(), _by: 'tablet'}), true),
-    sendForApproval: (id, patch) => new Promise((res) => { const r = S.reports[id]; if (!r) return res(false);
-      confirmBox('Are you sure?', `Send ${r.test ? 'test call ' + r.cad : 'call ' + (r.num || r.cad)} for approval? It goes to Under Review and is read-only while it waits on 913 or C9. It unlocks by itself when an approval comes back (from Claude or set by an Administrator). Nothing is emailed from the app - send the report email yourself (Copy email) or in a Neris chat.`, 'Yes, send for approval', async () => {
+    sendForApproval: (id, patch, email) => new Promise((res) => { const r = S.reports[id]; if (!r) return res(false);
+      confirmBox('Are you sure?', `Send ${r.test ? 'test call ' + r.cad : 'call ' + (r.num || r.cad)} for approval? It goes to Under Review and is read-only while it waits on 913 or C9. It unlocks by itself when an approval comes back (from Claude or set by an Administrator). Claude stages the report email as a Gmail draft at the next sync - nothing is sent from the app; you send the draft.`, 'Yes, send for approval', async () => {
         const at = nowISO(), dt = new Date(at); const md = `${dt.getMonth() + 1}/${dt.getDate()}`;
-        const ok = await deskSave(id, Object.assign({}, patch, {stage: 'Under Review', review_prev: r.stage || 'Needs info', review_at: at, approval_sent_at: at, needs: `Sent for approval ${md} - waiting on 913 or C9`,
+        // 2.33.2: Send for approval also asks Claude to stage the report email (Gmail draft only) - before this nothing ever reached Gmail
+        const reqs = (r.requests || []).filter((q) => !(q.action === 'stage_email' && q.status !== 'done'));
+        if (email && email.body) reqs.push({action: 'stage_email', label: 'Stage the report email (draft only)', status: 'queued', at, from: 'send_for_approval', to: email.to, subject: email.subject, body: email.body});
+        const ok = await deskSave(id, Object.assign({}, patch, {requests: reqs, stage: 'Under Review', review_prev: r.stage || 'Needs info', review_at: at, approval_sent_at: at, needs: `Sent for approval ${md} - email draft requested; waiting on 913 or C9`,
           history: (r.history || []).concat([{at, by: (me() || {}).username || ME || 'You', items: ['Sent for approval - Under Review until 913 or C9 approves']}]).slice(-40)}), false);
-        deskUnlocked.delete(id); if (ok) toast('Sent for approval - read-only until 913 or C9 approves'); res(!!ok); }); setTimeout(() => { if (!$('#modalHost .box')) res(false); }, 400); }),
+        deskUnlocked.delete(id); if (ok) toast('Sent for approval - Claude stages the email draft at the next sync'); res(!!ok); }); setTimeout(() => { if (!$('#modalHost .box')) res(false); }, 400); }),
     setApproval: async (id, k, on) => { const r = S.reports[id]; if (!r || !['a913', 'c9'].includes(k)) return false; if (!isAdmin()) { toast('Only an Administrator can change approvals'); return false; }
       const awaiting = r.stage === 'Under Review' && !!r.approval_sent_at;   // 2.30.0: a report waiting on approval can be approved without unlocking it
       if (r.locked || (LOCKED_ST(r.stage) && !deskUnlocked.has(id) && !awaiting)) { toast('This report is locked'); return false; }

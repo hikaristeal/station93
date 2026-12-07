@@ -760,7 +760,7 @@
     if (left.length) { A.toast(left[0].detail || `Still open: ${left[0].label}`); jump(left[0].sec); return; }
     if (!String(d.narrative || '').trim()) { A.toast('Write the narrative first'); jump('dk-narrative'); return; }
     if (saveT || keepT) await saveNow(true);
-    const id = d.id; const ok = await A.sendForApproval(id, patchOf(d));
+    const id = d.id; const ok = await A.sendForApproval(id, patchOf(d), emailText());
     if (ok && d && d.id === id) { A.keepDel('desk:' + id); select(id); }
   }
   async function markReady() {

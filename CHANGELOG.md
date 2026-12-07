@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.2 - Send for approval stages the email draft (2026-12-07)
+
+- Fix: Send for approval never got the report email to Gmail - it only locked the report, and the app never sends email. It now also asks Claude to stage the report email (CAD subject, narrative, AVFD units, EOR) as a Gmail draft at the next sync. Nothing is sent from the app; you send the draft.
+- The report shows 'email draft requested; waiting on 913 or C9' until the approval comes back.
+
 ## 2.33.1 - Drafting desk scrolling fixes (2026-12-07)
 
 - Drafting desk: the section tabs (Call, Times, Classification...) now stick to the very top while you scroll the report - before, a strip of the form showed above them.
