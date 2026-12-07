@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.33.1', date: '2026-12-07', title: 'Drafting desk scrolling fixes', items: [
+    "Drafting desk: the section tabs (Call, Times, Classification...) now stick to the very top while you scroll the report - before, a strip of the form showed above them.",
+    "The Draft queue is its own scrolling box: the list scrolls inside it and + New call stays at its bottom. On tablets the Required items / Report email / Approvals cards now sit under the report form instead of under the queue, so the queue no longer runs over them."]},
   {v: '2.33.0', date: '2026-12-06', title: 'AVFD units line in the report email', items: [
     "Report email: between the narrative and EOR:ABishop#968 there is now an 'AVFD units' line listing each apparatus with its crew's fire numbers, written the narrative way - e.g. 'AVFD units: E906(#968), A903(#901)', two on one unit 'E906 (#968)(#959)', POV(#959) for a member in his own vehicle.",
     "Body is now: narrative, blank line, AVFD units line, blank line, EOR:ABishop#968. A report with no units yet shows 'AVFD units: [?]'."]},

@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.1 - Drafting desk scrolling fixes (2026-12-07)
+
+- Drafting desk: the section tabs (Call, Times, Classification...) now stick to the very top while you scroll the report - before, a strip of the form showed above them.
+- The Draft queue is its own scrolling box: the list scrolls inside it and + New call stays at its bottom. On tablets the Required items / Report email / Approvals cards now sit under the report form instead of under the queue, so the queue no longer runs over them.
+
 ## 2.33.0 - AVFD units line in the report email (2026-12-06)
 
 - Report email: between the narrative and EOR:ABishop#968 there is now an 'AVFD units' line listing each apparatus with its crew's fire numbers, written the narrative way - e.g. 'AVFD units: E906(#968), A903(#901)', two on one unit 'E906 (#968)(#959)', POV(#959) for a member in his own vehicle.
