@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-OiOK+jrZstENXpHLGJiXM+jRl9BD134ciJ5Ya09xI8U=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-Hx0tlDUALbaN5QEVKSKGo2tlmERgg7lmmTQmypepBTU=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -143,14 +143,17 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .card .rmrow{align-self:flex-end;min-height:32px;padding:0 12px;font-size:12.5px;color:var(--muted)}
 /* 2.33.5: tile view or list view in the crew tab */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.cards.list{grid-template-columns:1fr;gap:6px}
-.cards.list .card{padding:7px 10px;gap:4px;border-radius:9px}
-.cards.list .card b{font:700 15px var(--display)}
-.cards.list .card .note{font-size:12px;line-height:1.25}
-.cards.list .card .member{min-height:26px;padding:0 9px;font-size:12px}
-.cards.list .card select,.cards.list .card .btn{min-height:30px;font-size:12.5px;padding:0 10px}
-.cards.list .card .seg button{min-height:30px;font-size:12.5px}
-.cards.list .card .rmrow{min-height:26px;font-size:11.5px}
+.cards.list{grid-template-columns:1fr;gap:4px}
+.cards.list .card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;box-shadow:inset 3px 0 0 var(--bar,var(--line))}
+.cards.list .card b{font:700 14px var(--display)}
+.cards.list .card .row{flex-wrap:wrap;gap:6px;align-items:center}
+.cards.list .card .note,.cards.list .card .row .note{font-size:11.5px;line-height:1.2}
+.cards.list .card .member{min-height:22px;padding:0 7px;font-size:11px}
+.cards.list .card select{min-height:26px;font-size:11.5px;padding:0 6px;max-width:150px}
+.cards.list .card .btn{min-height:26px;font-size:11.5px;padding:0 8px}
+.cards.list .card .seg{flex:0 0 auto}
+.cards.list .card .seg button{flex:0 0 auto;min-width:auto;min-height:26px;font-size:11px;padding:0 8px}
+.cards.list .card .rmrow{min-height:24px;font-size:11px;padding:0 8px;align-self:center}
 /* 2.33.6: the Apparatus block and the Crew block sit apart, in both views */
 .crewsec{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
 .crewsec.first{border-top:0;margin-top:0;padding-top:0}
@@ -538,7 +541,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.33.6';
+  const APPV = '2.33.7';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;

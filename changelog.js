@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.33.7', date: '2026-12-10', title: 'Crew list: one compact row', items: [
+    "List view is now one short row per person or apparatus: name, status, role, chips, add box and the In service / Out of service buttons in a single line that wraps only when it must.",
+    "Sizes: 14px names, 11px notes and chips, 26px buttons and boxes, 4px gaps."]},
   {v: '2.33.6', date: '2026-12-10', title: 'Crew tab: smaller list, split sections', items: [
     "List view is smaller: tighter cards, 15px names, 12px notes, 26px crew chips and 30px controls.",
     "Apparatus and Crew now sit in their own blocks, split by a line and extra spacing, in both Tiles and List view."]},

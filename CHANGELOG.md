@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.7 - Crew list: one compact row (2026-12-10)
+
+- List view is now one short row per person or apparatus: name, status, role, chips, add box and the In service / Out of service buttons in a single line that wraps only when it must.
+- Sizes: 14px names, 11px notes and chips, 26px buttons and boxes, 4px gaps.
+
 ## 2.33.6 - Crew tab: smaller list, split sections (2026-12-10)
 
 - List view is smaller: tighter cards, 15px names, 12px notes, 26px crew chips and 30px controls.
