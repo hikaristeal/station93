@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-LrzMmQ+welOJ1gc2v+wEx4Pjr8w53EFV8ds3+dLjbVE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-OiOK+jrZstENXpHLGJiXM+jRl9BD134ciJ5Ya09xI8U=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -143,8 +143,17 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 .card .rmrow{align-self:flex-end;min-height:32px;padding:0 12px;font-size:12.5px;color:var(--muted)}
 /* 2.33.5: tile view or list view in the crew tab */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.cards.list{grid-template-columns:1fr;gap:8px}
-.cards.list .card{padding:9px 11px;gap:5px}
+.cards.list{grid-template-columns:1fr;gap:6px}
+.cards.list .card{padding:7px 10px;gap:4px;border-radius:9px}
+.cards.list .card b{font:700 15px var(--display)}
+.cards.list .card .note{font-size:12px;line-height:1.25}
+.cards.list .card .member{min-height:26px;padding:0 9px;font-size:12px}
+.cards.list .card select,.cards.list .card .btn{min-height:30px;font-size:12.5px;padding:0 10px}
+.cards.list .card .seg button{min-height:30px;font-size:12.5px}
+.cards.list .card .rmrow{min-height:26px;font-size:11.5px}
+/* 2.33.6: the Apparatus block and the Crew block sit apart, in both views */
+.crewsec{border-top:1px solid var(--line);margin-top:8px;padding-top:14px}
+.crewsec.first{border-top:0;margin-top:0;padding-top:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 5px 0 0 var(--bar,var(--line))}
 .card.in{--bar:var(--ok)}.card.out{--bar:var(--bad)}
 .card b{font:700 18px var(--display)}
@@ -529,7 +538,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.33.5';
+  const APPV = '2.33.6';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -3042,20 +3051,20 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const rm = (what, fn) => isOfficer() ? el('button', {type: 'button', class: 'btn ghost rmrow', text: 'Remove', title: 'Remove ' + what + ' - your PIN is asked', onclick: fn}) : null;
     if (!ap.length && !cr.length) { v.append(viewRow, head('Apparatus', '+ Add apparatus', addApparatus, 0), head('Crew', '+ Add crew member', addCrew, 20), el('div', {class: 'empty', text: S.ready ? 'No crew or apparatus yet.' : 'Loading…'})); return; }
     const chip = (text, title, fn) => el('button', {type: 'button', class: 'member', title, text: text + ' ×', onclick: fn});
-    v.append(viewRow, head('Apparatus', '+ Add apparatus', addApparatus, 0), el('div', {class: cards}, ap.map((a) => {
+    v.append(viewRow, el('div', {class: 'crewsec first'}, head('Apparatus', '+ Add apparatus', addApparatus, 0), el('div', {class: cards}, ap.map((a) => {
       const on = cr.filter((c) => units(c.assigned).includes(a.unit));
       const add = el('select', {'aria-label': 'Assign crew to ' + a.unit}, el('option', {value: '', text: '+ Assign crew'}), cr.filter((c) => !on.includes(c)).map((c) => el('option', {value: c.id, text: c.name + (c.number && c.number !== '—' ? ` (#${c.number})` : '')})));
       add.addEventListener('change', () => { const c = S.crew[add.value]; if (c) setAssigned(c, units(c.assigned).concat([a.unit])); });
       return el('div', {class: 'card ' + (a.status === 'In service' ? 'in' : a.status === 'Out of service' ? 'out' : '')}, el('div', {class: 'row'}, el('b', {text: a.unit}), el('span', {class: 'grow'}), el('span', {class: 'note', text: a.status || 'Not set'})),
         el('div', {class: 'row'}, on.length ? on.map((c) => chip(c.name, `Take ${c.name} off ${a.unit}`, () => setAssigned(c, units(c.assigned).filter((u) => u !== a.unit)))) : el('span', {class: 'note', text: 'No crew assigned'})), add, seg('apparatus', a), ...apparatusExtras(a), rm(a.unit, () => removeRow('apparatus', a)));
-    })),
-      head('Crew', '+ Add crew member', addCrew, 20), el('div', {class: cards}, cr.map((c) => {
+    }))),
+      el('div', {class: 'crewsec'}, head('Crew', '+ Add crew member', addCrew, 0), el('div', {class: cards}, cr.map((c) => {
         const mine = units(c.assigned);
         const add = el('select', {'aria-label': 'Add apparatus for ' + c.name}, el('option', {value: '', text: mine.length ? '+ Add apparatus' : 'Not assigned - add…'}), ap.map((a) => a.unit).filter((u) => !mine.includes(u)).map((u) => el('option', {value: u, text: u})));
         add.addEventListener('change', () => { if (add.value) setAssigned(c, mine.concat([add.value])); });
         return el('div', {class: 'card ' + (c.status === 'In service' ? 'in' : c.status === 'Out of service' ? 'out' : '')}, el('div', {class: 'row'}, el('b', {text: c.name + (c.number && c.number !== '—' ? ` #${c.number}` : '')}), el('span', {class: 'grow'}), el('span', {class: 'note', text: c.status || 'Not set'})), el('div', {class: 'note', text: c.role || ''}),
           el('div', {class: 'row'}, el('span', {class: 'note', text: 'On apparatus:'}), mine.map((u) => chip(u, `Take ${c.name} off ${u}`, () => setAssigned(c, mine.filter((x) => x !== u)))), add), seg('crew', c), c.name === ME ? null : rm(c.name, () => removeRow('crew', c)));
-      })));
+      }))));
   }
   // 2.28.0: add / remove crew and apparatus (officers). Removing asks for the PIN and leaves a tombstone so the old PC app's
   // snapshot or another device can't bring the record back; past calls and mileage logs are not touched.

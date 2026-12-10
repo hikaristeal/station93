@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.6 - Crew tab: smaller list, split sections (2026-12-10)
+
+- List view is smaller: tighter cards, 15px names, 12px notes, 26px crew chips and 30px controls.
+- Apparatus and Crew now sit in their own blocks, split by a line and extra spacing, in both Tiles and List view.
+
 ## 2.33.5 - Crew tab: tiles or list (2026-12-10)
 
 - The Crew tab has a **View** switch at the top: **Tiles** (the wide cards, as before) or **List** (one card per line, tighter spacing). It covers both the Apparatus and the Crew lists.
