@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.33.3', date: '2026-12-10', title: 'Freebuff backup card', items: [
+    "Settings has a new card, Freebuff backup (spare channel), with a Load Freebuff's reply button. When Claude cannot run, Freebuff does the sync in a chat and writes sync\\from-freebuff.json; the button reads it from your Drive sync folder and applies it exactly like a Claude reply - stages, needs, narratives, approvals, mileage rows and notices.",
+    "The card shows when the last Freebuff reply was loaded, when that reply was made, and the last problem if a load failed. Loading the same reply twice is skipped, and Freebuff never sends email or Completes a report."]},
   {v: '2.33.2', date: '2026-12-07', title: 'Send for approval stages the email draft', items: [
     "Fix: Send for approval never got the report email to Gmail - it only locked the report, and the app never sends email. It now also asks Claude to stage the report email (CAD subject, narrative, AVFD units, EOR) as a Gmail draft at the next sync. Nothing is sent from the app; you send the draft.",
     "The report shows 'email draft requested; waiting on 913 or C9' until the approval comes back."]},

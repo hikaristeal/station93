@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.3 - Freebuff backup card (2026-12-10)
+
+- Settings has a new card, Freebuff backup (spare channel), with a Load Freebuff's reply button. When Claude cannot run, Freebuff does the sync in a chat and writes `sync\from-freebuff.json`; the button reads it from your Drive sync folder and applies it exactly like a Claude reply - stages, needs, narratives, approvals, mileage rows and notices.
+- The card shows when the last Freebuff reply was loaded, when that reply was made, and the last problem if a load failed. Loading the same reply twice is skipped, and Freebuff never sends email or Completes a report.
+
 ## 2.33.2 - Send for approval stages the email draft (2026-12-07)
 
 - Fix: Send for approval never got the report email to Gmail - it only locked the report, and the app never sends email. It now also asks Claude to stage the report email (CAD subject, narrative, AVFD units, EOR) as a Gmail draft at the next sync. Nothing is sent from the app; you send the draft.

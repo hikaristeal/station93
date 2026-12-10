@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-alyKF8txXSqImhWALCHM/M5bSUL11EJhqkcmTnor9PQ=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-UZox2+fEMHs7IBsUAKBs4nzaKq5TbDDCkrIFFaKdudM=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -526,7 +526,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.33.2';
+  const APPV = '2.33.3';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1472,6 +1472,38 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         !ok ? el('button', {type: 'button', class: 'btn primary', text: 'Turn on', onclick: async () => { cfg.bryx_watch = true; cfg.bryx_err = ''; saveCfg(); if (await signIn()) { if (hasGmail()) { toast('Bryx watch is on'); checkBryx(true); } else { cfg.bryx_err = 'Gmail permission was not given'; saveCfg(); } } renderSettings(); }}) : el('button', {type: 'button', class: 'btn', text: 'Check now', onclick: () => checkBryx(true)}),
         on ? el('button', {type: 'button', class: 'btn ghost', text: 'Turn off', onclick: () => { cfg.bryx_watch = false; saveCfg(); renderSettings(); toast('Bryx watch off'); }}) : null),
       el('p', {class: 'note', text: 'Google asks once for read-only Gmail access (it shows an "unverified app" warning because Station 93 is in testing - choose Continue). The app only searches messages from no-reply@bryx.com and never sends, changes or deletes email. If it says the Gmail API is off, an owner of the Google Cloud project turns it on at console.cloud.google.com > APIs & Services > Library > Gmail API (project station-93-515521).'}));
+  }
+
+  // ----- Freebuff backup channel (2.33.3): reads sync\from-freebuff.json from Drive and applies it
+  // exactly like a reply from Claude. Freebuff never sends a report email and never Completes a report.
+  async function loadFreebuff(manual) {
+    if (!navigator.onLine) { if (manual) toast('Offline - connect to wifi first'); return 0; }
+    if (!tokenOk()) { if (manual) { if (!(await signIn())) { toast('Google sign-in needed'); return 0; } } else return 0; }
+    try {
+      await findFolders();
+      let f = await find(`name='from-freebuff.json' and '${cfg.syncId}' in parents`);
+      if (!f.length) f = await find("name='from-freebuff.json'");
+      if (!f.length) { if (manual) toast('No Freebuff reply in Drive yet - Freebuff writes sync\\from-freebuff.json on the PC'); return 0; }
+      const j = await getJSON(f[0].id);
+      const g = j.generated_at || f[0].modifiedTime || '';
+      if (cfg.freebuff_gen && g && !newer(g, cfg.freebuff_gen)) { if (manual) toast('No newer Freebuff reply - already loaded'); return 0; }
+      const n = applyClaude(j);
+      cfg.freebuff_gen = g; cfg.freebuff_at = nowISO(); cfg.freebuff_err = ''; saveCfg();
+      persist(); markDirty(); schedulePush();
+      if (manual) toast(n ? `Loaded ${n} update${n === 1 ? '' : 's'} from Freebuff` : 'Freebuff reply had nothing new');
+      if (view === 'settings') renderSettings();
+      return n;
+    } catch (e) { cfg.freebuff_err = e.message || 'could not read the reply'; saveCfg(); if (manual) toast('Freebuff load problem: ' + cfg.freebuff_err); if (view === 'settings') renderSettings(); return 0; }
+  }
+  function freebuffSection() {
+    const line = (k, v2) => el('div', {class: 'row'}, el('span', {class: 'note', style: 'min-width:170px', text: k}), el('span', {text: v2}));
+    return el('div', {class: 'sec'}, el('h3', {text: 'Freebuff backup (spare channel)'}),
+      el('p', {class: 'note', text: 'When Claude cannot run, Freebuff does the same sync in a chat and writes sync\\from-freebuff.json. Load it here and it is applied exactly like a reply from Claude: stages, needs, narratives, approvals, mileage rows and notices. Freebuff has no Gmail, Bryx or FireWorks access, so nothing is sent and nothing is Completed.'}),
+      line('Last Freebuff reply loaded', cfg.freebuff_at ? fmtWhen(cfg.freebuff_at) : 'Never'),
+      line('Reply made', cfg.freebuff_gen ? fmtWhen(cfg.freebuff_gen) : '—'),
+      cfg.freebuff_err ? el('p', {class: 'note', style: 'color:var(--bad)', text: 'Last problem: ' + cfg.freebuff_err}) : null,
+      el('div', {class: 'row'}, el('button', {type: 'button', class: 'btn primary', text: "Load Freebuff's reply", onclick: () => loadFreebuff(true)})),
+      el('p', {class: 'note', text: 'The reply file sits in the Drive sync folder (on the PC it is G:\\Project Neris\\sync\\from-freebuff.json). Freebuff never writes station93-data.json, so the changes it loads reach the other devices through the normal sync.'}));
   }
 
   async function pushTablet(manual) {
@@ -3405,6 +3437,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
             cfg.connected ? el('button', {type: 'button', class: 'btn ghost', text: 'Disconnect', onclick: () => confirmBox('Disconnect Google Drive?', 'Calls stay on this tablet. Changes not yet picked up by Claude stay waiting until you connect again.', 'Disconnect', () => { if (tok && window.google && google.accounts) try { google.accounts.oauth2.revoke(tok.t, () => {}); } catch (e) { /* ignore */ } tok = null; cfg.connected = false; cfg.fromId = cfg.syncId = ''; saveCfg(); renderSettings(); })}) : null),
           el('label', {class: 'field'}, 'Google sign-in ID (from your Google Cloud project)', cid));
       })(),
+      freebuffSection(),
       bryxSection(),
       mapsSection(),
       calSection(),
