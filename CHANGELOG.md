@@ -6,7 +6,7 @@ Newest first. Kept in sync with changelog.js (the app shows the same list in Set
 
 - A new call from a Bryx dispatch email now takes the whole number after the year: CAD `2026-00001007` gives call `1007`. Before, the app used the last 3 digits, so it gave call `7`.
 - 3-digit CADs are unchanged: `2026-00000952` gives `952`.
-- The same rule now runs when a call is saved, so a CAD typed or imported on the call sheet keeps its full number.
+- The same rule now runs when the call sheet saves a call, so a CAD typed or imported there keeps its full number.
 - The record id is still the last 3 digits of the CAD (the existing id rule). Only the call number shown changes.
 
 ## 2.34.2 - Themes: one setting (2026-12-10)
