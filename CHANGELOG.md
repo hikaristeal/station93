@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.5 - Crew tab: tiles or list (2026-12-10)
+
+- The Crew tab has a **View** switch at the top: **Tiles** (the wide cards, as before) or **List** (one card per line, tighter spacing). It covers both the Apparatus and the Crew lists.
+- Each device keeps its own choice. The default is Tiles.
+
 ## 2.33.4 - Freebuff handoff button (2026-12-10)
 
 - The Freebuff card now has **Write the Freebuff handoff**. It saves `to-freebuff.json` to your Drive sync folder - the same package the Claude channel sends (exported_at, the changes waiting, and a snapshot of calls, crew, apparatus, mileage, reminders, tasks and agent status), plus the request text a Freebuff chat needs.
