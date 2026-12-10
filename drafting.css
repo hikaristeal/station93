@@ -319,3 +319,6 @@
 /* 2.32.0: Import CAD / Bryx data */
 .dk .impbar{margin:0 0 12px;align-items:center;gap:10px;flex-wrap:wrap}
 .dk .btn.imp{background:#1f6f8b;border-color:#1f6f8b;color:#fff;font-weight:800;letter-spacing:.03em;min-height:44px}
+/* 2.34.1: in Hologram the fills are light, so the text on them is dark */
+:root[data-skin="hologram"] .dk .tlseg span,:root[data-skin="hologram"] .dk .secnav .n,:root[data-skin="hologram"] .dk .ntbtn.on,:root[data-skin="hologram"] .dk details.actgroup .actn,:root[data-skin="hologram"] .dk .dkresp .rstep.next{color:var(--accent-fg,#04121a)}
+:root[data-skin="hologram"] .dk .dkresp .rstep.next small,:root[data-skin="hologram"] .dk .dkresp .rstep.clear.next small{color:var(--on-ok,#0b2417)}

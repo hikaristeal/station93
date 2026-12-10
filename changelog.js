@@ -1,6 +1,15 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.34.2', date: '2026-12-10', title: 'Themes: one setting', items: [
+    "The theme is now one setting per device instead of two. The four choices, the moon button and the colours all work the same as before.",
+    "Hologram now sets the same colour variables the app already uses, so the theme needs far fewer special rules."]},
+  {v: '2.34.1', date: '2026-12-10', title: 'Hologram: no white boxes', items: [
+    "Hologram now covers the places that were still white: the sign-in card, the ABC / 123 box, the PIN number pad and its dots, the Department Tasks tile, the tasks and events rows with their Edit and Done buttons, and the Street and Satellite maps.",
+    "Text on the coloured fill buttons (On scene, In service, In use and the rest) is now dark in Hologram, because white on cyan is hard to read."]},
+  {v: '2.34.0', date: '2026-12-10', title: 'Themes', items: [
+    "Settings has a new Themes card with the same four choices as the PC app: Follow the tablet, Light, Dark and Hologram. Hologram is the deep blue command-table look with the map grid and thin cyan light.",
+    "The theme is a setting on this device only, so the tablet and the PC can look different. The moon button in the top bar still switches light and dark, and it leaves Hologram."]},
   {v: '2.33.7', date: '2026-12-10', title: 'Crew list: one compact row', items: [
     "List view is now one short row per person or apparatus: name, status, role, chips, add box and the In service / Out of service buttons in a single line that wraps only when it must.",
     "Sizes: 14px names, 11px notes and chips, 26px buttons and boxes, 4px gaps."]},

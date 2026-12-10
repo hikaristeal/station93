@@ -2,6 +2,27 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.34.2 - Themes: one setting (2026-12-10)
+
+- The theme is now one setting per device (`st93t.theme` = `auto`, `light`, `dark` or `hologram`) instead of a light/dark key plus a separate skin key. The four choices, the moon button and the colours work the same.
+- Removed: `skinPref`, `lookNow`, `setLook`, `applySkin`, the doubled `[data-theme]` selector, and one unused colour variable. `themePick()` and `themeName()` are the only theme helpers now. A leftover `st93t.skin` is carried over to `st93t.theme` once, then deleted.
+- Base rules now read colour variables instead of fixed colours: `--dept-bg`/`--dept-fg`/`--dept-muted` (Department tile and event rows), `--on-ok`/`--on-bad` (text on green and red fills), and `--g-*` on `.gate` for the sign-in card, its buttons, its ABC / 123 box and the PIN pad. Hologram sets those variables, so the theme block is the palette, the page grid and one `.gate` line instead of about 25 separate rules.
+- `applyTheme()` always writes an explicit `data-theme` (`light` or `dark`), so the tablet's own setting is read in one place; the head script sets the same attributes before first paint.
+
+## 2.34.1 - Hologram: no white boxes (2026-12-10)
+
+- Hologram now covers the places that were still white: the sign-in card, the ABC / 123 box, the PIN number pad and its dots, the Department Tasks tile, the tasks and events rows with their Edit and Done buttons, and the Street and Satellite maps (a dark Google Maps style with a #03070e background).
+- Text on the coloured fill buttons (On scene, In service, In use and the rest) is now dark in Hologram, because white on cyan is hard to read; Drafting's timeline and response chips get the same. New variables `--on-ok` and `--on-bad`; the response bar uses `--accent-fg`.
+- The event-row buttons lost their fixed dark text, so they take the row's own colour in every theme.
+- The head script only sets `data-skin` for `hologram`, so a stale or odd value cannot reach the page.
+- The print sheet in Report Drafting stays white on purpose: it is paper.
+
+## 2.34.0 - Themes (2026-12-10)
+
+- Settings has a new Themes card with the same four choices as the PC app: Follow the tablet, Light, Dark and Hologram. Hologram is the deep blue command-table look with the map grid and thin cyan light.
+- The theme is a setting on this device only, so the tablet and the PC can look different. The moon button in the top bar still switches light and dark, and it leaves Hologram.
+- Code: Hologram is `data-skin="hologram"` on the html element plus `data-theme="dark"`; the head script sets both before first paint. Theme rules and the picker styles sit at the end of the first style block. Palette numbers match the PC app's Hologram. (2.34.2 moved the stored choice to one key, `st93t.theme`.)
+
 ## 2.33.7 - Crew list: one compact row (2026-12-10)
 
 - List view is now one short row per person or apparatus: name, status, role, chips, add box and the In service / Out of service buttons in a single line that wraps only when it must.
