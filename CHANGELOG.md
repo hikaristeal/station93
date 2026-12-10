@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.34.3 - Call numbers: 4-digit CADs (2026-12-10)
+
+- A new call from a Bryx dispatch email now takes the whole number after the year: CAD `2026-00001007` gives call `1007`. Before, the app used the last 3 digits, so it gave call `7`.
+- 3-digit CADs are unchanged: `2026-00000952` gives `952`.
+- The same rule now runs when a call is saved, so a CAD typed or imported on the call sheet keeps its full number.
+- The record id is still the last 3 digits of the CAD (the existing id rule). Only the call number shown changes.
+
 ## 2.34.2 - Themes: one setting (2026-12-10)
 
 - The theme is now one setting per device (`st93t.theme` = `auto`, `light`, `dark` or `hologram`) instead of a light/dark key plus a separate skin key. The four choices, the moon button and the colours work the same.

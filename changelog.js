@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.34.3', date: '2026-12-10', title: 'Call numbers: 4-digit CADs', items: [
+    "A new call from a Bryx dispatch email now takes the whole CAD number: CAD 2026-00001007 makes call 1007. Before, the app used the last 3 digits and made call 7.",
+    "3-digit CADs work as before: CAD 2026-00000952 makes call 952."]},
   {v: '2.34.2', date: '2026-12-10', title: 'Themes: one setting', items: [
     "The theme is now one setting per device instead of two. The four choices, the moon button and the colours all work the same as before.",
     "Hologram now sets the same colour variables the app already uses, so the theme needs far fewer special rules."]},
