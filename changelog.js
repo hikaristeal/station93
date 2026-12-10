@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.33.4', date: '2026-12-10', title: 'Freebuff handoff button', items: [
+    "The Freebuff card now has Write the Freebuff handoff. It saves to-freebuff.json to your Drive sync folder - the same package the Claude channel sends (exported_at, the changes waiting, and a snapshot of calls, crew, apparatus, mileage, reminders, tasks and agent status), plus the request text a Freebuff chat needs.",
+    "Copy the request puts that request text on the clipboard, and the card now shows when the handoff was last written. Nothing is sent to Freebuff by the app, and nothing is sent or Completed on your reports."]},
   {v: '2.33.3', date: '2026-12-10', title: 'Freebuff backup card', items: [
     "Settings has a new card, Freebuff backup (spare channel), with a Load Freebuff's reply button. When Claude cannot run, Freebuff does the sync in a chat and writes sync\\from-freebuff.json; the button reads it from your Drive sync folder and applies it exactly like a Claude reply - stages, needs, narratives, approvals, mileage rows and notices.",
     "The card shows when the last Freebuff reply was loaded, when that reply was made, and the last problem if a load failed. Loading the same reply twice is skipped, and Freebuff never sends email or Completes a report."]},

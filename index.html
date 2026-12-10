@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-UZox2+fEMHs7IBsUAKBs4nzaKq5TbDDCkrIFFaKdudM=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PK3mWGhetWJFKtrUT9Dr50JRljV5JCxGNzyVftzezI8=' 'sha256-7EsyCMxTVp0hGrYo9kYfNlL/QAPVOLTKWjTIRYZ4NKA=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -526,7 +526,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.33.3';
+  const APPV = '2.33.4';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1495,14 +1495,42 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       return n;
     } catch (e) { cfg.freebuff_err = e.message || 'could not read the reply'; saveCfg(); if (manual) toast('Freebuff load problem: ' + cfg.freebuff_err); if (view === 'settings') renderSettings(); return 0; }
   }
+  // The request text a Freebuff chat is given with the handoff. No backslashes, so it reads the same on any screen.
+  const FB_REQUEST = 'Station 93 backup sync. Read to-freebuff.json from the Drive sync folder (it holds exported_at, changes and snapshot). Do the Neris sync the way Claude does: review each changed or open call, set stage and needs, write narratives only from Alex notes, record approvals, add mileage rows, and answer in from-freebuff.json with generated_at, applied_through, reports, approvals, mileage, notices, tasks and agent_status. Never send a report email and never Complete a FireWorks report. Never put patient names, ages or vitals in tasks, notices or memory.';
+  // Writes to-freebuff.json to the same Drive folder the Claude channel uses, with the same package shape.
+  async function writeFreebuffHandoff(manual) {
+    if (!navigator.onLine) { if (manual) toast('Offline - connect to wifi first'); return false; }
+    if (!tokenOk()) { if (manual) { if (!(await signIn())) { toast('Google sign-in needed'); return false; } } else return false; }
+    try {
+      await findFolders();
+      const pack = {exported_at: nowISO(), app: 'Station 93', device: cfg.device_name || DEV, sync_requested_at: cfg.sync_requested_at || null,
+        pending_count: outbox.length, changes: outbox,
+        snapshot: {reports: Object.values(S.reports).filter((r) => !r.test), crew: Object.values(S.crew), apparatus: Object.values(S.apparatus), mileage: Object.values(S.mileage), reminders: Object.values(S.reminders || {}), tasks: Object.values(S.tasks || {}), agent_status: S.agent_status || {}},
+        request: FB_REQUEST};
+      const body = JSON.stringify(pack);
+      let id = cfg.freebuff_out_id || ((await find(`name='to-freebuff.json' and '${cfg.syncId}' in parents`))[0] || {}).id;
+      if (id) { try { await gd(`${UP}/files/${id}?uploadType=media`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body}); }
+        catch (e) { if (e.code !== 404 && e.code !== 403) throw e; id = ''; } }
+      if (!id) id = await createFile({name: 'to-freebuff.json', mimeType: 'application/json', parents: [cfg.syncId]}, body);
+      cfg.freebuff_out_id = id; cfg.freebuff_export_at = pack.exported_at; cfg.freebuff_err = ''; saveCfg();
+      if (manual) toast(`Freebuff handoff written · ${pack.pending_count} change${pack.pending_count === 1 ? '' : 's'} waiting`);
+      if (view === 'settings') renderSettings();
+      return true;
+    } catch (e) { cfg.freebuff_err = e.message || 'could not write the handoff'; saveCfg(); if (manual) toast('Could not write the handoff: ' + cfg.freebuff_err); if (view === 'settings') renderSettings(); return false; }
+  }
   function freebuffSection() {
     const line = (k, v2) => el('div', {class: 'row'}, el('span', {class: 'note', style: 'min-width:170px', text: k}), el('span', {text: v2}));
+    const copyRequest = async () => { try { await navigator.clipboard.writeText(FB_REQUEST); toast('Freebuff request copied - paste it into a Freebuff chat'); } catch (e) { toast('Copy failed on this device'); } };
     return el('div', {class: 'sec'}, el('h3', {text: 'Freebuff backup (spare channel)'}),
       el('p', {class: 'note', text: 'When Claude cannot run, Freebuff does the same sync in a chat and writes sync\\from-freebuff.json. Load it here and it is applied exactly like a reply from Claude: stages, needs, narratives, approvals, mileage rows and notices. Freebuff has no Gmail, Bryx or FireWorks access, so nothing is sent and nothing is Completed.'}),
       line('Last Freebuff reply loaded', cfg.freebuff_at ? fmtWhen(cfg.freebuff_at) : 'Never'),
+      line('Handoff written', cfg.freebuff_export_at ? fmtWhen(cfg.freebuff_export_at) : 'Never'),
       line('Reply made', cfg.freebuff_gen ? fmtWhen(cfg.freebuff_gen) : '—'),
       cfg.freebuff_err ? el('p', {class: 'note', style: 'color:var(--bad)', text: 'Last problem: ' + cfg.freebuff_err}) : null,
-      el('div', {class: 'row'}, el('button', {type: 'button', class: 'btn primary', text: "Load Freebuff's reply", onclick: () => loadFreebuff(true)})),
+      el('div', {class: 'row'},
+        el('button', {type: 'button', class: 'btn', text: 'Write the Freebuff handoff', onclick: () => writeFreebuffHandoff(true)}),
+        el('button', {type: 'button', class: 'btn primary', text: "Load Freebuff's reply", onclick: () => loadFreebuff(true)}),
+        el('button', {type: 'button', class: 'btn ghost', text: 'Copy the request', onclick: copyRequest})),
       el('p', {class: 'note', text: 'The reply file sits in the Drive sync folder (on the PC it is G:\\Project Neris\\sync\\from-freebuff.json). Freebuff never writes station93-data.json, so the changes it loads reach the other devices through the normal sync.'}));
   }
 

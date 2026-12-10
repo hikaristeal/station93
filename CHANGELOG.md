@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.33.4 - Freebuff handoff button (2026-12-10)
+
+- The Freebuff card now has **Write the Freebuff handoff**. It saves `to-freebuff.json` to your Drive sync folder - the same package the Claude channel sends (exported_at, the changes waiting, and a snapshot of calls, crew, apparatus, mileage, reminders, tasks and agent status), plus the request text a Freebuff chat needs.
+- **Copy the request** puts that request text on the clipboard, and the card now shows when the handoff was last written. Nothing is sent to Freebuff by the app, and nothing is sent or Completed on your reports.
+
 ## 2.33.3 - Freebuff backup card (2026-12-10)
 
 - Settings has a new card, Freebuff backup (spare channel), with a Load Freebuff's reply button. When Claude cannot run, Freebuff does the sync in a chat and writes `sync\from-freebuff.json`; the button reads it from your Drive sync folder and applies it exactly like a Claude reply - stages, needs, narratives, approvals, mileage rows and notices.
