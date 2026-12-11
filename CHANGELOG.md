@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.34.7 - Opening splash: bigger label (2026-12-11)
+
+- The opening screen is the larger red "Argyle Fire District" banner, `STATION 93` and the tagline. The gold cross (with its blue disc and large `93`) is gone.
+- Six red beacon bokeh circles flash at the edges (0.6 s loop). A slowly moving grid, four faint UI tiles and two light lines sit behind the words. The old still grid and the `splScan` band are gone.
+- All motion stops under `prefers-reduced-motion` (a soft static bokeh remains). The run time is still 1.4 s; the sign-in gate still uses `splash.jpg`.
+- `APPV` and the service-worker cache are 2.34.7; the CSP hash matches. No new files or images.
+
 ## 2.34.4 - OPS 1 Blue theme (2026-12-11)
 
 - Settings > Themes has a fifth choice, `ops1blue` ("OPS 1 Blue"). Same palette numbers as the PC app's block in `app/theme.css`.

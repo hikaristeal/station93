@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-AdOw1tZnga9dRceRgNWC4k5okcfpaw24bjCJMHSwwCU=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-ErM1GCOaDUNQsOAy2dJ6UH1MorroQL4pmvUvBA8Fm+k=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -245,7 +245,47 @@ body:not(.locked) .gate{display:none}
 .gate.signin{background-position:2vw center;background-size:min(60vw,calc(100vh * 1.75)) auto}
 .gate.signin .gatecard{position:absolute;right:max(4vw,16px);top:50%;transform:translateY(-50%);animation:fadein .4s ease both}
 @media (max-width:900px),(orientation:portrait){.gate.signin{background-position:center top;background-size:contain}.gate.signin .gatecard{position:static;transform:none;align-self:end;margin-bottom:max(5vh,env(safe-area-inset-bottom,0px))}}
-.splash{position:absolute;inset:0;animation:fadein 1s ease both}
+/* opening splash: red label, station name and motto, then the sign-in screen (1.4 s) */
+.splash{position:absolute;inset:0;z-index:2;display:grid;place-items:center;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 85% at 18% 10%,rgba(226,102,28,.3),transparent 58%),radial-gradient(95% 75% at 88% 94%,rgba(179,38,30,.22),transparent 60%),#0b0d0f;
+  animation:splIn .25s ease both,splOut .2s ease 1.2s forwards}
+.splash[hidden]{display:none!important}
+.gate:has(#splash:not([hidden])){background-image:none}
+.sp-fx{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.sp-fx::before{content:"";position:absolute;left:-30%;right:-30%;top:-30%;bottom:-30%;background-image:linear-gradient(rgba(255,140,110,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,140,110,.1) 1px,transparent 1px);background-size:54px 54px,54px 54px;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 18%,transparent 74%);mask-image:radial-gradient(ellipse at 50% 50%,#000 18%,transparent 74%);will-change:transform;animation:spTiles 1.2s linear infinite}
+.sp-boke{position:absolute;display:block;border-radius:50%;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle at 50% 50%,rgba(255,205,185,.9),rgba(236,56,36,.6) 38%,rgba(179,38,30,0) 72%);filter:blur(10px);animation:spBeacon .6s ease-in-out infinite}
+.sp-boke.b1{left:-8vmin;top:6%;width:36vmin;height:36vmin}
+.sp-boke.b2{left:2%;bottom:-6%;width:26vmin;height:26vmin;animation-delay:.45s}
+.sp-boke.b3{left:24%;top:72%;width:17vmin;height:17vmin;animation-delay:.22s}
+.sp-boke.b4{right:-6vmin;top:2%;width:34vmin;height:34vmin;animation-delay:.45s}
+.sp-boke.b5{right:1%;bottom:-4%;width:24vmin;height:24vmin}
+.sp-boke.b6{right:26%;top:10%;width:15vmin;height:15vmin;animation-delay:.68s}
+.sp-tile{position:absolute;display:block;width:clamp(48px,8vmin,86px);aspect-ratio:1;border:1px solid rgba(255,150,120,.35);background:linear-gradient(155deg,rgba(255,90,64,.16),rgba(255,90,64,.02) 60%,transparent);opacity:0;animation:spTile 1.2s ease-in-out infinite}
+.sp-tile::before{content:"";position:absolute;left:0;top:0;width:26px;height:1px;background:rgba(255,170,140,.7)}
+.sp-tile::after{content:"";position:absolute;left:0;top:0;width:1px;height:26px;background:rgba(255,170,140,.7)}
+.sp-tile.t1{left:8%;top:16%}
+.sp-tile.t2{right:7%;top:22%;animation-delay:.3s}
+.sp-tile.t3{left:12%;bottom:12%;animation-delay:.6s}
+.sp-tile.t4{right:11%;bottom:16%;animation-delay:.9s}
+.sp-ln{position:absolute;left:-10%;right:-10%;height:1px;opacity:0;background:linear-gradient(90deg,transparent,rgba(255,150,120,.6),transparent);animation:spLine 1.2s ease-in-out infinite}
+.sp-ln.l1{top:25%;animation-delay:.15s}
+.sp-ln.l2{top:73%;animation-delay:.55s}
+.sp-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:clamp(7px,1.5vmin,12px);padding:24px;text-align:center}
+.sp-banner{position:relative;display:flex;align-items:center;margin-top:2px;padding:clamp(8px,1.6vmin,12px) clamp(18px,4.2vmin,38px);background:linear-gradient(90deg,#6d120e,#b3261e 16%,#e0402f 50%,#b3261e 84%,#6d120e);box-shadow:0 14px 38px rgba(179,38,30,.42),inset 0 0 0 1px rgba(255,196,140,.45);transform-origin:center;animation:spBanner .4s cubic-bezier(.2,.8,.2,1) .06s both}
+.sp-banner span{font:800 clamp(16px,3.3vmin,26px)/1.05 "Segoe UI",Inter,system-ui,sans-serif;letter-spacing:.22em;text-indent:.22em;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5);animation:spFade .3s ease .45s both}
+.sp-station{font:700 clamp(30px,6.4vmin,52px)/1 "Segoe UI",Inter,system-ui,sans-serif;letter-spacing:.12em;text-indent:.12em;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.6);animation:spUp .4s ease .17s both}
+.sp-rule{display:block;width:clamp(120px,30vmin,240px);height:1px;background:linear-gradient(90deg,transparent,#ffd9a8,transparent);animation:spRule .35s ease .4s both}
+.sp-tag{font:italic 600 clamp(11px,2vmin,14px)/1.4 Georgia,"Times New Roman",serif;letter-spacing:.16em;color:#ffd9a8;animation:spFade .35s ease .32s both}
+@keyframes splIn{from{opacity:0}to{opacity:1}}
+@keyframes splOut{to{opacity:0}}
+@keyframes spTiles{from{transform:translate3d(0,0,0)}to{transform:translate3d(54px,54px,0)}}
+@keyframes spBeacon{0%,100%{opacity:0;transform:scale(.94)}30%{opacity:.85;transform:scale(1.03)}62%{opacity:.16;transform:scale(1)}}
+@keyframes spTile{0%,100%{opacity:0;transform:translateY(16px)}32%,62%{opacity:.8;transform:none}}
+@keyframes spLine{0%{opacity:0;transform:translateX(-6%)}25%{opacity:.75}70%{opacity:.3}100%{opacity:0;transform:translateX(6%)}}
+@keyframes spBanner{from{opacity:0;transform:scaleX(.15)}to{opacity:1;transform:none}}
+@keyframes spFade{from{opacity:0}to{opacity:1}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spRule{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
 .updbar,.syncbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;margin-bottom:10px;border-radius:10px;border:1px solid rgba(127,127,127,.4);font-size:14px}
 .updbar{border-color:#3FB26B;background:rgba(63,178,107,.12)}
 .syncbar.warn{border-color:#d9a400}.syncbar.bad{border-color:#b3261e;background:rgba(179,38,30,.08)}
@@ -270,7 +310,7 @@ body:not(.locked) .gate{display:none}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes shake{20%,60%{translate:-8px 0}40%,80%{translate:8px 0}}
-@media (prefers-reduced-motion:reduce){.splash,.gatecard,.shake{animation:none}}
+@media (prefers-reduced-motion:reduce){.splash,.splash *,.sp-fx::before,.gatecard,.shake{animation:none!important}.sp-boke{opacity:.5!important}}
 .pincard{width:min(360px,92vw)}
 .pindots{display:flex;justify-content:center;gap:16px;min-height:22px;margin:4px 0}.pindots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--g-fg)}.pindots i.f{background:var(--g-fg)}
 .pinpad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center}
@@ -491,7 +531,20 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 </head>
 <body class="locked">
 <div id="gate" class="gate">
-  <div id="splash" class="splash" aria-label="Argyle Fire District - Station 93"></div>
+  <div id="splash" class="splash" hidden>
+    <div class="sp-fx" aria-hidden="true">
+      <i class="sp-boke b1"></i><i class="sp-boke b2"></i><i class="sp-boke b3"></i>
+      <i class="sp-boke b4"></i><i class="sp-boke b5"></i><i class="sp-boke b6"></i>
+      <i class="sp-tile t1"></i><i class="sp-tile t2"></i><i class="sp-tile t3"></i><i class="sp-tile t4"></i>
+      <i class="sp-ln l1"></i><i class="sp-ln l2"></i>
+    </div>
+    <div class="sp-wrap">
+      <div class="sp-banner"><span>Argyle Fire District</span></div>
+      <div class="sp-station">Station 93</div>
+      <span class="sp-rule" aria-hidden="true"></span>
+      <div class="sp-tag">“Service Beyond Self”</div>
+    </div>
+  </div>
   <form id="gateForm" class="gatecard" hidden autocomplete="on">
     <p class="gatebrand">Station 93</p>
     <h2 id="gateTitle">Sign in</h2>
@@ -573,7 +626,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.34.4';
+  const APPV = '2.34.7';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;

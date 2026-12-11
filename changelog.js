@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.34.7', date: '2026-12-11', title: 'Opening splash: bigger label', items: [
+    "The app opens with a larger red Argyle Fire District banner, STATION 93 and the tagline.",
+    "The gold cross, the blue disc and the large white 93 are gone. Red beacon light bokeh flashes at the edges, and a slowly moving grid, faint tiles and thin lines sit behind the words.",
+    "The old still grid and the top-to-bottom scan band are gone. With reduced motion the beacon lights stay soft and still. The splash still lasts 1.4 seconds."]},
   {v: '2.34.4', date: '2026-12-11', title: 'OPS 1 Blue theme', items: [
     "Settings > Themes has a fifth choice: OPS 1 Blue. It uses the same colours as the PC app: a cool blue command display, a fine grid and a full-screen scan band.",
     "The scan band is drawn on the page, so it covers the whole screen. It does not block taps, and it hides when you print.",
