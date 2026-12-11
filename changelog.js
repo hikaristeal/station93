@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.34.4', date: '2026-12-11', title: 'OPS 1 Blue theme', items: [
+    "Settings > Themes has a fifth choice: OPS 1 Blue. It uses the same colours as the PC app: a cool blue command display, a fine grid and a full-screen scan band.",
+    "The scan band is drawn on the page, so it covers the whole screen. It does not block taps, and it hides when you print.",
+    "The Street and Satellite maps use the dark style in this theme, and the corners are square like the PC app."]},
   {v: '2.34.3', date: '2026-12-10', title: 'Call numbers: 4-digit CADs', items: [
     "A new call from a Bryx dispatch email now takes the whole CAD number: CAD 2026-00001007 makes call 1007. Before, the app used the last 3 digits and made call 7.",
     "3-digit CADs work as before: CAD 2026-00000952 makes call 952."]},

@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QELf6/eR6r+tqFw4jj8hV1Vsr+ZCj8rhEnTlHqW9rfY=' 'sha256-4hFhGouhJXdWlzS1mDk3cEUrod1POj278+ASepDzBVE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-AdOw1tZnga9dRceRgNWC4k5okcfpaw24bjCJMHSwwCU=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Station 93</title>
-<script>try{var p=JSON.parse(localStorage.getItem('st93t.theme')||'null');if(p==='hologram'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-skin','hologram');}else if(p==='dark'||p==='light')document.documentElement.setAttribute('data-theme',p);}catch(e){}</script>
+<script>try{var p=JSON.parse(localStorage.getItem('st93t.theme')||'null');if(p==='hologram'||p==='ops1blue'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-skin',p);}else if(p==='dark'||p==='light')document.documentElement.setAttribute('data-theme',p);}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-v2-192.png">
 <link rel="apple-touch-icon" href="icon-v2-192.png">
@@ -461,13 +461,23 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 @media (max-width:820px){.call.ro{grid-template-columns:56px minmax(0,1fr)}}
 .statusnote{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px dashed var(--line);border-radius:var(--r);padding:8px 12px;font-size:13px;color:var(--muted)}
 
-/* ===== 2.34.0: Themes. The same four choices as the PC app: Follow the tablet, Light, Dark, Hologram.
-   The choice is one device setting (st93t.theme); Hologram also sets data-skin and a dark data-theme.
-   These rules are last in the sheet, so the Hologram palette wins over the light and dark palettes above. ===== */
+/* ===== 2.34.0: Themes. The same choices as the PC app: Follow the tablet, Light, Dark, Hologram, OPS 1 Blue.
+   The choice is one device setting (st93t.theme); a skin (Hologram, OPS 1 Blue) also sets data-skin and a dark data-theme.
+   These rules are last in the sheet, so a skin palette wins over the light and dark palettes above. ===== */
 :root[data-skin="hologram"]{--bg:#03070e;--panel:#091b2a;--sunk:#0d2638;--fg:#dceefb;--muted:#8bb4cd;--line:#244a63;--accent:#5ec9ee;--accent-fg:#03070e;--ok:#62f2ae;--warn:#ffb35c;--bad:#ff7f6b;--blue:#6fd6ff;--gray:#94a3b8;--on-ok:#04140c;--on-bad:#1a0605;--dept-bg:#0b2231;--dept-fg:#dceefb;--dept-muted:#8bb4cd;color-scheme:dark}
 :root[data-skin="hologram"] body{background-color:#03070e;background-image:radial-gradient(85% 60% at 50% 0%, rgba(38,110,155,.34), transparent 62%),radial-gradient(65% 55% at 85% 80%, rgba(24,86,124,.24), transparent 66%),repeating-linear-gradient(to bottom, rgba(190,240,255,.03) 0 1px, transparent 1px 3px),repeating-linear-gradient(to right, rgba(130,200,235,.13) 0 1px, transparent 1px 64px),repeating-linear-gradient(to bottom, rgba(130,200,235,.10) 0 1px, transparent 1px 64px),linear-gradient(to bottom,#061019,#03070e 55%,#02050a);background-attachment:fixed}
 /* the sign-in card is one set of variables on .gate, the same the base rules use */
 :root[data-skin="hologram"] .gate{--g-bg:rgba(9,27,42,.97);--g-fg:#dceefb;--g-muted:#8bb4cd;--g-line:#244a63;--g-field:#0d2638;--g-btn:#5ec9ee;--g-btn-fg:#03070e;--g-link:#6fd6ff;--g-warn:#ff7f6b;--g-brand:#5ec9ee;--g-rule:#244a63;--g-kb:#091b2a;--g-kb-on:#1d455a;--g-kb-on-fg:#dceefb;--g-pad:#0d2638;--g-pad-on:#12354a}
+/* ===== 2.34.4: OPS 1 Blue - the PC app's theme, same palette numbers as app/theme.css. ===== */
+:root[data-skin="ops1blue"]{--bg:#05080d;--panel:#08111a;--sunk:#0b151f;--fg:#eaf5ff;--muted:#8ea7bd;--line:#223342;--accent:#8fd2ff;--accent-fg:#06101a;--ok:#86e3ad;--warn:#e9bf82;--bad:#ff8672;--blue:#8fd2ff;--gray:#94a3b8;--on-ok:#06180f;--on-bad:#2b0b05;--dept-bg:#0b1824;--dept-fg:#eaf7ff;--dept-muted:#8ea7bd;--r:2px;color-scheme:dark}
+:root[data-skin="ops1blue"] body{background-color:#05080d;background-image:radial-gradient(70% 55% at 20% 6%, rgba(96,132,172,.22), transparent 62%),radial-gradient(60% 48% at 88% 20%, rgba(143,210,255,.10), transparent 66%),radial-gradient(50% 40% at 55% 100%, rgba(54,76,104,.18), transparent 70%),repeating-linear-gradient(to right, rgba(150,176,208,.055) 0 1px, transparent 1px 80px),repeating-linear-gradient(to bottom, rgba(150,176,208,.045) 0 1px, transparent 1px 88px),linear-gradient(to bottom,#070d15,#05080d 55%,#03060a);background-attachment:fixed}
+:root[data-skin="ops1blue"] .gate{--g-bg:rgba(8,26,40,.94);--g-fg:#eaf5ff;--g-muted:#8ea7bd;--g-line:#223342;--g-field:#061622;--g-btn:#8fd2ff;--g-btn-fg:#06101a;--g-link:#8fd2ff;--g-warn:#ff8672;--g-brand:#8fd2ff;--g-rule:#223342;--g-kb:#08111a;--g-kb-on:#143247;--g-kb-on-fg:#eaf5ff;--g-pad:#061622;--g-pad-on:#10293a}
+/* the scan band and the scan lines are drawn on the page, so they cover the whole screen */
+:root[data-skin="ops1blue"] body::after{content:"";position:fixed;inset:0;z-index:35;pointer-events:none;background:linear-gradient(to bottom, rgba(110,205,255,0) 0%, rgba(110,205,255,.04) 42%, rgba(150,232,255,.12) 48.6%, rgba(228,251,255,.23) 50%, rgba(150,232,255,.12) 51.4%, rgba(110,205,255,.04) 58%, rgba(110,205,255,0) 100%);background-size:100% 260%;background-repeat:no-repeat;mix-blend-mode:screen;animation:ops1sweep 12s linear infinite}
+:root[data-skin="ops1blue"] body::before{content:"";position:fixed;inset:0;z-index:35;pointer-events:none;background:repeating-linear-gradient(0deg, rgba(170,225,255,.028) 0 1px, rgba(0,0,0,0) 1px 3px);mix-blend-mode:screen;opacity:.55}
+@keyframes ops1sweep{from{background-position:0 -140%}to{background-position:0 140%}}
+@media (prefers-reduced-motion:reduce){:root[data-skin="ops1blue"] body::after{display:none}}
+@media print{:root[data-skin="ops1blue"] body{background:#fff;color:#000}:root[data-skin="ops1blue"] body::before,:root[data-skin="ops1blue"] body::after{display:none}}
 /* the theme picker (Settings > Themes) */
 .lookgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:8px}
 .lookbtn{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-height:var(--tap)}
@@ -563,7 +573,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.34.3';
+  const APPV = '2.34.4';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -3208,6 +3218,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   let mapMode = store.get('mapMode', 'station'), gmap = null, gmMarkers = [], gmPick = null, gmLoading = null;
   const ZHEX = (z) => /OUT|WEST/.test(z || '') ? '#7b847e' : /^NORTH/.test(z || '') ? '#2d66b0' : /^EAST/.test(z || '') ? '#8a5cc2' : /^SOUTH/.test(z || '') ? '#a35a00' : '#7b847e';
   // 2.34.1: Hologram gives the Google map a dark style, so Street and Satellite maps have no white fill either
+  // 2.34.4: OPS 1 Blue does the same, with its own page colour behind the map
   const GMAP_DARK = [
     {elementType: 'geometry', stylers: [{color: '#0b1620'}]},
     {elementType: 'labels.text.fill', stylers: [{color: '#8bb4cd'}]},
@@ -3221,9 +3232,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     {featureType: 'transit', elementType: 'geometry', stylers: [{color: '#122a38'}]},
     {featureType: 'water', elementType: 'geometry', stylers: [{color: '#020a12'}]}
   ];
-  const isHolo = () => themePick() === 'hologram';
-  const gmapStyles = () => isHolo() ? GMAP_DARK : [];
-  const gmapBg = () => isHolo() ? '#03070e' : '#ffffff';
+  const isDarkMap = () => themePick() === 'hologram' || themePick() === 'ops1blue';
+  const gmapStyles = () => isDarkMap() ? GMAP_DARK : [];
+  const gmapBg = () => (themePick() === 'ops1blue' ? '#05080d' : isDarkMap() ? '#03070e' : '#ffffff');
   function loadGmaps() {
     if (window.google && google.maps && google.maps.Map) return Promise.resolve(true);
     if (gmLoading) return gmLoading;
@@ -3544,21 +3555,22 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     foldSecs(v);
   }
 
-  // ---------- themes: Follow the tablet, Light, Dark, Hologram (Settings > Themes; the moon button flips light/dark) ----------
+  // ---------- themes: Follow the tablet, Light, Dark, Hologram, OPS 1 Blue (Settings > Themes; the moon button flips light/dark) ----------
   const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   const THEMES = [['auto', 'Follow the tablet', "Uses Android's light or dark setting.", ['#f3f4f2', '#14171b', '#2f6db5']],
     ['light', 'Light', 'White panels, best in a bright room.', ['#f6f7f9', '#ffffff', '#b3261e']],
     ['dark', 'Dark', 'The usual dark panels and red accent.', ['#14171b', '#1d2126', '#ef5b50']],
-    ['hologram', 'Hologram', 'Deep blue, map grid, thin cyan light.', ['#03070e', '#1f7fa8', '#7fd8ff']]];
-  // st93t.theme holds 'light', 'dark' or 'hologram'; anything else (or nothing) means Follow the tablet.
+    ['hologram', 'Hologram', 'Deep blue, map grid, thin cyan light.', ['#03070e', '#1f7fa8', '#7fd8ff']],
+    ['ops1blue', 'OPS 1 Blue', 'Cool blue command display, fine grid, full-screen scan.', ['#05080d', '#8fd2ff', '#f2f8ff']]];
+  // st93t.theme holds 'light', 'dark', 'hologram' or 'ops1blue'; anything else (or nothing) means Follow the tablet.
   try { if (store.get('theme', null) == null && store.get('skin', null) === 'hologram') store.set('theme', 'hologram'); if (localStorage.getItem('st93t.skin') != null) localStorage.removeItem('st93t.skin'); } catch (e) { /* old key, ignored */ }
-  const themePick = () => { const v = store.get('theme', null); return v === 'light' || v === 'dark' || v === 'hologram' ? v : 'auto'; };
-  const isDark = () => { const p = themePick(); return p === 'dark' || p === 'hologram' || (p === 'auto' && !!(darkMQ && darkMQ.matches)); };
+  const themePick = () => { const v = store.get('theme', null); return v === 'light' || v === 'dark' || v === 'hologram' || v === 'ops1blue' ? v : 'auto'; };
+  const isDark = () => { const p = themePick(); return p === 'dark' || p === 'hologram' || p === 'ops1blue' || (p === 'auto' && !!(darkMQ && darkMQ.matches)); };
   const themeName = (p) => (THEMES.find((t) => t[0] === p) || THEMES[0])[1];
   function applyTheme() {
     const p = themePick(); const d = isDark(); const root = document.documentElement;
     root.setAttribute('data-theme', d ? 'dark' : 'light');
-    if (p === 'hologram') root.setAttribute('data-skin', 'hologram'); else root.removeAttribute('data-skin');
+    if (p === 'hologram' || p === 'ops1blue') root.setAttribute('data-skin', p); else root.removeAttribute('data-skin');
     const b = $('#themeBtn'); b.setAttribute('aria-pressed', String(d)); b.title = d ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', b.title);
     b.querySelector('path').setAttribute('fill', d ? 'currentColor' : 'none');
     const m = document.querySelector('meta[name="theme-color"]'); const pv = getComputedStyle(root).getPropertyValue('--panel').trim(); if (m) m.setAttribute('content', pv || '#b3261e');
@@ -3579,7 +3591,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       return b;
     }));
     return el('div', {class: 'sec', 'data-fold': 'themes'}, el('h3', {text: 'Themes'}), grid,
-      el('p', {class: 'note', text: `In use: ${themeName(cur)}. The theme is kept on this device only, so the tablet and the PC can look different. The moon button in the top bar switches light and dark, and it leaves Hologram.`}));
+      el('p', {class: 'note', text: `In use: ${themeName(cur)}. The theme is kept on this device only, so the tablet and the PC can look different. The moon button in the top bar switches light and dark, and it leaves Hologram or OPS 1 Blue.`}));
   }
 
   // ---------- app updates (green button in Settings, install only after you confirm) ----------

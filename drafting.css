@@ -322,3 +322,6 @@
 /* 2.34.1: in Hologram the fills are light, so the text on them is dark */
 :root[data-skin="hologram"] .dk .tlseg span,:root[data-skin="hologram"] .dk .secnav .n,:root[data-skin="hologram"] .dk .ntbtn.on,:root[data-skin="hologram"] .dk details.actgroup .actn,:root[data-skin="hologram"] .dk .dkresp .rstep.next{color:var(--accent-fg,#04121a)}
 :root[data-skin="hologram"] .dk .dkresp .rstep.next small,:root[data-skin="hologram"] .dk .dkresp .rstep.clear.next small{color:var(--on-ok,#0b2417)}
+/* 2.34.4: OPS 1 Blue has the same light fills, so the text on them is dark too */
+:root[data-skin="ops1blue"] .dk .tlseg span,:root[data-skin="ops1blue"] .dk .secnav .n,:root[data-skin="ops1blue"] .dk .ntbtn.on,:root[data-skin="ops1blue"] .dk details.actgroup .actn,:root[data-skin="ops1blue"] .dk .dkresp .rstep.next{color:var(--accent-fg,#06101a)}
+:root[data-skin="ops1blue"] .dk .dkresp .rstep.next small,:root[data-skin="ops1blue"] .dk .dkresp .rstep.clear.next small{color:var(--on-ok,#06180f)}
