@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.34.8 - Sign-in screen: animated background, red card (2026-12-11)
+
+- The `splash.jpg` photo is gone from `.gate`. The gate uses the splash backdrop (the two red washes on `#08090c`), and the `.sp-fx` layer (bokeh, tiles, lines) moved out of `#splash` into `#gate`, so it keeps moving on the sign-in screen. `.splash` is transparent.
+- New `.gate-brand` on the sign-in left: the red banner, `STATION 93` and the motto, with no entry animations. On phones it sits at the top; it is hidden on screens shorter than 820 px.
+- The card is red in every theme: the base `.gate` variables hold the splash reds, and the Hologram and OPS 1 Blue `.gate` overrides are removed. `#gate .gatecard` adds the red border and glow; the focus ring is warm.
+- `APPV` and the service-worker cache are 2.34.8; the CSP hash was recomputed. The splash still runs 1.4 s when it is on.
+
 ## 2.34.7 - Opening splash: bigger label (2026-12-11)
 
 - The opening screen is the larger red "Argyle Fire District" banner, `STATION 93` and the tagline. The gold cross (with its blue disc and large `93`) is gone.

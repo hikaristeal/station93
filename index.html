@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-ErM1GCOaDUNQsOAy2dJ6UH1MorroQL4pmvUvBA8Fm+k=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-vuxcA4b8+ELehXCup54rxfucLSUKmxYMUQ8XT37DNXM=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -238,19 +238,22 @@ textarea{padding:10px 12px;min-height:120px;resize:vertical;line-height:1.45}
 @media (max-width:640px){.rstamp{min-height:80px;font-size:20px}}
 /* sign-in (ported from the PC app) */
 body.locked>*:not(#gate){visibility:hidden}
-.gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#1e1e20 url(splash.jpg) center/contain no-repeat;color:#fff;transition:background-position .6s ease;
-  /* the sign-in card is its own surface: these keep it white in light and dark, and Hologram swaps them in one line */
-  --g-bg:rgba(255,255,255,.97);--g-fg:#1b1f24;--g-muted:#5d6672;--g-line:#c9ced6;--g-field:#fff;--g-btn:#b3261e;--g-btn-fg:#fff;--g-link:#2d66b0;--g-warn:#b3261e;--g-brand:#b3261e;--g-rule:#e1e4e8;--g-kb:#fff;--g-kb-on:#1b1f24;--g-kb-on-fg:#fff;--g-pad:#eef0f2;--g-pad-on:#d9dde1}
+.gate{position:fixed;inset:0;z-index:90;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(120% 85% at 18% 10%,rgba(226,102,28,.3),transparent 58%),radial-gradient(95% 75% at 88% 94%,rgba(179,38,30,.22),transparent 60%),#08090c;
+  /* the sign-in card and the left brand use the splash reds, in every theme */
+  --g-bg:linear-gradient(165deg,rgba(52,14,11,.97),rgba(20,7,6,.97));--g-fg:#fff0e8;--g-muted:#e2b3a7;--g-line:#5d2a22;--g-field:#1c0907;--g-btn:#cf3a28;--g-btn-fg:#fff;--g-link:#ffb199;--g-warn:#ff8a75;--g-brand:#ff9c82;--g-rule:#5d2a22;--g-kb:#1c0907;--g-kb-on:#7a1f17;--g-kb-on-fg:#fff;--g-pad:#1c0907;--g-pad-on:#3a120d}
 body:not(.locked) .gate{display:none}
-.gate.signin{background-position:2vw center;background-size:min(60vw,calc(100vh * 1.75)) auto}
-.gate.signin .gatecard{position:absolute;right:max(4vw,16px);top:50%;transform:translateY(-50%);animation:fadein .4s ease both}
-@media (max-width:900px),(orientation:portrait){.gate.signin{background-position:center top;background-size:contain}.gate.signin .gatecard{position:static;transform:none;align-self:end;margin-bottom:max(5vh,env(safe-area-inset-bottom,0px))}}
+.gate-brand{display:none}
+.gate.signin .gate-brand{display:flex;position:absolute;left:6vw;top:50%;transform:translateY(-50%);z-index:1;flex-direction:column;align-items:center;gap:clamp(7px,1.5vmin,12px);text-align:center;animation:fadein .5s ease both}
+.gate-brand .sp-banner,.gate-brand .sp-banner span,.gate-brand .sp-station,.gate-brand .sp-tag{animation:none}
+.gate.signin .gatecard{position:absolute;right:max(4vw,16px);top:50%;transform:translateY(-50%);z-index:3;animation:fadein .4s ease both}
+@media (max-width:900px),(orientation:portrait){.gate.signin .gatecard{position:static;transform:none;align-self:end;margin-bottom:max(5vh,env(safe-area-inset-bottom,0px))}.gate.signin .gate-brand{left:50%;top:calc(5vh + env(safe-area-inset-top,0px));transform:translateX(-50%)}}
+@media (max-width:900px) and (max-height:820px),(orientation:portrait) and (max-height:820px){.gate.signin .gate-brand{display:none}}
 /* opening splash: red label, station name and motto, then the sign-in screen (1.4 s) */
 .splash{position:absolute;inset:0;z-index:2;display:grid;place-items:center;overflow:hidden;color:#fff;
-  background:radial-gradient(120% 85% at 18% 10%,rgba(226,102,28,.3),transparent 58%),radial-gradient(95% 75% at 88% 94%,rgba(179,38,30,.22),transparent 60%),#0b0d0f;
+  background:transparent;
   animation:splIn .25s ease both,splOut .2s ease 1.2s forwards}
 .splash[hidden]{display:none!important}
-.gate:has(#splash:not([hidden])){background-image:none}
 .sp-fx{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .sp-fx::before{content:"";position:absolute;left:-30%;right:-30%;top:-30%;bottom:-30%;background-image:linear-gradient(rgba(255,140,110,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,140,110,.1) 1px,transparent 1px);background-size:54px 54px,54px 54px;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 18%,transparent 74%);mask-image:radial-gradient(ellipse at 50% 50%,#000 18%,transparent 74%);will-change:transform;animation:spTiles 1.2s linear infinite}
 .sp-boke{position:absolute;display:block;border-radius:50%;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle at 50% 50%,rgba(255,205,185,.9),rgba(236,56,36,.6) 38%,rgba(179,38,30,0) 72%);filter:blur(10px);animation:spBeacon .6s ease-in-out infinite}
@@ -292,6 +295,8 @@ body:not(.locked) .gate{display:none}
 .keyask{z-index:95;color:var(--fg)}
 .gatepriv{font-size:12px;line-height:1.35;opacity:.8;margin:0}
 .gatecard{width:min(380px,92vw);max-height:92vh;overflow:auto;background:var(--g-bg);color:var(--g-fg);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:fadeup .4s ease both}
+#gate .gatecard{border:1px solid rgba(255,120,90,.42);box-shadow:0 24px 70px rgba(0,0,0,.7),0 0 40px rgba(200,45,30,.22)}
+#gate :focus-visible{outline-color:#ff9c82}
 .gatecard[hidden],.gatecard [hidden]{display:none!important}
 .gatecard h2{margin:0;font:700 26px var(--display)}
 .gatebrand{margin:0;font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:var(--g-brand);font-weight:700}
@@ -310,7 +315,7 @@ body:not(.locked) .gate{display:none}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes shake{20%,60%{translate:-8px 0}40%,80%{translate:8px 0}}
-@media (prefers-reduced-motion:reduce){.splash,.splash *,.sp-fx::before,.gatecard,.shake{animation:none!important}.sp-boke{opacity:.5!important}}
+@media (prefers-reduced-motion:reduce){.splash,.splash *,.sp-fx::before,.gatecard,.gate-brand,.shake{animation:none!important}.sp-boke{opacity:.5!important}}
 .pincard{width:min(360px,92vw)}
 .pindots{display:flex;justify-content:center;gap:16px;min-height:22px;margin:4px 0}.pindots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--g-fg)}.pindots i.f{background:var(--g-fg)}
 .pinpad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center}
@@ -506,12 +511,9 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
    These rules are last in the sheet, so a skin palette wins over the light and dark palettes above. ===== */
 :root[data-skin="hologram"]{--bg:#03070e;--panel:#091b2a;--sunk:#0d2638;--fg:#dceefb;--muted:#8bb4cd;--line:#244a63;--accent:#5ec9ee;--accent-fg:#03070e;--ok:#62f2ae;--warn:#ffb35c;--bad:#ff7f6b;--blue:#6fd6ff;--gray:#94a3b8;--on-ok:#04140c;--on-bad:#1a0605;--dept-bg:#0b2231;--dept-fg:#dceefb;--dept-muted:#8bb4cd;color-scheme:dark}
 :root[data-skin="hologram"] body{background-color:#03070e;background-image:radial-gradient(85% 60% at 50% 0%, rgba(38,110,155,.34), transparent 62%),radial-gradient(65% 55% at 85% 80%, rgba(24,86,124,.24), transparent 66%),repeating-linear-gradient(to bottom, rgba(190,240,255,.03) 0 1px, transparent 1px 3px),repeating-linear-gradient(to right, rgba(130,200,235,.13) 0 1px, transparent 1px 64px),repeating-linear-gradient(to bottom, rgba(130,200,235,.10) 0 1px, transparent 1px 64px),linear-gradient(to bottom,#061019,#03070e 55%,#02050a);background-attachment:fixed}
-/* the sign-in card is one set of variables on .gate, the same the base rules use */
-:root[data-skin="hologram"] .gate{--g-bg:rgba(9,27,42,.97);--g-fg:#dceefb;--g-muted:#8bb4cd;--g-line:#244a63;--g-field:#0d2638;--g-btn:#5ec9ee;--g-btn-fg:#03070e;--g-link:#6fd6ff;--g-warn:#ff7f6b;--g-brand:#5ec9ee;--g-rule:#244a63;--g-kb:#091b2a;--g-kb-on:#1d455a;--g-kb-on-fg:#dceefb;--g-pad:#0d2638;--g-pad-on:#12354a}
 /* ===== 2.34.4: OPS 1 Blue - the PC app's theme, same palette numbers as app/theme.css. ===== */
 :root[data-skin="ops1blue"]{--bg:#05080d;--panel:#08111a;--sunk:#0b151f;--fg:#eaf5ff;--muted:#8ea7bd;--line:#223342;--accent:#8fd2ff;--accent-fg:#06101a;--ok:#86e3ad;--warn:#e9bf82;--bad:#ff8672;--blue:#8fd2ff;--gray:#94a3b8;--on-ok:#06180f;--on-bad:#2b0b05;--dept-bg:#0b1824;--dept-fg:#eaf7ff;--dept-muted:#8ea7bd;--r:2px;color-scheme:dark}
 :root[data-skin="ops1blue"] body{background-color:#05080d;background-image:radial-gradient(70% 55% at 20% 6%, rgba(96,132,172,.22), transparent 62%),radial-gradient(60% 48% at 88% 20%, rgba(143,210,255,.10), transparent 66%),radial-gradient(50% 40% at 55% 100%, rgba(54,76,104,.18), transparent 70%),repeating-linear-gradient(to right, rgba(150,176,208,.055) 0 1px, transparent 1px 80px),repeating-linear-gradient(to bottom, rgba(150,176,208,.045) 0 1px, transparent 1px 88px),linear-gradient(to bottom,#070d15,#05080d 55%,#03060a);background-attachment:fixed}
-:root[data-skin="ops1blue"] .gate{--g-bg:rgba(8,26,40,.94);--g-fg:#eaf5ff;--g-muted:#8ea7bd;--g-line:#223342;--g-field:#061622;--g-btn:#8fd2ff;--g-btn-fg:#06101a;--g-link:#8fd2ff;--g-warn:#ff8672;--g-brand:#8fd2ff;--g-rule:#223342;--g-kb:#08111a;--g-kb-on:#143247;--g-kb-on-fg:#eaf5ff;--g-pad:#061622;--g-pad-on:#10293a}
 /* the scan band and the scan lines are drawn on the page, so they cover the whole screen */
 :root[data-skin="ops1blue"] body::after{content:"";position:fixed;inset:0;z-index:35;pointer-events:none;background:linear-gradient(to bottom, rgba(110,205,255,0) 0%, rgba(110,205,255,.04) 42%, rgba(150,232,255,.12) 48.6%, rgba(228,251,255,.23) 50%, rgba(150,232,255,.12) 51.4%, rgba(110,205,255,.04) 58%, rgba(110,205,255,0) 100%);background-size:100% 260%;background-repeat:no-repeat;mix-blend-mode:screen;animation:ops1sweep 12s linear infinite}
 :root[data-skin="ops1blue"] body::before{content:"";position:fixed;inset:0;z-index:35;pointer-events:none;background:repeating-linear-gradient(0deg, rgba(170,225,255,.028) 0 1px, rgba(0,0,0,0) 1px 3px);mix-blend-mode:screen;opacity:.55}
@@ -531,19 +533,24 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 </head>
 <body class="locked">
 <div id="gate" class="gate">
+  <div class="sp-fx" aria-hidden="true">
+    <i class="sp-boke b1"></i><i class="sp-boke b2"></i><i class="sp-boke b3"></i>
+    <i class="sp-boke b4"></i><i class="sp-boke b5"></i><i class="sp-boke b6"></i>
+    <i class="sp-tile t1"></i><i class="sp-tile t2"></i><i class="sp-tile t3"></i><i class="sp-tile t4"></i>
+    <i class="sp-ln l1"></i><i class="sp-ln l2"></i>
+  </div>
   <div id="splash" class="splash" hidden>
-    <div class="sp-fx" aria-hidden="true">
-      <i class="sp-boke b1"></i><i class="sp-boke b2"></i><i class="sp-boke b3"></i>
-      <i class="sp-boke b4"></i><i class="sp-boke b5"></i><i class="sp-boke b6"></i>
-      <i class="sp-tile t1"></i><i class="sp-tile t2"></i><i class="sp-tile t3"></i><i class="sp-tile t4"></i>
-      <i class="sp-ln l1"></i><i class="sp-ln l2"></i>
-    </div>
     <div class="sp-wrap">
       <div class="sp-banner"><span>Argyle Fire District</span></div>
       <div class="sp-station">Station 93</div>
       <span class="sp-rule" aria-hidden="true"></span>
       <div class="sp-tag">“Service Beyond Self”</div>
     </div>
+  </div>
+  <div class="gate-brand" aria-hidden="true">
+    <div class="sp-banner"><span>Argyle Fire District</span></div>
+    <div class="sp-station">Station 93</div>
+    <div class="sp-tag">“Service Beyond Self”</div>
   </div>
   <form id="gateForm" class="gatecard" hidden autocomplete="on">
     <p class="gatebrand">Station 93</p>
@@ -626,7 +633,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.34.7';
+  const APPV = '2.34.8';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;

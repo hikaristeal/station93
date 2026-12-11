@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.34.8', date: '2026-12-11', title: 'Sign-in screen: animated background, red card', items: [
+    "The eagle photo is gone from the sign-in screen. The red lights and moving grid from the opening splash are the background.",
+    "The red Argyle Fire District banner, Station 93 and the motto show on the left. On a phone they show at the top.",
+    "The sign-in card is dark red with red buttons, to match the splash."]},
   {v: '2.34.7', date: '2026-12-11', title: 'Opening splash: bigger label', items: [
     "The app opens with a larger red Argyle Fire District banner, STATION 93 and the tagline.",
     "The gold cross, the blue disc and the large white 93 are gone. Red beacon light bokeh flashes at the edges, and a slowly moving grid, faint tiles and thin lines sit behind the words.",
