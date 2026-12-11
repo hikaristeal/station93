@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.34.9', date: '2026-12-11', title: 'Call numbers always match the CAD', items: [
+    "A call's number is now kept equal to the number in its CAD. If an old app save brings call 7 for CAD 2026-00001007, the next sync changes it back to 1007 and sends the fix to every device.",
+    "The change is written in the call history. Test calls are left alone."]},
   {v: '2.34.8', date: '2026-12-11', title: 'Sign-in screen: animated background, red card', items: [
     "The eagle photo is gone from the sign-in screen. The red lights and moving grid from the opening splash are the background.",
     "The red Argyle Fire District banner, Station 93 and the motto show on the left. On a phone they show at the top.",

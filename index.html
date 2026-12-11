@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-vuxcA4b8+ELehXCup54rxfucLSUKmxYMUQ8XT37DNXM=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-D/qcXFdFJtadOkrfcqOJFtA6I9vOR3hPYp4dFGveY+4=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -633,7 +633,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.34.8';
+  const APPV = '2.34.9';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1088,7 +1088,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       if (cur.stage === 'Under Review' && inc.stage && inc.stage !== 'Under Review') notes.push(`${cur.num || id}: review finished - unlocked (${SL(inc.stage)})`);
       if (inc.stage && inc.stage !== cur.stage) pop(inc.stage === 'Ready to Complete' ? 'approval' : 'other', `${cur.num || id}: ${inc.stage}`, safeText(inc.needs || ''), id);
       if (inc.stage && inc.stage !== cur.stage) notes.push(`${cur.num || id}: ${inc.stage}${inc.needs ? ' - ' + safeText(inc.needs) : ''}`);
-      Object.assign(cur, inc); if (g && !newer(cur._mod, g)) cur._mod = g; n++;
+      Object.assign(cur, inc); if (g && !newer(cur._mod, g)) cur._mod = g; if (fixCallNum(cur)) n++; n++;
     }
     cfg.seen_ap = cfg.seen_ap || [];
     for (const ap of j.approvals || []) { const key = `${ap.id}|${ap.text}`; if (cfg.seen_ap.includes(key)) continue; cfg.seen_ap.push(key); const atx = safeText(ap.text || 'approval'); pop('approval', `${ap.id}: ${atx}`, ap.stage || '', String(ap.id)); const r = S.reports[String(ap.id)]; if (r && !newer(r._mod, g)) { if (g) r._mod = g; if (ap.stage) r.stage = ap.stage; if (ap.needs) r.needs = ap.needs; } notes.push(`${ap.id}: ${atx}`); n++; }
@@ -1125,6 +1125,18 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   // Newest record wins (reports by _mod; crew/apparatus by status/assignment time; mileage by page then rows);
   // exact ties are broken the same way on every device so they always agree. Claude only reads it and answers with replies.
   const SHARED = 'station93-data.json', COLLS = ['reports', 'crew', 'apparatus', 'mileage', 'mileage_archive', 'requests', 'servicelog', 'checks', 'devices', 'deleted', 'tasks', 'agent_status', 'chat', 'reminders', 'bryx_notifications'];
+  // 2.34.9: a call's number is the whole number after the year in its CAD (2026-00001007 -> 1007).
+  // Every merge checks it, so an old save that stored call 7 for that CAD is corrected and stamped.
+  const numFromCad = (cad) => { const m = /^2026-(\d{8})$/i.exec(String(cad || '').trim()); return m ? Number(m[1]) : 0; };
+  function fixCallNum(r) {
+    if (!r || r.test) return false;
+    const n = numFromCad(r.cad);
+    if (!n || Number(r.num) === n) return false;
+    const at = nowISO();
+    r.num = n; r._mod = at;
+    r.history = (r.history || []).concat([{at, by: 'Sync', items: [`Number set to ${n} from CAD ${r.cad}`]}]).slice(-40);
+    return true;
+  }
   let DEV = (() => { let d = store.get('device', ''); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); store.set('device', d); } return d; })();
   const stable = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x);
   const maxs = (...a) => a.filter(Boolean).sort().pop() || '';
@@ -1166,11 +1178,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         map[id] = JSON.parse(JSON.stringify(r)); n++;
       }
     }
+    for (const r of Object.values(S.reports || {})) if (fixCallNum(r)) n++;
     const bn = Object.values(S.bryx_notifications || {}).filter(Boolean);
     if (bn.length > 100) S.bryx_notifications = Object.fromEntries(bn.sort((a, b) => String(b._mod || b.at || '').localeCompare(String(a._mod || a.at || ''))).slice(0, 100).map((r) => [String(r.id), r]));
     purgeDeleted(); return n;
   }
   function sharedPayload(tests) {
+    for (const r of Object.values(S.reports || {})) fixCallNum(r);
     const o = Object.assign({}, store.get('shared_extra', {}), {v: 1, app: 'Station 93', updated_at: nowISO(), updated_by: DEV, device_name: cfg.device_name || '', sync_requested_at: cfg.sync_requested_at || null});   // 2.20.2: keeps parts of the file this version doesn't know
     for (const c of COLLS) o[c] = c === 'reports' ? Object.fromEntries(Object.entries(S.reports).filter(([, r]) => tests || !r.test)) : (S[c] || {});
     const sl = Object.values(o.servicelog); if (sl.length > 500) o.servicelog = Object.fromEntries(sl.sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-500).map((r) => [r.id, r]));
@@ -1362,8 +1376,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       const t = new Date(`${r.date}T${r.time || '00:00'}:00`); return !isNaN(t) && Math.abs(t - when) <= 20 * 60000; }) || null;
   }
   // 2.34.3: a call number is the whole number after the year, not the last 3 digits.
-  // 2026-00001007 -> 1007, while 3-digit CADs stay the same: 2026-00000952 -> 952.
-  const numFromCad = (cad) => { const m = /^2026-(\d{8})$/i.exec(String(cad || '').trim()); return m ? Number(m[1]) : 0; };
+  // 2.34.9: numFromCad() is defined in the sync section, where every merge also checks it.
   // The record id stays the last 3 digits of the CAD (the existing id rule): 2026-00001007 -> id 7.
   const idFromCad = (cad) => String(Number(String(cad || '').slice(-3)));
   async function bryxCall(d, when, by, from) {

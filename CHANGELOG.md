@@ -2,6 +2,12 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.34.9 - Call numbers always match the CAD (2026-12-11)
+
+- A call's number is checked against its CAD at every sync merge and before every push. An old save that stored call 7 for CAD `2026-00001007` is corrected to 1007, given a new `_mod` and a history line, so it wins the newest-record rule on all devices.
+- The same check runs when a reply is applied and before the shared file is pushed. A call whose number already matches is left alone; test calls keep their test number.
+- `APPV` and the service-worker cache are 2.34.9; the CSP hash was recomputed.
+
 ## 2.34.8 - Sign-in screen: animated background, red card (2026-12-11)
 
 - The `splash.jpg` photo is gone from `.gate`. The gate uses the splash backdrop (the two red washes on `#08090c`), and the `.sp-fx` layer (bokeh, tiles, lines) moved out of `#splash` into `#gate`, so it keeps moving on the sign-in screen. `.splash` is transparent.
