@@ -6,7 +6,7 @@ Newest first. Kept in sync with changelog.js (the app shows the same list in Set
 
 - Settings > Themes has a fifth choice, `ops1blue` ("OPS 1 Blue"). Same palette numbers as the PC app's block in `app/theme.css`.
 - The theme is one palette block, one `body` backdrop, one `.gate` variable line, the scan band on `body::after` and the scan lines on `body::before` (fixed, `inset:0`, `z-index:35`, `pointer-events:none`). The sign-in card stays above it.
-- `--r:2px` gives the square corners of the PC theme. `--accent-fg` / `--on-ok` / `--on-bad` are dark, so text on the light fills stays readable (the drafting.css fill rules get an `ops1blue` line).
+- Square corners, like the PC app (`--r:2px`). `--accent-fg` / `--on-ok` / `--on-bad` are dark, so text on the light fills stays readable (the drafting.css fill rules get an `ops1blue` line).
 - The Street and Satellite Google map uses the dark style, behind the `#05080d` page colour. Print turns the band off and the page white.
 - The head script sets `data-skin` for `hologram` and `ops1blue` before first paint, so the theme does not flash light. The CSP hashes were recomputed with `node toolkit/csp-hash.js --write`.
 
