@@ -1,6 +1,12 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.35.0', date: '2026-12-12', title: 'Clear response button', items: [
+    "New Clear response button on the On call bar and on the Response card in the Drafting desk. It ends the response on this device: the red pulse stops and the bar goes away.",
+    "The call itself is not changed - its times, stage and notes stay as they are. Use Clear call to clear the call.",
+    "A call that is already cleared or cancelled no longer counts as a live response, so the red pulse stops on its own at the next check.",
+    "Station TV mode: the red call card no longer stays up for a cleared call. A Clear response button on that card ends the response.",
+    "Station TV mode: the red call card is spaced out - the call number and type on one line, the address on its own line, then the zone, units and dispatch time apart from each other, with more room inside the card."]},
   {v: '2.34.9', date: '2026-12-11', title: 'Call numbers always match the CAD', items: [
     "A call's number is now kept equal to the number in its CAD. If an old app save brings call 7 for CAD 2026-00001007, the next sync changes it back to 1007 and sends the fix to every device.",
     "The change is written in the call history. Test calls are left alone."]},

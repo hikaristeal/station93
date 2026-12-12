@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-D/qcXFdFJtadOkrfcqOJFtA6I9vOR3hPYp4dFGveY+4=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-zjGxKZJh4lohRhJQStFcZorNVPQrpqvSi/29QpLyV2k=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -352,7 +352,15 @@ body.bd-overdue{background:color-mix(in srgb,var(--warn) 7%,var(--bg))}body.bd-o
 body.bd-call{background:color-mix(in srgb,var(--accent) 8%,var(--bg))}body.bd-call .top{animation:bdpulse 2.4s ease-in-out infinite}@keyframes bdpulse{0%,100%{box-shadow:inset 0 -4px 0 var(--accent)}50%{box-shadow:inset 0 -4px 0 var(--accent),inset 0 0 70px color-mix(in srgb,var(--accent) 35%,transparent)}}
 body.bd-night .app{filter:brightness(.88)}
 .tv{position:fixed;inset:0;z-index:50;background:#0f1211;color:#eef2ef;display:flex;flex-direction:column;padding:2vh 2.5vw;gap:2vh;overflow:auto}.tv .tvtop{display:flex;align-items:baseline;gap:2vw;flex-wrap:wrap}.tv h1{margin:0;font:700 4vh var(--display);letter-spacing:.04em}.tv .clock{margin-left:auto;font:700 7vh/1 var(--display);font-variant-numeric:tabular-nums}.tv .tvdate{font-size:2.4vh;color:#9aa49d}
-.tv .tvcall{background:#b3261e;border-radius:14px;padding:2vh 2vw;font:700 5vh/1.15 var(--display);animation:tvpulse 2s ease-in-out infinite}.tv .tvcall small{display:block;font:600 2.6vh var(--body);opacity:.95;margin-top:.6vh}@keyframes tvpulse{50%{filter:brightness(1.22)}}
+.tv .tvcall{background:#b3261e;border-radius:14px;padding:2.4vh 2.6vw;font:700 4.6vh/1.3 var(--display);letter-spacing:.01em;animation:tvpulse 2s ease-in-out infinite;display:flex;flex-direction:column;gap:1.6vh}
+.tv .tvcall small{display:block;font:600 2.6vh var(--body);opacity:.95;margin-top:.6vh}
+.tv .tvcall .tvcsub{font:600 2.5vh/1.5 var(--body);letter-spacing:.02em;opacity:.96}
+.tv .tvcall .tvmeta{display:flex;flex-wrap:wrap;align-items:center;gap:1vh 2.4vw;font:700 2.2vh/1.4 var(--body);letter-spacing:.05em;opacity:.92}
+.tv .tvcall .tvmeta .tvsep{opacity:.45}
+@keyframes tvpulse{50%{filter:brightness(1.22)}}
+/* 2.35.0: Clear response on the Station TV call card */
+.tv .tvcall .tvcrow{display:flex;align-items:center;gap:2vw;min-width:0}.tv .tvcall .tvcrow .grow{flex:1;min-width:0}
+.tv .tvcall .tvclear{flex:none;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.65);border-radius:10px;background:transparent;color:#fff;font:700 1.9vh var(--body);cursor:pointer}.tv .tvcall .tvclear:hover,.tv .tvcall .tvclear:focus{background:rgba(255,255,255,.16)}
 .tv .tvgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;flex:1}.tv .tvbox{background:#1b201d;border-radius:14px;padding:1.6vh 1.4vw;display:flex;flex-direction:column;gap:1vh;min-width:0}.tv .tvbox h2{margin:0;font:700 2.6vh var(--display);letter-spacing:.08em;text-transform:uppercase;color:#9aa49d}
 .tv .tvrow{display:flex;gap:1vw;align-items:center;font-size:2.4vh;border-bottom:1px solid #2b322e;padding:.6vh 0;min-width:0}.tv .tvrow b{font:700 2.8vh var(--display);min-width:6vw}.tv .tvrow .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tv .in{color:#46b077}.tv .out{color:#ef6359}
 .tv .sec{background:none;border:0;padding:0;color:inherit}.tv .sec h3{color:#9aa49d}.tv .ring span,.tv .ring small,.tv .note{color:#cfd6d1}.tv .ring .rbg{stroke:#2b322e}.tv .tvexit{position:fixed;right:1.5vw;bottom:1.5vh;opacity:.45;background:#1b201d;color:#eef2ef;border-color:#2b322e}.tv .tvexit:hover,.tv .tvexit:focus{opacity:1}
@@ -633,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.34.9';
+  const APPV = '2.35.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1440,7 +1448,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const c = window.ST93Icons ? window.ST93Icons.code(r.type) : null; const lvl = c && c.level;
     const act = store.get('resp', ''); const onOther = act && act !== id && S.reports[act] && !S.reports[act].cleared_at;
     $('#respAlert') && $('#respAlert').remove();
-    const bar = el('div', {id: 'respAlert', class: 'respalert' + (lvl === 'Emergent' ? ' em' : ''), role: 'alertdialog', 'aria-label': 'New call - respond'},
+    const bar = el('div', {id: 'respAlert', 'data-id': id, class: 'respalert' + (lvl === 'Emergent' ? ' em' : ''), role: 'alertdialog', 'aria-label': 'New call - respond'},
       el('div', {class: 'ra-t'}, el('b', {text: `${r.test ? 'TEST · ' : ''}New call ${r.num || r.cad || ''}`}), lvl ? el('span', {class: 'ra-lvl', text: lvl}) : null,
         el('span', {class: 'ra-sub', text: [r.type, r.area, r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') + (onOther ? ` - you are still on call ${S.reports[act].num}` : '')})),
       el('button', {type: 'button', class: 'ra-go', text: 'Respond', onclick: () => { bar.remove(); openResponse(id); }}),
@@ -1932,7 +1940,14 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   // ----- #35 live status backdrop -----
   function updateBackdrop() {
     const b = document.body; const on = store.get('backdrop', true) !== false;
-    const act = on && !!S.reports[store.get('resp', '')]; const overdue = on && myReports().some((r) => ['Needs info', 'Draft staged'].includes(r.stage) && ageDays(r) >= 7); const h = new Date().getHours();
+    // 2.35.0: a cleared or cancelled call is not a live response. Drop the stale flag so the red pulse stops by itself.
+    const actId = store.get('resp', ''), actR = actId ? S.reports[actId] : null;
+    const actLive = !!actR && !actR.cleared_at && !actR.cancelled_at;
+    if (actId && !actLive) { store.set('resp', ''); keepAwake(false); }
+    // 2.35.0: a red "New call" bar for a call that is now cleared or cancelled is removed too
+    const ra = document.getElementById('respAlert'), raR = ra && S.reports[ra.getAttribute('data-id') || ''];
+    if (ra && raR && (raR.cleared_at || raR.cancelled_at)) ra.remove();
+    const act = on && actLive; const overdue = on && myReports().some((r) => ['Needs info', 'Draft staged'].includes(r.stage) && ageDays(r) >= 7); const h = new Date().getHours();
     b.classList.toggle('bd-call', act); b.classList.toggle('bd-overdue', !act && overdue); b.classList.toggle('bd-night', on && (h >= 22 || h < 6));
   }
   setInterval(updateBackdrop, 60000);
@@ -1965,8 +1980,11 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     return tvWx;
   }
   function activeCall() {
-    const r0 = S.reports[store.get('resp', '')]; if (r0) return r0;
-    return Object.values(S.reports).filter((r) => !r.test && !r.cleared_at && dispatchAt(r) && Date.now() - dispatchAt(r).getTime() < 60 * 60000 && Date.now() >= dispatchAt(r).getTime() - 60000).sort((a, b) => dispatchAt(b) - dispatchAt(a))[0] || null;
+    const actId = store.get('resp', ''), r0 = actId ? S.reports[actId] : null;
+    // 2.35.0: a cleared or cancelled call is not active - the Station TV card must go, not stay red. Drop the stale response flag.
+    if (r0 && (r0.cleared_at || r0.cancelled_at)) { store.set('resp', ''); keepAwake(false); }
+    if (r0 && !r0.cleared_at && !r0.cancelled_at) return r0;
+    return Object.values(S.reports).filter((r) => !r.test && !r.cleared_at && !r.cancelled_at && dispatchAt(r) && Date.now() - dispatchAt(r).getTime() < 60 * 60000 && Date.now() >= dispatchAt(r).getTime() - 60000).sort((a, b) => dispatchAt(b) - dispatchAt(a))[0] || null;
   }
   function openTV() {
     $('#tvHost') && $('#tvHost').remove(); clearInterval(tvTimer);
@@ -1981,7 +1999,11 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       const open = myReports().filter((r) => OPEN.includes(r.stage)).sort((a, b) => (b.num || 0) - (a.num || 0)).slice(0, 8);
       host.replaceChildren(...[
         el('div', {class: 'tvtop'}, el('h1', {text: 'STATION 93 · ARGYLE FIRE'}), el('span', {class: 'clock', text: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`}), el('span', {class: 'tvdate', text: now.toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'})})),
-        ac ? el('div', {class: 'tvcall'}, `CALL ${ac.num || ''} · ${ac.type || 'Call'}`, el('small', {text: [ac.area, ac.zone && ac.zone !== '—' ? ac.zone : '', ac.units, dispatchAt(ac) ? `dispatched ${hhmm(dispatchAt(ac).toISOString())} (${Math.max(0, Math.round((Date.now() - dispatchAt(ac)) / 60000))} min ago)` : ''].filter(Boolean).join(' · ')})) : null,
+        ac ? el('div', {class: 'tvcall'}, el('div', {class: 'tvcrow'}, el('span', {class: 'grow', text: `CALL ${ac.num || ''} · ${ac.type || 'Call'}`}),
+          store.get('resp', '') === ac.id ? el('button', {type: 'button', class: 'tvclear', text: 'Clear response', title: 'Stop showing this call as your response. The call is not changed.', onclick: () => { endResponse(ac.id); draw(); }}) : null),
+          ac.area ? el('div', {class: 'tvcsub', text: ac.area}) : null,
+          el('div', {class: 'tvmeta'}, ...[ac.zone && ac.zone !== '—' ? ac.zone : '', ac.units, dispatchAt(ac) ? `Dispatched ${hhmm(dispatchAt(ac).toISOString())} · ${Math.max(0, Math.round((Date.now() - dispatchAt(ac)) / 60000))} min ago` : ''].filter(Boolean)
+            .map((t, k) => (k ? [el('span', {class: 'tvsep', 'aria-hidden': 'true', text: '·'}), el('span', {text: t})] : [el('span', {text: t})])).flat())) : null,
         el('div', {class: 'tvgrid'},
           el('div', {class: 'tvbox'}, el('h2', {text: 'Apparatus'}), ap.map((a) => el('div', {class: 'tvrow'}, el('b', {text: a.unit}), el('span', {class: a.status === 'In service' ? 'in' : a.status === 'Out of service' ? 'out' : '', text: a.status || 'Not set'}), el('span', {class: 'grow', text: crewOn(a.unit).join(', ')})))),
           el('div', {class: 'tvbox'}, el('h2', {text: `Open reports (${myReports().filter((r) => OPEN.includes(r.stage)).length})`}), open.length ? open.map((r) => el('div', {class: 'tvrow'}, el('b', {text: String(r.num)}), el('span', {class: 'grow', text: r.type || 'Call'}), el('span', {text: r.stage}))) : el('div', {class: 'tvrow', text: 'All caught up'}), progressSection(true)),
@@ -2500,7 +2522,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       const up = {approvals: a, history: (r.history || []).concat([{at: nowISO(), by: `${by} (Administrator)`, items: [`${nm} approval ${on ? 'set' : 'removed'} by hand`]}]).slice(-40), _mod: nowISO(), _by: 'tablet'};
       if (on) { const t = Object.assign({}, r, up); approvalBack(t); Object.assign(up, {stage: t.stage, needs: t.needs, history: t.history}); }
       await put('reports/' + id, up, true); toast(`${nm} approval ${on ? 'set' : 'removed'}`); return true; },
-    respStamp, respClear, activeResp: () => store.get('resp', '')});
+    respStamp, respClear, endResp: endResponse, activeResp: () => store.get('resp', '')});
   // ----- Exchange tab (2.22.1): every platform, Administrator profiles only -----
   const syncLog = () => store.get('synclog', []);
   function logSync(x) { const L = syncLog(); L.unshift(Object.assign({at: nowISO()}, x)); store.set('synclog', L.slice(0, 24)); }
@@ -2962,13 +2984,27 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (r.assigned_to && ME && r.assigned_to !== ME) return;
     store.set('respOffer', id); if (view === 'calls') renderCalls();
   }
+  // 2.35.0: Clear response - end response mode on this device. The call, its times and its stage are not touched, so the
+  // red backdrop pulse and the "on call" bar stop even when the call was cleared on another device.
+  function endResponse(id) {
+    const act = store.get('resp', ''); if (id && act && String(act) !== String(id)) return;
+    store.set('resp', '');
+    if (store.get('respOffer', '') === (act ? act : String(id || ''))) store.set('respOffer', '');
+    keepAwake(false); updateBackdrop();
+    $('#respAlert') && $('#respAlert').remove();
+    if (view === 'calls') renderCalls();
+    toast('Response cleared - the call is unchanged');
+  }
   function respondBar() {
-    const act = store.get('resp', ''), off = store.get('respOffer', '');
-    const r = S.reports[act] || S.reports[off]; if (!r) return null;
-    const on = !!S.reports[act];
+    const actId = store.get('resp', ''), off = store.get('respOffer', '');
+    const actR = actId ? S.reports[actId] : null;
+    const on = !!actR && !actR.cleared_at && !actR.cancelled_at;   // 2.35.0: a cleared call is no longer a live response
+    if (actId && !on) { store.set('resp', ''); keepAwake(false); }
+    const r = on ? actR : S.reports[off]; if (!r) return null;
     return el('div', {class: 'respbar', role: 'status'}, el('b', {text: on ? `On call ${r.num}` : `New call ${r.num}`}), el('span', {text: [r.type, r.area].filter(Boolean).join(' · ')}), el('span', {class: 'grow'}),
       el('button', {type: 'button', class: 'go', text: on ? 'Open response' : 'Respond', onclick: () => openResponse(r.id)}),
-      on ? null : el('button', {type: 'button', class: 'x', text: 'Not mine', onclick: () => { store.set('respOffer', ''); renderCalls(); }}));
+      on ? el('button', {type: 'button', class: 'x', text: 'Clear response', title: 'Stop showing this call as your response. The call is not changed.', onclick: () => endResponse(r.id)})
+        : el('button', {type: 'button', class: 'x', text: 'Not mine', onclick: () => { store.set('respOffer', ''); renderCalls(); }}));
   }
   // 2.23.0: Respond opens the call in the Drafting desk. Its Response card stamps En route / On scene and clears the call
   // (Patient contact was dropped). The old full-screen response overlay is retired.

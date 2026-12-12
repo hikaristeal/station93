@@ -2,6 +2,14 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.35.0 - Clear response button (2026-12-12)
+
+- New **Clear response** button on the On call bar (Calls tab) and on the Response card in the Drafting desk. It ends response mode on this device: the red backdrop pulse stops and the bar is removed.
+- The call is not changed. Times, stage, notes and mileage stay as they are; use Clear call for that.
+- A cleared or cancelled call no longer counts as a live response. `updateBackdrop()`, `respondBar()` and `activeCall()` (Station TV) drop the stale `resp` flag and release the wake lock, so the red pulse and the red call card cannot stay on after the call is cleared on another device.
+- Station TV mode: the red call card has its own **Clear response** button, and the 60-minute fallback card skips cancelled calls.
+- Station TV mode: the red call card is spaced out. Its padding is 2.4vh/2.6vw, the number and type sit on line one, the address on its own line (`.tvcsub`), and the zone, units and dispatch time sit in a wrapped row with 2.4vw gaps and a dim `·` between them (`.tvmeta` / `.tvsep`). The old single run-on `small` line is gone.
+
 ## 2.34.9 - Call numbers always match the CAD (2026-12-11)
 
 - A call's number is checked against its CAD at every sync merge and before every push. An old save that stored call 7 for CAD `2026-00001007` is corrected to 1007, given a new `_mod` and a history line, so it wins the newest-record rule on all devices.

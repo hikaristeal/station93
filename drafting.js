@@ -606,6 +606,7 @@
     const clockEl = h('div', {class: 'rclock'}, h('b', {text: '--:--'}), h('small', {text: resp.onscene ? 'On scene' : active || resp.enroute ? 'On call' : 'Since dispatch'}));
     box.replaceChildren(
       h('div', {class: 'rhead'}, h('b', {text: active ? `On call · ${label}` : `Response · ${label}`}), lvlEl,
+        active ? h('button', {type: 'button', class: 'rend', text: 'Clear response', title: 'Stop showing this call as your response. The call, its times and its stage are not changed.', onclick: () => { A.endResp(d.id); renderResp(); }}) : null,
         h('span', {class: 'hint', text: d.test ? 'Practice run - Clear adds no mileage and does not change your service status.' : 'Tap the lit step to stamp the time. Clear call adds the mileage row and puts you back in service.'})),
       h('div', {class: 'rrow'}, clockEl,
         h('div', {class: 'rtrack'},

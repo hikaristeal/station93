@@ -284,6 +284,8 @@
 .dk .dkresp.on{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--sunk))}
 .dk .dkresp.done{border-left-color:var(--ok);padding:8px 12px}.dk .dkresp.done.cancel{border-left-color:var(--warn)}
 .dk .dkresp .rhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.dk .dkresp .rhead b{font-size:14px}
+/* 2.35.0: Clear response - ends response mode without touching the call */
+.dk .dkresp .rhead .rend{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);font:700 12px var(--body);cursor:pointer}
 .dk .dkresp .rlvl{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px}
 .dk .dkresp .rlvl.em{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}.dk .dkresp .rlvl.ne{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
 .dk .dkresp .rrow{display:flex;align-items:center;gap:12px;min-width:0}
