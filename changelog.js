@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.40.2', date: '2026-12-13', title: 'Stray green dot', items: [
+    'The Drafting desk no longer shows a lone green dot when no call is open.']},
   {v: '2.40.1', date: '2026-12-13', title: 'Completed tile, no Under control time', items: [
     'The Assignments tile Ready to Complete is now Completed: it counts finished calls and opens the Completed list.',
     'The Drafting desk no longer has an Under control time - the timeline is Dispatched, En route, On scene, Cleared (also on the printed report).']},

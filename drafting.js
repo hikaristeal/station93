@@ -450,6 +450,7 @@
     $('#dkTitle').textContent = 'No call selected'; $('#dkSub').textContent = Object.keys(A.S.reports).length ? 'Pick a call from the queue.' : 'No calls on this device yet.';
     $('#dkForm').hidden = true; $('#dkNav').hidden = true; $('#dkLock').hidden = true;
     host.querySelector('.dkside').hidden = true; $('#dkChips').replaceChildren(); $('#dkStage').hidden = true; $('#dkOpen').hidden = true; $('#dkPrint').hidden = true; $('#dkDel').hidden = true;
+    $('#dkSave').textContent = '';   // 2.40.2: no save dot with no call open
   }
 
   function fillForm() {

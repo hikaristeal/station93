@@ -332,3 +332,6 @@
 .dk .fwsec:first-child{margin-top:0}
 .dk .fwrow.fwblock{display:block}.dk .fwrow.fwblock p{margin:4px 0 0;font-size:13px;line-height:1.45;white-space:pre-wrap;font-weight:500}
 .dk .fwrow b{white-space:normal;text-align:right}
+
+/* 2.40.2: no lone save dot when no call is open (the status is empty) */
+.dk .dksave:empty { display: none; }

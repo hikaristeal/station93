@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.40.2 - Stray green dot (2026-12-13)
+
+- Drafting desk: save status hidden when empty (no call open).
+
 ## 2.40.1 - Completed tile, no Under control time (2026-12-13)
 
 - Assignments tiles: Completed replaces Ready to Complete.
