@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.39.0 - Stay signed in (2026-12-13)
+
+- Stay signed in: sign-in session also kept in localStorage (st93p.*) when locksettings.stay is not false; Sign out and wipe clear it.
+
 ## 2.38.0 - Mandatory sync (2026-12-13)
 
 - Mandatory sync: app_min version gate (updGate), 30 s sync, 2 s push after save, NOT SYNCED tag; tombstones win over Claude replies and cleanup stamps.

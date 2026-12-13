@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.39.0', date: '2026-12-13', title: 'Stay signed in', items: [
+    'Closing the app by accident no longer signs you out: this device stays signed in until you press Sign out (Settings, Sign-in & lock, on by default). Lock now and auto-lock still work as you set them.']},
   {v: '2.38.0', date: '2026-12-13', title: 'Mandatory sync', items: [
     "Every device must run the same version: an older device is held on an Update required screen and can't save until it updates. Syncs every 30 seconds and within 2 seconds of every save; a red NOT SYNCED tag shows if a device falls 2 minutes behind. Deleted calls can no longer come back from an old Claude reply or the Completed cleanup."]},
   {v: '2.37.1', date: '2026-12-13', title: 'Instant push connected', items: [

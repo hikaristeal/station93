@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-HOes9LW8P1bWVV4qRqJupeb5YX8KDMYXwJFUvkohtok=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-B4KCnCRdV9bQdhMBbDpR9xXRl6h2U4xQFpnL7GlXDss=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.38.0';
+  const APPV = '2.39.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1872,7 +1872,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   // ----- #50 lost device switch -----
   function wipeDevice(by) {
     window.__st93wiped = true;
-    try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('st93t.')) ks.push(k); } ks.forEach((k) => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) { /* blocked */ }
+    try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('st93t.') || k.startsWith('st93p.'))) ks.push(k); } ks.forEach((k) => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) { /* blocked */ }
     document.body.className = ''; document.body.replaceChildren(el('div', {class: 'lock'}, el('h2', {text: 'This device was signed out'}), el('p', {class: 'note', style: 'max-width:520px;text-align:center', text: `${by ? by + ' signed this device out from another device' : 'This device was signed out from another device'}. All Station 93 data on it - calls, locked notes, assessment sheets and sign-ins - has been cleared.`}), el('button', {type: 'button', class: 'btn primary', text: 'Set up again', onclick: () => location.reload()})));
     throw Object.assign(new Error('This device was signed out'), {code: 'wiped'});
   }
@@ -3521,7 +3521,14 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
   const norm = (u) => String(u || '').trim().toLowerCase();
-  const sess = {get: (k) => { try { return sessionStorage.getItem('st93t.' + k); } catch (e) { return null; } }, set: (k, v) => { try { if (v == null) sessionStorage.removeItem('st93t.' + k); else sessionStorage.setItem('st93t.' + k, v); } catch (e) { /* ignore */ } }};
+  // 2.39.0: "Stay signed in" (default on) - the sign-in also lives in localStorage on this device, so closing the app by accident
+  // doesn't ask for the sign-in again. Lock now / auto-lock / Sign out still work; Sign out clears it.
+  const SESS_KEEP = ['dek', 'unlocked', 'user', 'locked'];
+  const stayIn = () => { try { return (JSON.parse(localStorage.getItem('st93t.locksettings') || 'null') || {}).stay !== false; } catch (e) { return true; } };
+  const sess = {get: (k) => { try { const v = sessionStorage.getItem('st93t.' + k); if (v != null) return v; if (SESS_KEEP.includes(k) && stayIn()) { const p = localStorage.getItem('st93p.' + k); if (p != null) { sessionStorage.setItem('st93t.' + k, p); return p; } } return null; } catch (e) { return null; } },
+    set: (k, v) => { try { if (v == null) sessionStorage.removeItem('st93t.' + k); else sessionStorage.setItem('st93t.' + k, v); if (SESS_KEEP.includes(k)) { if (v == null || !stayIn()) localStorage.removeItem('st93p.' + k); else localStorage.setItem('st93p.' + k, v); } } catch (e) { /* ignore */ } }};
+  const sessKeepAll = (on) => { try { for (const k of SESS_KEEP) { const v = sessionStorage.getItem('st93t.' + k); if (!on) localStorage.removeItem('st93p.' + k); else if (v != null) localStorage.setItem('st93p.' + k, v); } } catch (e) { /* ignore */ } };
+  sessKeepAll(stayIn());   // carry an open session over when this version first loads
   const lockSet = () => Object.assign({autolock: 15, splash: true}, store.get('locksettings', {}));
   try { localStorage.removeItem('st93t.lock'); } catch (e) { /* old PIN lock retired */ }
   let udb = store.get('users', null); if (udb && !(udb.users || []).length) udb = null;
@@ -3649,6 +3656,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const st = lockSet(); const u = me();
     const auto = el('select', {'aria-label': 'Auto-lock', style: 'width:auto'}, [[5, 'After 5 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes'], [60, 'After 1 hour'], [0, 'Never - only when I tap Lock']].map(([n, l]) => el('option', {value: String(n), text: l, selected: Number(st.autolock) === n})));
     auto.addEventListener('change', () => { store.set('locksettings', Object.assign(lockSet(), {autolock: Number(auto.value)})); lastAct = Date.now(); toast('Auto-lock saved'); });
+    const stay = el('input', {type: 'checkbox', checked: st.stay !== false, style: 'width:22px;height:22px'}); stay.addEventListener('change', () => { store.set('locksettings', Object.assign(lockSet(), {stay: stay.checked})); sessKeepAll(stay.checked); toast(stay.checked ? 'This device stays signed in when the app is closed' : 'The app will ask for the sign-in after it is closed'); });
     const spl = el('input', {type: 'checkbox', checked: !!st.splash, style: 'width:22px;height:22px'}); spl.addEventListener('change', () => store.set('locksettings', Object.assign(lockSet(), {splash: spl.checked})));
     const f = {cur: el('input', {type: 'password', autocomplete: 'current-password'}), user: el('input', {type: 'text', value: u ? u.username : '', autocapitalize: 'off', spellcheck: 'false'}), n1: el('input', {type: 'password', autocomplete: 'new-password'}), n2: el('input', {type: 'password', autocomplete: 'new-password'})};
     const out = el('p', {class: 'note', role: 'status'});
@@ -3665,6 +3673,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     return el('div', {class: 'sec'}, el('h3', {text: 'Sign-in & lock'}),
       el('p', {class: 'note', text: u ? `Signed in as ${u.username} (${ROLES[roleOf(u)]}) · password last changed ${u.set_at ? fmtWhen(u.set_at) : '—'}.` : 'Not signed in.'}),
       el('div', {class: 'row'}, el('button', {type: 'button', class: 'btn primary', text: 'Lock now', onclick: () => lockApp('Locked.')}), el('button', {type: 'button', class: 'btn', text: u && u.pin ? 'Change lock PIN' : 'Set lock PIN', onclick: () => { if (!u) return; if (u.pin) showPin('verify', u, '', 'change'); else showPin('set', u, '', 'change'); }}), el('button', {type: 'button', class: 'btn ghost', text: 'Log out', onclick: () => confirmBox('Log out?', 'You will need your username and password to get back in.', 'Log out', () => logOut('Logged out.'))}), el('label', {class: 'field'}, 'Auto-lock when idle', auto)),
+      el('label', {class: 'row', style: 'gap:10px;min-height:var(--tap)'}, stay, 'Stay signed in on this device when the app is closed (Sign out ends it)'),
       el('label', {class: 'row', style: 'gap:10px;min-height:var(--tap)'}, spl, 'Show the Station 93 splash screen when the app opens'),
       el('details', {}, el('summary', {}, el('b', {text: 'Change my username or password'})), el('div', {class: 'grid', style: 'margin-top:10px'},
         el('label', {class: 'span2'}, 'Current password or PIN', f.cur), el('label', {class: 'span2'}, 'Username', f.user), el('label', {class: 'span2'}, 'New password or PIN (blank = keep)', f.n1), el('label', {class: 'span2'}, 'New password again', f.n2)),
