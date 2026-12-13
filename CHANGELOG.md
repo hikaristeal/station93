@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.36.1 - Fix: app opened to a blank screen (2026-12-13)
+
+- 2.36.0 changed the main inline script but not its `sha256-` hash in the Content-Security-Policy `script-src`, so the browser blocked the script and only the empty sign-in shell showed. The hash is updated. Any change to the inline scripts must update the CSP hash.
+
 ## 2.36.0 - Maintenance mode (2026-12-13)
 
 - New **Settings > Maintenance mode** (admins only, PIN). When on, every device stops the Bryx dispatch watch (`checkBryx`), Bryx pop-up calls (`bryxAuto`) and automatic Respond (`respAuto`), and only reads the shared file: `syncShared()` returns before saving unless the admin device is pushing the switch or a reset (`cfg.maint_push`).

@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.36.1', date: '2026-12-13', title: 'Fix: app opened to a blank screen', items: [
+    "2.36.0 opened to a blank sign-in screen because the page's security policy still listed the old script fingerprint, so the browser blocked the app. The fingerprint is updated and the app opens normally."]},
   {v: '2.36.0', date: '2026-12-13', title: 'Maintenance mode', items: [
     "New Settings > Maintenance mode (admins only, PIN). Turning it on pauses the app on every device: the Bryx dispatch watch, Bryx pop-up calls and automatic Respond stop, and devices only read the shared file - nothing they change is saved to it until maintenance ends. An orange bar shows on every screen while it is on.",
     "While maintenance is on, an admin can use Reset report records: a backup file downloads first, then every call is removed from the app on all devices. Mileage logs, crew, apparatus, the service log, requests, tasks, chat and reminders are kept. FireWorks and Gmail are not touched.",
