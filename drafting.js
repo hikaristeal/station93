@@ -144,7 +144,7 @@
 
   // ---------- checks ----------
   function chronoIssue(t) {
-    const pairs = [['dispatch', 'enroute', 'En route'], ['enroute', 'onScene', 'On scene'], ['dispatch', 'onScene', 'On scene'], ['onScene', 'controlled', 'Under control'], ['controlled', 'cleared', 'Cleared'], ['onScene', 'cleared', 'Cleared']];
+    const pairs = [['dispatch', 'enroute', 'En route'], ['enroute', 'onScene', 'On scene'], ['dispatch', 'onScene', 'On scene'], ['onScene', 'cleared', 'Cleared']];
     for (const [a, b, label] of pairs) { if (!t[a] || !t[b]) continue; const x = span(t[a], t[b]); if (x != null && x > 720) return `${label} (${fmt12(t[b])}) is more than 12 hours after ${fmt12(t[a])} - check the times.`; }
     return '';
   }
@@ -294,7 +294,7 @@
         card('dk-times', '02 · Times', 'Response timeline', '24-hour, from the dispatch log. First look fills in from the dispatch and your response stamps.',
           h('div', {class: 'fgrid'},
             field('Dispatched', 'times.dispatch', {type: 'time'}), field('En route', 'times.enroute', {type: 'time'}), field('On scene', 'times.onScene', {type: 'time'}),
-            field('Under control', 'times.controlled', {type: 'time'}), field('Cleared', 'times.cleared', {type: 'time'}),
+            field('Cleared', 'times.cleared', {type: 'time'}),
             h('div', {class: 'w3 metricrow', id: 'dkTimeMetrics'})),
           h('div', {class: 'tl'}, h('div', {id: 'dkTl'}), h('p', {class: 'timewarn', id: 'dkTimeWarn', hidden: true}))),
         card('dk-class', '03 · Classification', 'NERIS incident & location type', 'Same lists as FireWorks. Up to three incident types; the first is primary.',
@@ -838,7 +838,7 @@
     if (!d) return;
     const row = (k, v) => h('tr', {}, h('th', {text: k}), h('td', {text: v || '—'}));
     const t = d.times;
-    const times = [['Dispatched', t.dispatch], ['En route', t.enroute], ['On scene', t.onScene], ['Under control', t.controlled], ['Cleared', t.cleared]].map(([k, v]) => row(k, v ? `${fmt12(v)}${span(t.dispatch, v) ? `  (${fmtDur(span(t.dispatch, v))} from dispatch)` : ''}` : ''));
+    const times = [['Dispatched', t.dispatch], ['En route', t.enroute], ['On scene', t.onScene], ['Cleared', t.cleared]].map(([k, v]) => row(k, v ? `${fmt12(v)}${span(t.dispatch, v) ? `  (${fmtDur(span(t.dispatch, v))} from dispatch)` : ''}` : ''));
     const ucs = d.unitcrew.filter((u) => u.unit);
     const ems = [d.ems.patients, d.ems.age, d.ems.vitals, d.ems.outcome, d.ems.transport].some((v) => String(v || '').trim()) ? [h('h2', {text: 'Patient care'}), h('table', {}, h('tbody', {}, row('Patients', d.ems.patients), row('Age', d.ems.age), row('Vitals', d.ems.vitals), row('Disposition', d.ems.outcome), row('Transporting unit', d.ems.transport)))] : [];
     const fire = d.ntypes.some((k) => k.startsWith('FIRE@@')) ? [h('h2', {text: 'Fire detail'}), h('table', {}, h('tbody', {}, row('Cause', d.fire.cause), row('Area of origin', d.fire.origin), row('Loss estimate', d.fire.damage ? '$' + Number(d.fire.damage).toLocaleString() : ''), row('Detectors', d.fire.detectors), row('Acres', d.fire.acres)))] : [];

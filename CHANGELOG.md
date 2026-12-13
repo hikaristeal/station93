@@ -2,9 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
-## 2.40.1 - Completed tile (2026-12-13)
+## 2.40.1 - Completed tile, no Under control time (2026-12-13)
 
 - Assignments tiles: Completed replaces Ready to Complete.
+- Drafting desk: Under control time removed (field, time checks, printed report).
 
 ## 2.40.0 - No more Google pop-ups (2026-12-13)
 
