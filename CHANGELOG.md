@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.36.2 - Maintenance tag in the header (2026-12-13)
+
+- `maintBanner()` now adds a small orange `#maintTag` pill inside `header.top` (after the `.grow` spacer) instead of prepending a sticky `#maintBar` strip to `body`, which covered the header. Any leftover `#maintBar` is removed. CSP hash updated.
+
 ## 2.36.1 - Fix: app opened to a blank screen (2026-12-13)
 
 - 2.36.0 changed the main inline script but not its `sha256-` hash in the Content-Security-Policy `script-src`, so the browser blocked the script and only the empty sign-in shell showed. The hash is updated. Any change to the inline scripts must update the CSP hash.
