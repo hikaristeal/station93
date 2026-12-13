@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.36.3', date: '2026-12-13', title: 'Updates install again', items: [
+    "2.36.2 shipped with an empty update file, so Install update did nothing. It is restored, and installing now always fetches the new version's own files."]},
   {v: '2.36.2', date: '2026-12-13', title: 'Maintenance tag in the header', items: [
     "The maintenance notice is now a small orange MAINTENANCE tag in the header bar (hover or long-press for details). The full-width strip from 2.36.0 covered the header buttons."]},
   {v: '2.36.1', date: '2026-12-13', title: 'Fix: app opened to a blank screen', items: [
