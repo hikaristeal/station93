@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.37.1', date: '2026-12-13', title: 'Instant push connected', items: [
+    'Instant dispatch push is now connected to the Station 93 push service. Turn it on in Settings, Instant dispatch push.']},
   {v: '2.37.0', date: '2026-12-13', title: 'Instant dispatch push', items: [
     'New Settings > Instant dispatch push: turn it on once on each device and a Bryx dispatch arrives as a push notification within seconds (call type and street), even with the app closed. It comes from the Bryx email (Gmail tells the Station 93 push service at once) or the Bryx pop-up on the Admin PC. No pushes while maintenance mode is on. The app also reads the pop-ups the PC helper now uploads straight to Drive (bryx-live.json).']},
   {v: '2.36.4', date: '2026-12-13', title: 'Google sign-in waits until you are signed in', items: [

@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.37.1 - Instant push connected (2026-12-13)
+
+- Set pushUrl in config.js to the deployed st93-push service.
+
 ## 2.37.0 - Instant dispatch push (2026-12-13)
 
 - Instant dispatch push: Settings section (pushOn / pushOff / pushTest) subscribes this device with the push service's VAPID key (GET /vapid, POST /subscribe with the Google token), the service worker shows the push and posts BRYX_PUSH to open windows, which sync and check Bryx at once. maintSet tells the service (POST /pause). syncShared and fastWatch also read bryx-live.json (uploaded by the PC helper with drive.file). CSP connect-src adds *.a.run.app and *.cloudfunctions.net. config.js gets pushUrl.
