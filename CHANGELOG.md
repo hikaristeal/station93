@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.39.1 - Old Bryx alerts stop coming back (2026-12-13)
+
+- Bryx notifications persisted locally; bryxPopOnce() dedupe by id (store bryx_popped); bell repeats removed at load.
+
 ## 2.39.0 - Stay signed in (2026-12-13)
 
 - Stay signed in: sign-in session also kept in localStorage (st93p.*) when locksettings.stay is not false; Sign out and wipe clear it.

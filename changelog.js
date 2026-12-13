@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.39.1', date: '2026-12-13', title: 'Old Bryx alerts stop coming back', items: [
+    'Bryx pop-ups are announced once per device: they no longer come back in Updates after a reload or update, and the repeats already in the list are cleared.']},
   {v: '2.39.0', date: '2026-12-13', title: 'Stay signed in', items: [
     'Closing the app by accident no longer signs you out: this device stays signed in until you press Sign out (Settings, Sign-in & lock, on by default). Lock now and auto-lock still work as you set them.']},
   {v: '2.38.0', date: '2026-12-13', title: 'Mandatory sync', items: [

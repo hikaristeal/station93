@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-B4KCnCRdV9bQdhMBbDpR9xXRl6h2U4xQFpnL7GlXDss=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-UUVDFJurudSINHvAX6jYK33uMncv8fbhdV0hCTqHQBE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.39.0';
+  const APPV = '2.39.1';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -684,7 +684,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   (function loadLocal() { const d = store.get('data', null); if (d) { Object.assign(S, d); S.ready = true; } })();
   // notes and narratives are kept encrypted on the device (#49); the plain data file never holds them once a user has signed in
   const persist = () => {
-    const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status, chat: S.chat, reminders: S.reminders};
+    const base = {crew: S.crew, apparatus: S.apparatus, mileage: S.mileage, mileage_archive: S.mileage_archive, requests: S.requests, servicelog: S.servicelog, checks: S.checks, devices: S.devices, deleted: S.deleted, tasks: S.tasks, agent_status: S.agent_status, chat: S.chat, reminders: S.reminders, bryx_notifications: S.bryx_notifications};   // 2.39.1: Bryx pop-ups kept, so a reload doesn't announce them again
     const strip = () => { const rs = {}, notes = {}; for (const [id, r] of Object.entries(S.reports)) { if (r.notes || r.narrative || r.ems || r.findings || r.outcome_text) { notes[id] = {n: r.notes || '', x: r.narrative || ''}; if (r.ems || r.findings || r.outcome_text) notes[id].p = {ems: r.ems || null, findings: r.findings || '', outcome_text: r.outcome_text || ''}; const c = Object.assign({}, r); delete c.notes; delete c.narrative; delete c.ems; delete c.findings; delete c.outcome_text; rs[id] = c; } else rs[id] = r; } return {rs, notes}; };
     if (vaultReady && DEK) { const x = strip(); vault.notes = x.notes; store.set('data', Object.assign({reports: x.rs}, base)); saveVault(); }
     else if (hasVault()) store.set('data', Object.assign({reports: strip().rs}, base));
@@ -798,6 +798,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   setInterval(checkReady, 5000);
   // ----- notifications bell (header): everything the syncs, Bryx watch and Claude report, newest first -----
   const BELL_KIND = {call: 'New call', approval: 'Approval', claude: 'From Claude', status: 'Service', bryx: 'Bryx', other: 'Update'};
+  // 2.39.1: each Bryx pop-up is announced once per device, ever (they came back after every reload and update)
+  function bryxPopOnce(id) { const k = String(id || ''); if (!k) return true; const seen = store.get('bryx_popped', []) || []; if (seen.includes(k)) return false; store.set('bryx_popped', seen.concat([k]).slice(-400)); return true; }
+  { const L = store.get('bell', []) || []; const firsts = new Set(); const keep = L.filter((x) => { if (!x || !/^bryx:/.test(String(x.id || ''))) return true; if (firsts.has(x.id)) return false; firsts.add(x.id); return true; }); if (keep.length !== L.length) store.set('bell', keep);
+    const seen = new Set(store.get('bryx_popped', []) || []); for (const x of keep) if (x && /^bryx:/.test(String(x.id || ''))) seen.add(String(x.id).slice(5)); store.set('bryx_popped', [...seen].slice(-400)); }   // clear the repeats already in the bell
   function bellAdd(kind, title, body, id) { const L = store.get('bell', []); L.push({at: nowISO(), kind: kind || 'other', title: String(title || ''), body: String(body || ''), id: id ? String(id) : ''}); store.set('bell', L.slice(-80)); bellCount(); }
   function bellCount() { const b = document.getElementById('bellCount'); if (!b) return; const seen = store.get('bell_seen', ''); const rd = new Set(store.get('bell_read', []) || []); const n = store.get('bell', []).filter((x) => x.at > seen && !rd.has(x.at + '|' + x.title)).length; b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); const btn = document.getElementById('bellBtn'); if (btn) btn.setAttribute('aria-label', n ? `Updates, ${n} new` : 'Updates'); }
   function openBell() {   // 2.19.1: opening no longer clears anything; "Mark all as read" keeps the list and clears the badge
@@ -1182,7 +1186,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         if (c === 'devices') { const cur = map[id]; const ab = !cur || String(r.last_seen || '') > String(cur.last_seen || '') || (String(r.last_seen || '') === String(cur.last_seen || '') && stable(r) > stable(cur)); const m = ab ? Object.assign({}, cur || {}, r) : Object.assign({}, r, cur); if (r.revoked || (cur && cur.revoked)) { m.revoked = true; m.revoked_at = maxs(r.revoked_at, cur && cur.revoked_at); m.revoked_by = (ab ? r.revoked_by : cur && cur.revoked_by) || r.revoked_by || (cur && cur.revoked_by) || ''; } if (stable(m) !== stable(cur || {})) { map[id] = m; n++; } continue; }
         const cur = map[id]; if (!takeIn(c, cur, r)) continue;
         if ((c === 'crew' || c === 'apparatus') && cur) popStatus(c, cur, r);
-        if (c === 'bryx_notifications' && !cur) { pop('bryx', 'Bryx: ' + (r.type || r.area || 'dispatch'), [r.area, r.units].filter(Boolean).join(' · '), 'bryx:' + (r.id || id)); bryxQ.push(r); }
+        if (c === 'bryx_notifications' && !cur && bryxPopOnce(r.id || id)) { pop('bryx', 'Bryx: ' + (r.type || r.area || 'dispatch'), [r.area, r.units].filter(Boolean).join(' · '), 'bryx:' + (r.id || id)); bryxQ.push(r); }
         else if (c === 'reports' && !cur) { pop('call', `New call ${r.num || id}`, [r.type, r.area].filter(Boolean).join(' · '), id); if ((r.bryx_popup || r.bryx_incident) && bryxFresh(r)) respQ.push(id); }
         else if (c === 'reports' && r.stage && r.stage !== cur.stage) pop(r.stage === 'Ready to Complete' ? 'approval' : 'other', `${r.num || id}: ${SL(r.stage)}`, redactText(r.needs || ''), id);
         map[id] = JSON.parse(JSON.stringify(r)); n++;
