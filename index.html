@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-iMs0rqSiiHJabsYI3phR0ba6w9CmemLgy8j4/tG5kxY=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-CV4J4oZW0tVrgsgyhL0G/sEItzqjPuvtSQgBcfQiaGs=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.36.4';
+  const APPV = '2.37.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -840,7 +840,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         el('button', {type: 'button', class: 'btn ghost', text: 'Close', onclick: closeModal}),
         el('button', {type: 'button', class: 'btn primary', text: 'Start call', onclick: () => { closeModal(); show('calls'); openCall(null, {area: rec.area || '', type: rec.type || ''}); }}))));
   }
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.open) openFromPop(String(e.data.open)); });
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.open) openFromPop(String(e.data.open)); if (e.data && e.data.type === 'BRYX_PUSH' && !maintOn()) { fastAt = 0; syncNow(false); checkBryx(false); } });   // 2.37.0: instant dispatch push
   // ----- audible alert: dispatch tone + the call read out loud, and response steps read out (Settings > Alert tone & read-out) -----
   const aset = () => Object.assign({tone: true, kind: 'two', vol: 0.8, readCall: true, readResp: true, voice: '', rate: 1}, store.get('alerts', {}));
   let actx = null;
@@ -1283,6 +1283,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     { const d0 = S.devices[DEV]; const nm = cfg.device_name || ''; const un = (me() || {}).username || ''; if (!(d0 && d0.retired) && (!d0 || d0.name !== nm || d0.user !== un || Date.now() - Date.parse(d0.last_seen || 0) > 6 * 3600000)) S.devices[DEV] = Object.assign({}, d0 || {}, {id: DEV, name: nm, user: un, last_seen: nowISO(), created_at: (d0 && d0.created_at) || nowISO()}); }
     // 2.20.4: Bryx pop-ups caught by the Admin PC's helper (helper\station93-helper.ps1) arrive in their own file
     try { const bf = (await find(`name='bryx-notifications.json' and '${cfg.syncId}' in parents`))[0]; if (bf && bf.modifiedTime !== cfg.bryx_mod) { const bj = await getJSON(bf.id); got += mergeShared({bryx_notifications: (bj.items || []).filter((it) => it && it.id).map((it) => Object.assign({_mod: it.at || ''}, it))}); cfg.bryx_mod = bf.modifiedTime; await bryxAuto(); } } catch (e) { if (e.code === 'auth') throw e; }
+    // 2.37.0: the PC helper also uploads the pop-ups straight to Drive as bryx-live.json (no wait for Drive for desktop)
+    try { const lf = (await find(`name='bryx-live.json' and mimeType='application/json'`))[0]; if (lf && lf.modifiedTime !== cfg.bryxlive_mod) { const bj = await getJSON(lf.id); got += mergeShared({bryx_notifications: (bj.items || []).filter((it) => it && it.id).map((it) => Object.assign({_mod: it.at || ''}, it))}); cfg.bryxlive_mod = lf.modifiedTime; await bryxAuto(); } } catch (e) { if (e.code === 'auth') throw e; }
     clearDueReminders();   // reminders clear themselves at the first sync after they end, the same day (2.19.0)
     if (maintOn() && !cfg.maint_push) { saveCfg(); sharedReady = true; maintBanner(); return got; }   // 2.36.0: maintenance - read only, nothing is saved to the shared file
     let mine = sharedPayload();
@@ -3656,6 +3658,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     v.append(el('div', {class: 'wrap', style: 'max-width:720px;margin:0'},
       appSection(),
       maintSection(),
+      pushSection(),
       lockSection(),
       themeSection(),
       notifySection(), alertSection(),
@@ -3763,6 +3766,58 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       setTimeout(() => { if (installing) location.reload(); }, 4000);
     });
   }
+  // ----- 2.37.0: Instant dispatch push (Station 93 push service in Google Cloud) -----
+  // Bryx dispatch emails (Gmail tells the service at once) and the Admin PC's Bryx pop-ups reach every device that turned this on
+  // as a push notification within seconds - even with the app closed. A push shows the call type and street only.
+  const pushUrl = () => String(cfg.push_url || (window.ST93_CONFIG && window.ST93_CONFIG.pushUrl) || '').trim().replace(/\/+$/, '');
+  const u8key = (b64) => { const p = '='.repeat((4 - b64.length % 4) % 4); const x = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(x, (c) => c.charCodeAt(0)); };
+  async function pushPost(path, body) {
+    const r = await fetch(pushUrl() + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({token: tok ? tok.t : ''}, body || {}))});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('push service ' + r.status)); return j;
+  }
+  async function pushReg() { return swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready : null); }
+  async function pushOn() {
+    try {
+      if (!pushUrl()) { toast('Add the push service URL first'); return; }
+      if (!('PushManager' in window) || !navigator.serviceWorker) { toast('Push works in the installed app - open Station 93 from its icon'); return; }
+      if ((await Notification.requestPermission()) !== 'granted') { toast('Notifications are blocked for Station 93 - allow them in the device settings'); return; }
+      if (!tokenOk() && !(await signIn())) { toast('Google sign-in is needed to turn push on'); return; }
+      const reg = await pushReg(); if (!reg) { toast('The app is still starting - try again in a moment'); return; }
+      const key = (await (await fetch(pushUrl() + '/vapid')).json()).key; if (!key) throw new Error('no push key from the service');
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && cfg.push_key && cfg.push_key !== key) { await sub.unsubscribe(); sub = null; }
+      if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8key(key)});
+      await pushPost('/subscribe', {sub: sub.toJSON(), device: DEV, name: cfg.device_name || DEV, paused: maintOn()});
+      cfg.push_on = true; cfg.push_key = key; cfg.push_at = nowISO(); saveCfg(); toast('Instant dispatch push is on for this device');
+    } catch (e) { toast('Push: ' + e.message); }
+    renderSettings();
+  }
+  async function pushOff() {
+    try {
+      const reg = await pushReg(); const sub = reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) { const ep = sub.endpoint; await sub.unsubscribe(); if (pushUrl() && tokenOk()) await pushPost('/unsubscribe', {endpoint: ep}).catch(() => {}); }
+      cfg.push_on = false; saveCfg(); toast('Instant dispatch push is off for this device');
+    } catch (e) { toast('Push: ' + e.message); }
+    renderSettings();
+  }
+  async function pushTest() {
+    try { if (!tokenOk() && !(await signIn())) return; const r = await pushPost('/test'); toast(`Test push sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`); } catch (e) { toast('Push: ' + e.message); }
+  }
+  function pushPause(on) { if (!pushUrl() || !tokenOk()) return; pushPost('/pause', {on: !!on}).catch(() => {}); }
+  function pushSection() {
+    const url = el('input', {type: 'url', value: cfg.push_url || '', placeholder: (window.ST93_CONFIG && window.ST93_CONFIG.pushUrl) ? 'Using the built-in URL' : 'https://st93-push-....run.app', 'aria-label': 'Push service URL'});
+    url.addEventListener('change', () => { cfg.push_url = url.value.trim(); saveCfg(); toast('Saved'); renderSettings(); });
+    const perm = typeof Notification === 'undefined' ? 'not available' : Notification.permission;
+    const st = el('span', {text: cfg.push_on ? `On since ${fmtWhen(cfg.push_at)}` : 'Off'});
+    pushReg().then((reg) => reg && reg.pushManager.getSubscription()).then((sub) => { if (cfg.push_on && !sub) st.textContent = 'Off - this device lost its sign-up, tap Turn on again'; }).catch(() => {});
+    const line = (k, v2) => el('div', {class: 'row'}, el('span', {class: 'note', style: 'min-width:170px', text: k}), typeof v2 === 'string' ? el('span', {text: v2}) : v2);
+    return el('div', {class: 'sec', 'data-fold': 'push'}, el('h3', {text: 'Instant dispatch push'}),
+      el('p', {class: 'note', text: 'A push notification within seconds of a Bryx dispatch - from the Bryx email (Gmail tells the Station 93 push service at once) or the Bryx pop-up on the Admin PC - even when the app is closed. It shows the call type and street only. Turn it on once on each phone, tablet and PC. No pushes are sent while maintenance mode is on.'}),
+      line('This device', st), line('Notifications', perm === 'granted' ? 'Allowed' : perm === 'denied' ? 'Blocked - allow them in the device settings' : perm),
+      line('Push service URL', url),
+      el('div', {class: 'row'}, cfg.push_on ? el('button', {type: 'button', class: 'btn', text: 'Turn off on this device', onclick: pushOff}) : el('button', {type: 'button', class: 'btn primary', text: 'Turn on for this device', onclick: pushOn}),
+        el('button', {type: 'button', class: 'btn', text: 'Send a test push', onclick: pushTest, disabled: !pushUrl()})));
+  }
   // ----- 2.36.0: Maintenance mode (admin) -----
   function maintSection() {
     const m = maintRec() || {}; const on = !!m.on; const admin = !!me() && isAdmin();
@@ -3780,7 +3835,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!isAdmin()) { toast('Admins only'); return; }
     if (!(await askPin(on ? 'Turn on maintenance mode' : 'Turn off maintenance mode', on ? 'Sync pauses and the Bryx watch stops on every device.' : 'Sync and the Bryx watch start again on every device.'))) return;
     cfg.maint_pending = {on, at: nowISO(), by: (me() || {}).username || ME || ''}; cfg.maint_push = true; cfg.shared_sig = ''; saveCfg(); maintBanner();
-    await syncNow(true); renderSettings(); toast(on ? 'Maintenance mode on' : 'Maintenance mode off');
+    await syncNow(true); pushPause(on); renderSettings(); toast(on ? 'Maintenance mode on' : 'Maintenance mode off');
   }
   function maintBackup() {
     const blob = new Blob([JSON.stringify({kind: 'station93-backup', v: 1, exported_at: nowISO(), device: cfg.device_name || DEV, data: sharedPayload(true)})], {type: 'application/json'});
@@ -3864,10 +3919,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!navigator.onLine || !tokenOk() || !cfg.syncId || (hasVault() && !vaultReady)) return;
     fastBusy = true;
     try {
-      const fs = (await (await gd(`${API}/files?q=${encodeURIComponent(`(name='bryx-notifications.json' or name='${SHARED}') and '${cfg.syncId}' in parents and trashed=false`)}&fields=files(id,name,modifiedTime)&pageSize=10`)).json()).files || [];
-      const b = fs.find((f) => f.name === 'bryx-notifications.json'), sh = fs.find((f) => f.name === SHARED && (!cfg.sharedId || f.id === cfg.sharedId));
+      const fs = (await (await gd(`${API}/files?q=${encodeURIComponent(`(((name='bryx-notifications.json' or name='${SHARED}') and '${cfg.syncId}' in parents) or name='bryx-live.json') and trashed=false`)}&fields=files(id,name,modifiedTime)&pageSize=10`)).json()).files || [];
+      const bl = fs.find((f) => f.name === 'bryx-live.json'), b = fs.find((f) => f.name === 'bryx-notifications.json'), sh = fs.find((f) => f.name === SHARED && (!cfg.sharedId || f.id === cfg.sharedId));
       let fc = null; if (cfg.fromId) { try { fc = ((await (await gd(`${API}/files?q=${encodeURIComponent(`'${cfg.fromId}' in parents and name contains 'from-claude-' and trashed=false`)}&orderBy=name desc&fields=files(name)&pageSize=1`)).json()).files || [])[0] || null; } catch (e) { /* optional */ } }
-      if ((b && b.modifiedTime !== cfg.bryx_mod) || (sh && sh.modifiedTime !== cfg.shared_mod) || (fc && (!cfg.claude_seen || fc.name > cfg.claude_seen))) { lastTry = Date.now(); await syncNow(false); }
+      if ((b && b.modifiedTime !== cfg.bryx_mod) || (bl && bl.modifiedTime !== cfg.bryxlive_mod) || (sh && sh.modifiedTime !== cfg.shared_mod) || (fc && (!cfg.claude_seen || fc.name > cfg.claude_seen))) { lastTry = Date.now(); await syncNow(false); }
     } catch (e) { /* the regular sync reports problems */ } finally { fastBusy = false; }
   }
   setInterval(fastWatch, 2500);
