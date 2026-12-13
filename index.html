@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-UUVDFJurudSINHvAX6jYK33uMncv8fbhdV0hCTqHQBE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-/s9GIta17nepbD8iBS0QaITeghJVHYw/Of1tNT+RnPY=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.39.1';
+  const APPV = '2.40.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -733,13 +733,47 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   let autoBusy = false, lastAuto = 0;
   document.addEventListener('pointerdown', () => {
     if (!cfg.connected || !navigator.onLine || autoBusy || syncing) return;
+    if (gkey()) return;   // 2.40.0: linked devices renew in the background, never with a pop-up
     if (document.body.classList.contains('locked')) return;   // 2.36.4: never during sign-in / PIN entry - the Google window stole the keyboard; the first touch after sign-in renews it
     const soon = !tok || tok.exp < Date.now() + 5 * 60000;          // expired or about to
     if (!soon || Date.now() - lastAuto < 90000) return;
     lastAuto = Date.now(); autoBusy = true;
     signIn(true).then((ok) => { autoBusy = false; if (ok) syncNow(false); });
   }, {capture: true, passive: true});
+  // 2.40.0: "Stay connected to Google" - this device links its Google sign-in once through the Station 93 push service, which keeps
+  // the refresh token. After that, new Google tokens come from the service in the background: no Google pop-up unless the link is
+  // revoked or a new permission is needed.
+  const gkey = () => store.get('gkey', '') || '';
+  const hasScopes = (have) => SCOPES().split(' ').every((x) => String(have || '').split(' ').includes(x));
+  let gBusy = null;
+  function serverToken() {
+    if (!gkey() || !pushUrl() || !navigator.onLine) return Promise.resolve(false);
+    return gBusy || (gBusy = (async () => {
+      try {
+        const r = await fetch(pushUrl() + '/apptoken', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key: gkey()})});
+        if (r.status === 401) { store.set('gkey', ''); cfg.glink_err = 'Google link ended - press Stay connected again'; saveCfg(); return false; }
+        const j = await r.json(); if (!r.ok || !j.access_token) return false;
+        tok = {t: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000, scope: j.scope || ''}; cfg.connected = true; cfg.glink_err = ''; saveCfg(); return true;
+      } catch (e) { return false; } finally { setTimeout(() => { gBusy = null; }, 0); }
+    })());
+  }
+  setInterval(() => { if (gkey() && (!tok || tok.exp < Date.now() + 10 * 60000)) serverToken().then((ok) => { if (ok && !syncing) syncNow(false); }); }, 30000);
+  function linkGoogle() {
+    if (!pushUrl()) { toast('The push service is not set up'); return; }
+    const u = pushUrl() + '/applink?' + new URLSearchParams({scope: SCOPES(), device: cfg.device_name || DEV, hint: cfg.email || ''}).toString();
+    const w = window.open(u, 'st93link', 'width=520,height=680'); if (!w) { toast('Allow pop-ups for Station 93, then press Stay connected again'); return; }
+    const on = (e) => {
+      let o = ''; try { o = new URL(pushUrl()).origin; } catch (x) { /* bad url */ }
+      if (e.origin !== o || !e.data || !e.data.st93link) return;
+      removeEventListener('message', on); store.set('gkey', String(e.data.st93link)); cfg.glink_at = nowISO(); cfg.glink_err = ''; saveCfg();
+      serverToken().then((ok) => { toast(ok ? 'Stays connected to Google - no more sign-in pop-ups' : 'Linked, but the first token failed - try Sync now'); if (ok) syncNow(false); try { renderSettings(); } catch (x) { /* not open */ } });
+    };
+    addEventListener('message', on); setTimeout(() => removeEventListener('message', on), 15 * 60000);
+  }
+  async function unlinkGoogle() { const k = gkey(); store.set('gkey', ''); cfg.glink_at = ''; saveCfg(); if (k && pushUrl()) fetch(pushUrl() + '/appunlink', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key: k})}).catch(() => {}); toast('Google link removed from this device'); try { renderSettings(); } catch (x) { /* not open */ } }
   async function signIn(quiet) {
+    if (gkey() && (await serverToken()) && hasScopes(tok && tok.scope)) return true;   // 2.40.0: linked - no pop-up
+    if (gkey() && quiet) return false;   // linked but a new permission is needed: wait for a tap on Stay connected, never pop up on its own
     if (!clientId()) { if (!quiet) { toast('Add the Google sign-in ID in Settings first'); show('settings'); } return false; }
     if (!(await loadGsi())) { if (!quiet) toast('Could not reach Google - check the wifi'); return false; }
     return new Promise((res) => {
@@ -1377,6 +1411,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (syncing) return;
     if (hasVault() && !vaultReady) { setNet('bad', 'Sign in to sync'); return; }   // never sync until the locked notes are open, so nothing is dropped
     if (!navigator.onLine) { setNet(outbox.length ? 'warn' : 'bad', 'Offline - changes are saved on this tablet'); return; }
+    if (!tokenOk() && gkey()) await serverToken();   // 2.40.0
     if (!tokenOk()) { if (manual) { if (!(await signIn())) { setNet('tap', 'Google sign-in needed'); return; } } else { setNet(cfg.connected ? 'tap' : 'bad', cfg.connected ? 'Tap to sync' : 'Connect Google Drive in Settings'); return; } }
     syncing = true; setNet('sync'); let got = 0;
     try {
@@ -3695,6 +3730,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     v.append(el('div', {class: 'wrap', style: 'max-width:720px;margin:0'},
       appSection(),
       maintSection(),
+      glinkBlock(),
       pushSection(),
       lockSection(),
       themeSection(),
@@ -3841,6 +3877,14 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     try { if (!tokenOk() && !(await signIn())) return; const r = await pushPost('/test'); toast(`Test push sent to ${r.sent} device${r.sent === 1 ? '' : 's'}`); } catch (e) { toast('Push: ' + e.message); }
   }
   function pushPause(on) { if (!pushUrl() || !tokenOk()) return; pushPost('/pause', {on: !!on}).catch(() => {}); }
+  function glinkBlock() {
+    const linked = !!gkey();
+    return el('div', {class: 'sec', 'data-fold': 'glink'},
+      el('h3', {text: 'Stay connected to Google'}),
+      el('p', {class: 'note', text: linked ? `This device is linked${cfg.glink_at ? ' since ' + fmtWhen(cfg.glink_at) : ''}. Google sign-ins renew in the background - no pop-ups.` : (cfg.glink_err || 'Link this device once and the Google sign-in window stops appearing. It only comes back if the link is removed or a new permission is needed.')}),
+      el('div', {class: 'row'}, linked ? el('button', {type: 'button', class: 'btn ghost', text: 'Remove link', onclick: unlinkGoogle}) : null,
+        el('button', {type: 'button', class: 'btn' + (linked ? '' : ' primary'), text: linked ? 'Link again' : 'Stay connected', onclick: linkGoogle})));
+  }
   function pushSection() {
     const url = el('input', {type: 'url', value: cfg.push_url || '', placeholder: (window.ST93_CONFIG && window.ST93_CONFIG.pushUrl) ? 'Using the built-in URL' : 'https://st93-push-....run.app', 'aria-label': 'Push service URL'});
     url.addEventListener('change', () => { cfg.push_url = url.value.trim(); saveCfg(); toast('Saved'); renderSettings(); });

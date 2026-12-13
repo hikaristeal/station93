@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.40.0', date: '2026-12-13', title: 'No more Google pop-ups', items: [
+    'Settings, Stay connected to Google: link each device once and the Google sign-in window stops appearing - sign-ins renew in the background through the Station 93 push service. The window only comes back if the link is removed or a new permission is needed.']},
   {v: '2.39.1', date: '2026-12-13', title: 'Old Bryx alerts stop coming back', items: [
     'Bryx pop-ups are announced once per device: they no longer come back in Updates after a reload or update, and the repeats already in the list are cleared.']},
   {v: '2.39.0', date: '2026-12-13', title: 'Stay signed in', items: [
