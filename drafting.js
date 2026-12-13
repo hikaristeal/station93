@@ -356,7 +356,7 @@
       h('div', {class: 'dkcard'}, h('header', {}, h('div', {}, h('p', {class: 'eyebrow', text: 'Hand-off'}), h('h3', {text: 'What FireWorks receives'}))),
         h('div', {class: 'fwlist', id: 'dkFw'}),
         h('div', {class: 'sidefoot'}, h('button', {class: 'btn', type: 'button', text: 'Copy values', onclick: copyFw})),
-        h('p', {class: 'sidenote', text: 'Display only. Nothing is sent to FireWorks or Completed from the app.'})));
+        h('p', {class: 'sidenote', text: 'In FireWorks order, with your standing defaults. Display only - nothing is sent to FireWorks or Completed from the app.'})));
 
     host.append(h('div', {class: 'dkgrid'}, queue, doc, side));
 
@@ -710,14 +710,46 @@
     $('#dkCopyEmail').disabled = !e.body || hits.length > 0 || gaps; $('#dkCopyEmail').title = hits.length ? 'Take the patient name / date of birth out first' : gaps ? 'Fill every [?] first' : '';
     $('#dkCopyNarr').disabled = !d.narrative.trim();
   }
+  // 2.35.1: the hand-off follows the FireWorks pages top to bottom (Incident Info, then Response) with every field Alex fills,
+  // his standing defaults, and the full narrative. Display only - nothing is sent to FireWorks.
   function fwRows() {
-    const t = d.times; const unitTxt = d.unitcrew.filter((u) => u.unit).map((u) => u.unit).concat(A.units(d.others)).join(', ');
-    return [['CAD #', d.cad, cadOk(d)], ['Incident types', d.ntypes.map(typeLabel).join(' · '), d.ntypes.length > 0], ['Location type', d.loc ? A.ltLabel(d.loc) : '', !!d.loc],
-      ['Area', d.area, !!d.area.trim()], ['District / zone', [d.district, d.zone].filter(Boolean).join(' / '), !!(d.district && d.zone)],
-      ['Times', [t.dispatch, t.onScene, t.cleared].filter(Boolean).map(fmt12).join(' · '), !!(t.dispatch && t.onScene)], ['Units', unitTxt, !!unitTxt], ['OIC', d.oic, !!d.oic.trim()]];
+    const t = d.times; const r = A.S.reports[d.id] || {}; const S = (x) => ['§', x];
+    const cadN = /^2026-\d{8}$/.test(d.cad || '') ? d.cad.replace(/^2026-00/, '2026-') : '';
+    const mds = A.units(d.others).filter((u) => /^MD\d+/i.test(u));
+    const aid = d.aid || (mds.length ? 'Aid Received' : '');
+    const crewOn = (u) => u.members.map((m) => { const c = Object.values(A.S.crew).find((x) => x.name === m); return m + (c && c.number && c.number !== '—' ? ` (#${String(c.number).replace(/^#/, '')})` : ''); }).join(', ');
+    const chief = d.unitcrew.find((u) => /^AS?904$/i.test(u.unit) && u.members.some((m) => /jonathan day/i.test(m)));
+    const lab = (k) => typeLabel(k);
+    const rows = [
+      S('Incident Info · General'),
+      ['Internal Incident #', cadN, !!cadN, 'CAD # with two zeros removed'], ['Station', 'Argyle Fire', true], ['Shift', d.shift, !!d.shift],
+      ['Risk Category', d.risk || 'Low (default)', true], ['Population Density', 'leave as is', true],
+      ['Mutual Aid', aid + (!d.aid && aid ? ' (MD on the call)' : ''), !!aid], ['Emergency / Non Emergency', d.emergency || 'Emergency (default)', true], ['FSRS Incident', 'leave blank', true],
+      S('Incident Types'),
+      ['Primary type', d.ntypes[0] ? lab(d.ntypes[0]) : '', d.ntypes.length > 0], ...d.ntypes.slice(1).map((k, i) => [`Type ${i + 2}`, lab(k), true]),
+      ['Incident flags', 'Artery closed: No · Consumer product: No', true],
+      S('Action & Tactics'),
+      ['Actions taken', d.actions.length ? d.actions.join(' · ') : '', d.actions.length > 0],
+      S('Address & Location'),
+      ['Street', [d.area, d.cross].filter(Boolean).join(' '), !!String(d.area || '').trim()], ['District / zone', [d.district, d.zone].filter(Boolean).join(' / '), !!(d.district && d.zone)],
+      ['Location type', d.loc ? A.ltLabel(d.loc) : '', !!d.loc], ['In use / people present', 'Yes · Yes (default)', true],
+      S('Narrative'),
+      ['Incident Narrative', String(d.narrative || '').trim(), !!String(d.narrative || '').trim(), 'block'],
+      S('Authorization'),
+      ['Member Making Report', 'Trey (Alex) Bishop · ' + (chief ? 'Fire Responder' : 'Officer in Charge - Acting Lieutenant'), true],
+      ['Officer In Charge', chief ? 'Jonathan Day · Fire Chief' : (d.oic && !/bishop/i.test(d.oic) ? d.oic : 'Trey (Alex) Bishop · Officer in Charge - Acting Lieutenant'), true],
+      S('Response tab'),
+      ['Times', [t.dispatch, t.enroute, t.onScene, t.cleared].filter(Boolean).map(fmt12).join(' · '), !!(t.dispatch && t.onScene), 'dispatch · en route · on scene · cleared'],
+      ...(d.unitcrew.filter((u) => u.unit).length ? d.unitcrew.filter((u) => u.unit).map((u) => [`Apparatus ${u.unit}`, crewOn(u) || 'no crew listed', u.members.length > 0]) : [['Apparatus', '', false]]),
+      ...mds.map((m) => [`Mutual aid ${m}`, 'Walton County Fire Rescue (36161) · Mutual / Automatic Aid · agency incident # = last 4 of the WCFR CAD #', true])];
+    return rows;
   }
-  function renderFw() { $('#dkFw').replaceChildren(...fwRows().map(([k, v, ok]) => h('div', {class: 'fwrow' + (ok ? '' : ' miss')}, h('span', {text: k}), h('b', {text: v || 'missing', title: v || 'missing'})))); }
-  function copyFw() { if (!d) return; copy(fwRows().map(([k, v]) => `${k}: ${v || ''}`).join('\n'), 'FireWorks values'); }
+  function renderFw() {
+    $('#dkFw').replaceChildren(...fwRows().map(([k, v, ok, note]) => k === '§' ? h('div', {class: 'fwsec', text: v})
+      : note === 'block' ? h('div', {class: 'fwrow fwblock' + (ok ? '' : ' miss')}, h('span', {text: k}), h('p', {text: v || 'missing'}))
+      : h('div', {class: 'fwrow' + (ok ? '' : ' miss')}, h('span', {text: k, title: note || ''}), h('b', {text: v || 'missing', title: v || 'missing'}))));
+  }
+  function copyFw() { if (!d) return; copy(fwRows().map(([k, v]) => k === '§' ? `\n== ${v} ==` : `${k}: ${v || ''}`).join('\n').trim(), 'FireWorks values'); }
   const approved = () => !!(d && (d.approvals.a913 || d.approvals.c9));
   function renderAppr() {
     const r = A.S.reports[d.id] || {}; d.approvals = Object.assign({a913: false, c9: false}, r.approvals || {}); const a = d.approvals; const adm = A.isAdmin();

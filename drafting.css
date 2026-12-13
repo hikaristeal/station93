@@ -327,3 +327,8 @@
 /* 2.34.4: OPS 1 Blue has the same light fills, so the text on them is dark too */
 :root[data-skin="ops1blue"] .dk .tlseg span,:root[data-skin="ops1blue"] .dk .secnav .n,:root[data-skin="ops1blue"] .dk .ntbtn.on,:root[data-skin="ops1blue"] .dk details.actgroup .actn,:root[data-skin="ops1blue"] .dk .dkresp .rstep.next{color:var(--accent-fg,#06101a)}
 :root[data-skin="ops1blue"] .dk .dkresp .rstep.next small,:root[data-skin="ops1blue"] .dk .dkresp .rstep.clear.next small{color:var(--on-ok,#06180f)}
+/* 2.35.1: hand-off in FireWorks order */
+.dk .fwsec{margin:12px 0 2px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dk .fwsec:first-child{margin-top:0}
+.dk .fwrow.fwblock{display:block}.dk .fwrow.fwblock p{margin:4px 0 0;font-size:13px;line-height:1.45;white-space:pre-wrap;font-weight:500}
+.dk .fwrow b{white-space:normal;text-align:right}

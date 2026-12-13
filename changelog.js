@@ -1,6 +1,9 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.35.1', date: '2026-12-13', title: 'Full FireWorks hand-off with narrative', items: [
+    "Drafting desk, Hand-off card: 'What FireWorks receives' now lists everything you fill in FireWorks, in the order of its pages - General (Internal Incident #, station, shift, risk, mutual aid, emergency), Incident Types and flags, Action & Tactics, Address & Location, the full Incident Narrative, Authorization (Member Making Report / Officer In Charge), and the Response tab (times, each apparatus with its crew and fire numbers, WCFR mutual aid for MD units).",
+    "Your standing FireWorks defaults are filled in where you haven't set a value (Risk Low, Emergency, flags No, in use / people present Yes, Aid Received when an MD unit is on the call, Chief Day as OIC when he is on A904). Missing items show in red; Copy values copies the whole list, narrative included."]},
   {v: '2.35.0', date: '2026-12-12', title: 'Clear response button', items: [
     "New Clear response button on the On call bar and on the Response card in the Drafting desk. It ends the response on this device: the red pulse stops and the bar goes away.",
     "The call itself is not changed - its times, stage and notes stay as they are. Use Clear call to clear the call.",

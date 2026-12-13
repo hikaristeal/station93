@@ -2,6 +2,11 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.35.1 - Full FireWorks hand-off with narrative (2026-12-13)
+
+- Drafting desk, Hand-off card: 'What FireWorks receives' now lists everything you fill in FireWorks, in the order of its pages - General (Internal Incident #, station, shift, risk, mutual aid, emergency), Incident Types and flags, Action & Tactics, Address & Location, the full Incident Narrative, Authorization (Member Making Report / Officer In Charge), and the Response tab (times, each apparatus with its crew and fire numbers, WCFR mutual aid for MD units).
+- Your standing FireWorks defaults are filled in where you haven't set a value (Risk Low, Emergency, flags No, in use / people present Yes, Aid Received when an MD unit is on the call, Chief Day as OIC when he is on A904). Missing items show in red; Copy values copies the whole list, narrative included.
+
 ## 2.35.0 - Clear response button (2026-12-12)
 
 - New **Clear response** button on the On call bar (Calls tab) and on the Response card in the Drafting desk. It ends response mode on this device: the red backdrop pulse stops and the bar is removed.
