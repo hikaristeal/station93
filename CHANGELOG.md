@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.40.1 - Completed tile (2026-12-13)
+
+- Assignments tiles: Completed replaces Ready to Complete.
+
 ## 2.40.0 - No more Google pop-ups (2026-12-13)
 
 - Stay connected to Google: /applink, /apptoken, /appunlink on st93-push; signIn() uses the linked server token first; no pointerdown pop-up when linked.
