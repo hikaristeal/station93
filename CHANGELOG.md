@@ -2,6 +2,13 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.36.0 - Maintenance mode (2026-12-13)
+
+- New **Settings > Maintenance mode** (admins only, PIN). When on, every device stops the Bryx dispatch watch (`checkBryx`), Bryx pop-up calls (`bryxAuto`) and automatic Respond (`respAuto`), and only reads the shared file: `syncShared()` returns before saving unless the admin device is pushing the switch or a reset (`cfg.maint_push`).
+- The switch is stored at the top level of `station93-data.json` as `maintenance: {on, at, by}`. It travels through `shared_extra`; an admin's change waits in `cfg.maint_pending` (newest `at` wins) and rides with the next save.
+- An orange bar (`#maintBar`) shows on every screen while maintenance is on.
+- **Reset report records** (maintenance on, admin, PIN): downloads a backup, then removes every call with the normal delete tombstones (`deleteCalls`), so no device brings them back. Mileage, crew, apparatus, service log, requests, tasks, chat and reminders are kept.
+
 ## 2.35.1 - Full FireWorks hand-off with narrative (2026-12-13)
 
 - Drafting desk, Hand-off card: 'What FireWorks receives' now lists everything you fill in FireWorks, in the order of its pages - General (Internal Incident #, station, shift, risk, mutual aid, emergency), Incident Types and flags, Action & Tactics, Address & Location, the full Incident Narrative, Authorization (Member Making Report / Officer In Charge), and the Response tab (times, each apparatus with its crew and fire numbers, WCFR mutual aid for MD units).

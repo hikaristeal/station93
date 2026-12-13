@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.35.1';
+  const APPV = '2.36.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1194,6 +1194,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function sharedPayload(tests) {
     for (const r of Object.values(S.reports || {})) fixCallNum(r);
     const o = Object.assign({}, store.get('shared_extra', {}), {v: 1, app: 'Station 93', updated_at: nowISO(), updated_by: DEV, device_name: cfg.device_name || '', sync_requested_at: cfg.sync_requested_at || null});   // 2.20.2: keeps parts of the file this version doesn't know
+    if (cfg.maint_pending) o.maintenance = cfg.maint_pending;   // 2.36.0: an admin's maintenance switch rides with the next save
     for (const c of COLLS) o[c] = c === 'reports' ? Object.fromEntries(Object.entries(S.reports).filter(([, r]) => tests || !r.test)) : (S[c] || {});
     const sl = Object.values(o.servicelog); if (sl.length > 500) o.servicelog = Object.fromEntries(sl.sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-500).map((r) => [r.id, r]));
     return o;
@@ -1257,6 +1258,17 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
         el('div', {}, el('b', {text: m.title || 'Item'}), el('div', {class: 'note', text: [k.label, remWhen(m), m.unit, m.location].filter(Boolean).join(' · ')}), m.note ? el('div', {class: 'note', text: m.note}) : null),
         el('div', {class: 'row', style: 'gap:6px'}, el('button', {type: 'button', class: 'btn ghost', text: 'Edit', onclick: () => eventForm(m.kind, m)}), el('button', {type: 'button', class: 'btn ghost', text: 'Done', onclick: () => confirmBox('Are you sure?', 'Mark this done: ' + (m.title || ''), 'Done', () => dismissReminder(m.id))})))); }
   }
+  // 2.36.0: Maintenance mode. An admin turns it on in Settings > Maintenance mode; it is stored in the shared file ("maintenance") so every device follows it.
+  // While it is on: the Bryx watch, Bryx pop-up calls and automatic Respond stop, and devices only READ the shared file (nothing is saved to it).
+  // Only the admin device that turns it on or off, or runs Reset report records, writes the file.
+  function maintRec() { const p = cfg.maint_pending; const r = (store.get('shared_extra', {}) || {}).maintenance || null; return p && (!r || String(p.at || '') >= String(r.at || '')) ? p : r; }
+  const maintOn = () => { const m = maintRec(); return !!(m && m.on); };
+  function maintBanner() {
+    let b = document.getElementById('maintBar'); if (!maintOn()) { if (b) b.remove(); return; }
+    if (!b) { b = el('div', {id: 'maintBar', role: 'status', style: 'position:sticky;top:0;z-index:60;background:#b45309;color:#fff;padding:8px 12px;font-weight:600;text-align:center'}); document.body.prepend(b); }
+    const m = maintRec() || {}; b.textContent = `Maintenance mode: sync paused and Bryx watch off${m.by ? ' (set by ' + m.by + ')' : ''}`;
+  }
+  setInterval(() => { try { maintBanner(); } catch (e) { /* not ready yet */ } }, 5000);
   async function syncShared() {
     let f = null, got = 0;
     if (cfg.sharedId) { try { f = await (await gd(`${API}/files/${cfg.sharedId}?fields=id,modifiedTime,trashed`)).json(); if (f.trashed) { f = null; cfg.sharedId = ''; } } catch (e) { if (e.code === 404) { cfg.sharedId = ''; f = null; } else throw e; } }
@@ -1269,6 +1281,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     // 2.20.4: Bryx pop-ups caught by the Admin PC's helper (helper\station93-helper.ps1) arrive in their own file
     try { const bf = (await find(`name='bryx-notifications.json' and '${cfg.syncId}' in parents`))[0]; if (bf && bf.modifiedTime !== cfg.bryx_mod) { const bj = await getJSON(bf.id); got += mergeShared({bryx_notifications: (bj.items || []).filter((it) => it && it.id).map((it) => Object.assign({_mod: it.at || ''}, it))}); cfg.bryx_mod = bf.modifiedTime; await bryxAuto(); } } catch (e) { if (e.code === 'auth') throw e; }
     clearDueReminders();   // reminders clear themselves at the first sync after they end, the same day (2.19.0)
+    if (maintOn() && !cfg.maint_push) { saveCfg(); sharedReady = true; maintBanner(); return got; }   // 2.36.0: maintenance - read only, nothing is saved to the shared file
     let mine = sharedPayload();
     if (sigOf(mine) !== cfg.shared_sig) {
       if (cfg.sharedId) { const m = await (await gd(`${API}/files/${cfg.sharedId}?fields=modifiedTime`)).json(); if (m.modifiedTime !== cfg.shared_mod) { await pull(m.modifiedTime); if (S.devices[DEV] && S.devices[DEV].revoked) wipeDevice(S.devices[DEV].revoked_by); mine = sharedPayload(); } }   // another device saved a moment ago
@@ -1280,6 +1293,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       }
     }
     outbox = []; store.set('outbox', outbox); dirty = false; store.set('dirty', false); saveCfg(); sharedReady = true;
+    if (cfg.maint_push) { if (cfg.maint_pending) { const ex = store.get('shared_extra', {}) || {}; ex.maintenance = cfg.maint_pending; store.set('shared_extra', ex); cfg.maint_pending = null; } cfg.maint_push = false; saveCfg(); }   // 2.36.0: the switch / reset is now in the shared file
+    maintBanner();
     setTimeout(() => { respAuto(); }, 0);
     return got;
   }
@@ -1456,9 +1471,10 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     document.body.append(bar); if (view === 'calls') renderCalls();
     setTimeout(() => { const b = bar.querySelector('.ra-go'); if (b && bar.isConnected) b.focus(); }, 50);
   }
-  async function respAuto() { const q = respQ; respQ = []; const id = q.filter((x) => S.reports[x] && bryxFresh(S.reports[x])).pop(); if (id) await activateResp(id); }
+  async function respAuto() { const q = respQ; respQ = []; if (maintOn()) return; const id = q.filter((x) => S.reports[x] && bryxFresh(S.reports[x])).pop(); if (id) await activateResp(id); }
   async function bryxAuto() {
     const q = bryxQ; bryxQ = []; if (!q.length) return;
+    if (maintOn()) return;   // 2.36.0: Bryx pop-ups make no calls during maintenance
     if (!sharedReady) { bryxQ = q.concat(bryxQ); return; }
     const done = new Set(cfg.bryx_auto_seen || []); let last = '';
     for (const n of q) {
@@ -1534,6 +1550,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     });
   }
   async function checkBryx(manual) {
+    if (maintOn()) return;   // 2.36.0: no Bryx watch during maintenance
     if (!cfg.bryx_watch || bryxBusy || !navigator.onLine) return;
     if (!sharedReady) return;   // 2.12.2: never add calls before this device has the shared file - otherwise numbers already in use look free
     if (!tokenOk() || !hasGmail()) { if (manual) { if (!(await signIn())) return; if (!hasGmail()) { cfg.bryx_err = 'Gmail permission was not given'; saveCfg(); renderSettings(); return; } } else return; }
@@ -3635,6 +3652,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const v = $('#v-settings'); v.replaceChildren();
     v.append(el('div', {class: 'wrap', style: 'max-width:720px;margin:0'},
       appSection(),
+      maintSection(),
       lockSection(),
       themeSection(),
       notifySection(), alertSection(),
@@ -3740,6 +3758,39 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       const w = swReg && swReg.waiting; if (!w) { toast('The update is no longer waiting - checking again'); checkUpdate(); return; }
       installing = true; toast('Installing update…'); w.postMessage({type: 'SKIP_WAITING'});
       setTimeout(() => { if (installing) location.reload(); }, 4000);
+    });
+  }
+  // ----- 2.36.0: Maintenance mode (admin) -----
+  function maintSection() {
+    const m = maintRec() || {}; const on = !!m.on; const admin = !!me() && isAdmin();
+    const kids = [el('h3', {text: 'Maintenance mode'}),
+      el('p', {class: 'note', text: 'Pauses the app on every device while it is being worked on: the Bryx dispatch watch, Bryx pop-up calls and automatic Respond stop, and devices only read the shared file - nothing they change is saved to it until maintenance ends. Only an admin can turn it on or off.'}),
+      el('div', {class: 'row'}, el('span', {class: 'note', style: 'min-width:170px', text: 'Status'}), el('span', {text: on ? `On since ${fmtWhen(m.at)}${m.by ? ' - ' + m.by : ''}` : (m.at ? `Off since ${fmtWhen(m.at)}` : 'Off')}))];
+    if (admin) {
+      kids.push(el('div', {class: 'row'}, el('button', {type: 'button', class: on ? 'btn primary' : 'btn', text: on ? 'Turn maintenance off' : 'Turn maintenance on', onclick: () => maintSet(!on)}),
+        on ? el('button', {type: 'button', class: 'btn', text: 'Reset report records', onclick: maintResetAsk}) : null));
+      if (on) kids.push(el('p', {class: 'note', text: 'Reset report records downloads a backup first, then removes every call from the app on all devices. Mileage logs, crew, apparatus, the service log, requests, tasks, chat and reminders are kept. FireWorks and Gmail are not touched.'}));
+    } else kids.push(el('p', {class: 'note', text: 'Sign in as an admin to change this.'}));
+    return el('div', {class: 'sec', 'data-fold': 'maint'}, ...kids);
+  }
+  async function maintSet(on) {
+    if (!isAdmin()) { toast('Admins only'); return; }
+    if (!(await askPin(on ? 'Turn on maintenance mode' : 'Turn off maintenance mode', on ? 'Sync pauses and the Bryx watch stops on every device.' : 'Sync and the Bryx watch start again on every device.'))) return;
+    cfg.maint_pending = {on, at: nowISO(), by: (me() || {}).username || ME || ''}; cfg.maint_push = true; cfg.shared_sig = ''; saveCfg(); maintBanner();
+    await syncNow(true); renderSettings(); toast(on ? 'Maintenance mode on' : 'Maintenance mode off');
+  }
+  function maintBackup() {
+    const blob = new Blob([JSON.stringify({kind: 'station93-backup', v: 1, exported_at: nowISO(), device: cfg.device_name || DEV, data: sharedPayload(true)})], {type: 'application/json'});
+    const a = el('a', {href: URL.createObjectURL(blob), download: `station93-backup-before-reset-${new Date().toISOString().slice(0, 10)}.json`}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  }
+  function maintResetAsk() {
+    if (!isAdmin() || !maintOn()) { toast('Turn maintenance on first'); return; }
+    const list = Object.values(S.reports || {}).filter(Boolean);
+    if (!list.length) { toast('There are no calls to remove'); return; }
+    confirmBox(`Reset all ${list.length} report records?`, 'A backup file downloads first. Then every call is removed from the app on every device at their next sync. Mileage, crew, apparatus and everything else stay. FireWorks and Gmail are not touched. Your PIN is needed next.', 'Reset', async () => {
+      if (!(await askPin('Confirm reset', `Removing ${list.length} calls.`))) return;
+      maintBackup();
+      await deleteCalls(list); cfg.maint_push = true; cfg.shared_sig = ''; saveCfg(); await syncNow(true); render(); renderSettings(); toast(`Reset - ${list.length} calls removed`);
     });
   }
   function appSection() {

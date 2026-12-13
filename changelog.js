@@ -1,6 +1,10 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.36.0', date: '2026-12-13', title: 'Maintenance mode', items: [
+    "New Settings > Maintenance mode (admins only, PIN). Turning it on pauses the app on every device: the Bryx dispatch watch, Bryx pop-up calls and automatic Respond stop, and devices only read the shared file - nothing they change is saved to it until maintenance ends. An orange bar shows on every screen while it is on.",
+    "While maintenance is on, an admin can use Reset report records: a backup file downloads first, then every call is removed from the app on all devices. Mileage logs, crew, apparatus, the service log, requests, tasks, chat and reminders are kept. FireWorks and Gmail are not touched.",
+    "The switch is stored in the shared file, so every device follows it at its next sync; turning it off starts sync and the Bryx watch again everywhere."]},
   {v: '2.35.1', date: '2026-12-13', title: 'Full FireWorks hand-off with narrative', items: [
     "Drafting desk, Hand-off card: 'What FireWorks receives' now lists everything you fill in FireWorks, in the order of its pages - General (Internal Incident #, station, shift, risk, mutual aid, emergency), Incident Types and flags, Action & Tactics, Address & Location, the full Incident Narrative, Authorization (Member Making Report / Officer In Charge), and the Response tab (times, each apparatus with its crew and fire numbers, WCFR mutual aid for MD units).",
     "Your standing FireWorks defaults are filled in where you haven't set a value (Risk Low, Emergency, flags No, in use / people present Yes, Aid Received when an MD unit is on the call, Chief Day as OIC when he is on A904). Missing items show in red; Copy values copies the whole list, narrative included."]},
