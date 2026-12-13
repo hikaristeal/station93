@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-0nMKNjafRLG537Os+knMURF5BcjZxMqDG1RryLiMt0o=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-HOes9LW8P1bWVV4qRqJupeb5YX8KDMYXwJFUvkohtok=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.37.1';
+  const APPV = '2.38.0';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1077,7 +1077,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   const rowMod = (r) => [r._mod, r.status_at, r.assigned_at].filter(Boolean).sort().pop() || '';
   function purgeDeleted() { for (const [id, d] of Object.entries(S.deleted || {})) {
     const m = /^(crew|apparatus):(.+)$/.exec(id); if (m) { const r = S[m[1]][m[2]]; if (r && !newer(rowMod(r), d.at)) delete S[m[1]][m[2]]; continue; }
-    const r = S.reports[id]; if (r && !newer(r._mod, d.at)) delete S.reports[id]; } }
+    const r = S.reports[id]; if (r && (!newer(r._mod, d.at) || r._by === 'cleanup')) delete S.reports[id]; } }   // 2.38.0: a cleanup stamp is not an edit
   // who approved: explicit flags first ({a913: true} / {c9: true}), else "913" / "C9" / "Chief 9" in by, approver or text
   function apWho(ap) { const w = []; if (ap.a913 === true) w.push('a913'); if (ap.c9 === true) w.push('c9'); if (w.length) return w;
     const tx = String(ap.text || ''); if (ap.a913 === false || ap.c9 === false || /correct|declin|reject|not approv|denied|returned|send back|sent back/i.test(tx)) return w;   // a correction is never an approval
@@ -1088,6 +1088,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     for (const inc0 of j.reports || []) {
       const inc = Object.assign({}, inc0); const id = String(inc.id); const done = inc.requests_done; delete inc.requests_done; const cur = S.reports[id];
       if (!cur) { if (inc.test && testGone()[id]) continue;   // 2.24.1: a test call deleted here stays deleted
+        { const dz = S.deleted && S.deleted[id]; if (dz && !newer(g, dz.at)) continue; }   // 2.38.0: a Claude reply written before a delete never brings the call back
         S.reports[id] = inc; n++; pop('call', `New call ${inc.num || id}`, [inc.type, inc.area].filter(Boolean).join(' · '), id); if ((inc.bryx_incident || inc.bryx_popup || inc.drill) && bryxFresh(inc)) respQ.push(id); notes.push(`New call ${inc.num || id}${inc.type ? ' - ' + inc.type : ''}${inc.area ? ', ' + inc.area : ''}`); continue; }
       if (newer(cur._mod, g)) continue; // changed here after Claude wrote this
       if (inc.narrative_by_claude && inc.narrative && inc.narrative !== cur.narrative) { inc.narrative_draft_pending = true; pop('claude', `${cur.num || id}: narrative ready to check`, 'Drafted by Claude from your notes - open it and press Save', id); notes.push(`${cur.num || id}: narrative drafted by Claude - open it, check it, press Save`); }
@@ -1192,10 +1193,25 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (bn.length > 100) S.bryx_notifications = Object.fromEntries(bn.sort((a, b) => String(b._mod || b.at || '').localeCompare(String(a._mod || a.at || ''))).slice(0, 100).map((r) => [String(r.id), r]));
     purgeDeleted(); return n;
   }
+  // 2.38.0: mandatory sync - all devices run the same version. The newest version that saved sets app_min in the shared file;
+  // an older device keeps reading but is held behind this screen until it updates, so it can never overwrite newer data.
+  const verCmp = (a, b) => { const p = (x) => String(x || '0').split('.').map((n) => parseInt(n, 10) || 0); const A = p(a), B = p(b); for (let i = 0; i < 3; i++) { if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0) ? 1 : -1; } return 0; };
+  function updGate(need) {
+    if (document.getElementById('updGate')) return;
+    try { if (swReg) swReg.update().catch(() => {}); } catch (e) { /* offline */ }
+    const go = () => { try { if (upd.ready) { installUpdate(); return; } } catch (e) { /* fall through */ } (swReg ? swReg.update().catch(() => {}) : Promise.resolve()).then(() => setTimeout(() => location.reload(), 1500)); };
+    const g = el('div', {id: 'updGate', role: 'alertdialog', 'aria-modal': 'true', style: 'position:fixed;inset:0;z-index:99999;background:rgba(10,12,16,.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px'},
+      el('div', {style: 'max-width:440px;text-align:center'},
+        el('h2', {text: 'Update required', style: 'margin:0 0 10px'}),
+        el('p', {text: `This device runs ${APPV}. The other Station 93 devices run ${need}. To keep every device showing the same data, this one won't sync or save until it updates.`}),
+        el('button', {type: 'button', class: 'btn update', text: 'Update now', style: 'margin-top:14px;font-size:18px;padding:12px 24px', onclick: go})));
+    document.body.appendChild(g); setTimeout(go, 20000);
+  }
   function sharedPayload(tests) {
     for (const r of Object.values(S.reports || {})) fixCallNum(r);
     const o = Object.assign({}, store.get('shared_extra', {}), {v: 1, app: 'Station 93', updated_at: nowISO(), updated_by: DEV, device_name: cfg.device_name || '', sync_requested_at: cfg.sync_requested_at || null});   // 2.20.2: keeps parts of the file this version doesn't know
     if (cfg.maint_pending) o.maintenance = cfg.maint_pending;   // 2.36.0: an admin's maintenance switch rides with the next save
+    o.app_min = o.app_min && verCmp(o.app_min, APPV) > 0 ? o.app_min : APPV;   // 2.38.0: every device must run the newest version that has saved
     for (const c of COLLS) o[c] = c === 'reports' ? Object.fromEntries(Object.entries(S.reports).filter(([, r]) => tests || !r.test)) : (S[c] || {});
     const sl = Object.values(o.servicelog); if (sl.length > 500) o.servicelog = Object.fromEntries(sl.sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-500).map((r) => [r.id, r]));
     return o;
@@ -1271,7 +1287,13 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     if (!b && top) { b = el('span', {id: 'maintTag', role: 'status', text: 'MAINTENANCE', style: 'background:#b45309;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;letter-spacing:.04em;white-space:nowrap;flex:0 0 auto'}); const g = top.querySelector('.grow'); top.insertBefore(b, g ? g.nextSibling : null); }
     const m = maintRec() || {}; if (b) b.title = `Maintenance mode: sync paused and Bryx watch off${m.by ? ' (set by ' + m.by + ')' : ''}`;
   }
-  setInterval(() => { try { maintBanner(); } catch (e) { /* not ready yet */ } }, 5000);
+  setInterval(() => { try { maintBanner(); syncLagTag(); } catch (e) { /* not ready yet */ } }, 5000);
+  function syncLagTag() {   // 2.38.0: a red tag when this device has not synced for 2 minutes while online
+    const top = document.querySelector('header.top'); if (!top) return; let b = document.getElementById('lagTag');
+    const late = navigator.onLine && cfg.connected && (!cfg.last_sync || Date.now() - Date.parse(cfg.last_sync) > 120000);
+    if (!late) { if (b) b.remove(); return; }
+    if (!b) { b = el('button', {type: 'button', id: 'lagTag', text: 'NOT SYNCED', title: 'Tap to sync now', style: 'background:#b91c1c;color:#fff;border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;letter-spacing:.04em;white-space:nowrap;flex:0 0 auto;cursor:pointer', onclick: () => { syncNow(true); toast('Syncing…'); }}); const g = top.querySelector('.grow'); top.insertBefore(b, g ? g.nextSibling : null); }
+  }
   async function syncShared() {
     let f = null, got = 0;
     if (cfg.sharedId) { try { f = await (await gd(`${API}/files/${cfg.sharedId}?fields=id,modifiedTime,trashed`)).json(); if (f.trashed) { f = null; cfg.sharedId = ''; } } catch (e) { if (e.code === 404) { cfg.sharedId = ''; f = null; } else throw e; } }
@@ -1286,6 +1308,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     // 2.37.0: the PC helper also uploads the pop-ups straight to Drive as bryx-live.json (no wait for Drive for desktop)
     try { const lf = (await find(`name='bryx-live.json' and mimeType='application/json'`))[0]; if (lf && lf.modifiedTime !== cfg.bryxlive_mod) { const bj = await getJSON(lf.id); got += mergeShared({bryx_notifications: (bj.items || []).filter((it) => it && it.id).map((it) => Object.assign({_mod: it.at || ''}, it))}); cfg.bryxlive_mod = lf.modifiedTime; await bryxAuto(); } } catch (e) { if (e.code === 'auth') throw e; }
     clearDueReminders();   // reminders clear themselves at the first sync after they end, the same day (2.19.0)
+    { const need = (store.get('shared_extra', {}) || {}).app_min; if (need && verCmp(need, APPV) > 0) { saveCfg(); sharedReady = true; updGate(need); return got; } }   // 2.38.0: an older app reads but never saves
     if (maintOn() && !cfg.maint_push) { saveCfg(); sharedReady = true; maintBanner(); return got; }   // 2.36.0: maintenance - read only, nothing is saved to the shared file
     let mine = sharedPayload();
     if (sigOf(mine) !== cfg.shared_sig) {
@@ -1332,6 +1355,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     for (const r of Object.values(S.reports)) {
       if (r.test) { if (now - Date.parse(r._mod || r.date || 0) > lim) { delete S.reports[r.id]; n++; } continue; }
       if (r.stage !== 'Completed') continue;
+      if (S.deleted && S.deleted[r.id]) continue;   // 2.38.0: never re-stamp a deleted call (that made it outrank its delete)
       if (!r.completed_at) r.completed_at = nowISO();
       try { localStorage.removeItem('st93t.as.' + r.cad); } catch (e) { /* blocked */ } if (vault.sheets && vault.sheets[r.cad]) { delete vault.sheets[r.cad]; saveVault(); }
       if (r.locked && !String(r.notes || '').trim() && !String(r.narrative || '').trim()) continue;
@@ -1344,7 +1368,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 
   // ----- one sync pass: PC snapshot in, Claude's replies in, this tablet's file out -----
   let syncing = false, pushTimer = null;
-  function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(() => syncNow(false), 15000); }
+  function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(() => { if (syncing) schedulePush(); else syncNow(false); }, 2000); }   // 2.38.0: every save syncs within seconds (was 15 s)
   async function syncNow(manual) {
     if (syncing) return;
     if (hasVault() && !vaultReady) { setNet('bad', 'Sign in to sync'); return; }   // never sync until the locked notes are open, so nothing is dropped
@@ -3926,8 +3950,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     } catch (e) { /* the regular sync reports problems */ } finally { fastBusy = false; }
   }
   setInterval(fastWatch, 2500);
-  let lastTry = 0; const tick = () => { const gap = document.visibilityState === 'visible' ? 2 * 60000 : 5 * 60000; if (Date.now() - lastTry >= gap) { lastTry = Date.now(); syncNow(false); } };
-  setInterval(tick, 30000);
+  let lastTry = 0; const tick = () => { const gap = document.visibilityState === 'visible' ? 30000 : 2 * 60000; if (Date.now() - lastTry >= gap) { lastTry = Date.now(); syncNow(false); } };
+  setInterval(tick, 10000);   // 2.38.0: every 30 s on screen (was 2 min)
   window.addEventListener('online', () => syncNow(false));
   window.addEventListener('offline', () => setNet(outbox.length ? 'warn' : 'bad', 'Offline - changes are saved on this tablet'));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(false); });

@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.38.0 - Mandatory sync (2026-12-13)
+
+- Mandatory sync: app_min version gate (updGate), 30 s sync, 2 s push after save, NOT SYNCED tag; tombstones win over Claude replies and cleanup stamps.
+
 ## 2.37.1 - Instant push connected (2026-12-13)
 
 - Set pushUrl in config.js to the deployed st93-push service.
