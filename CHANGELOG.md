@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.36.4 - Google sign-in waits until you are signed in (2026-12-13)
+
+- The pointerdown handler that renews the Google token (`signIn(true)`) now returns while `body.locked` is set (sign-in, PIN unlock, lock screen). The Google window was opening on the first PIN digit and taking the keyboard. CSP hash updated.
+
 ## 2.36.3 - Updates install again (2026-12-13)
 
 - 2.36.2 was published with an empty `sw.js` (truncated by the release script), so no update could install. `sw.js` is restored; its install step now fetches each shell file with a per-version `?v=<V>` query (fresh past the GitHub Pages CDN cache) and stores it under its plain URL.

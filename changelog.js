@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.36.4', date: '2026-12-13', title: 'Google sign-in waits until you are signed in', items: [
+    'The Google sign-in window no longer opens while you type your username, password or PIN. It renews on your first touch after the app opens.']},
   {v: '2.36.3', date: '2026-12-13', title: 'Updates install again', items: [
     "2.36.2 shipped with an empty update file, so Install update did nothing. It is restored, and installing now always fetches the new version's own files."]},
   {v: '2.36.2', date: '2026-12-13', title: 'Maintenance tag in the header', items: [
