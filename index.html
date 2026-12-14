@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-gF/opCHcxFSGc64wBvVbPF038Iuy0CQzpiU/tp2N7Ag=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-DqEkWPRSL8wLtqW2Gp+o3XjrNcVFvigfRvUyg+1sXBI=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.40.2';
+  const APPV = '2.40.3';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1535,7 +1535,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       el('div', {class: 'ra-t'}, el('b', {text: `${r.test ? 'TEST · ' : ''}New call ${r.num || r.cad || ''}`}), lvl ? el('span', {class: 'ra-lvl', text: lvl}) : null,
         el('span', {class: 'ra-sub', text: [r.type, r.area, r.zone && r.zone !== '—' ? r.zone : ''].filter(Boolean).join(' · ') + (onOther ? ` - you are still on call ${S.reports[act].num}` : '')})),
       el('button', {type: 'button', class: 'ra-go', text: 'Respond', onclick: () => { bar.remove(); openResponse(id); }}),
-      el('button', {type: 'button', class: 'ra-x', text: 'Not mine', onclick: () => { bar.remove(); store.set('respOffer', ''); if (view === 'calls') renderCalls(); }}));
+      el('button', {type: 'button', class: 'ra-x', text: 'Clear', title: 'Hide this new-call alert (not responding). The call is not changed.', onclick: () => { bar.remove(); store.set('respOffer', ''); if (view === 'calls') renderCalls(); }}));
     document.body.append(bar); if (view === 'calls') renderCalls();
     setTimeout(() => { const b = bar.querySelector('.ra-go'); if (b && bar.isConnected) b.focus(); }, 50);
   }
@@ -3074,7 +3074,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
   function endResponse(id) {
     const act = store.get('resp', ''); if (id && act && String(act) !== String(id)) return;
     store.set('resp', '');
-    if (store.get('respOffer', '') === (act ? act : String(id || ''))) store.set('respOffer', '');
+    { const o = String(store.get('respOffer', '') || ''); if (o && (o === String(act || '') || o === String(id || ''))) store.set('respOffer', ''); }   // 2.40.3: the New call bar goes with the response
     keepAwake(false); updateBackdrop();
     $('#respAlert') && $('#respAlert').remove();
     if (view === 'calls') renderCalls();
@@ -3085,11 +3085,12 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     const actR = actId ? S.reports[actId] : null;
     const on = !!actR && !actR.cleared_at && !actR.cancelled_at;   // 2.35.0: a cleared call is no longer a live response
     if (actId && !on) { store.set('resp', ''); keepAwake(false); }
+    if (!on && off) { const o = S.reports[off]; if (!o || o.cleared_at || o.cancelled_at || o.stage === 'Completed' || (o.resp && o.resp.cleared)) { store.set('respOffer', ''); return null; } }   // 2.40.3: never offer a call that is already cleared
     const r = on ? actR : S.reports[off]; if (!r) return null;
     return el('div', {class: 'respbar', role: 'status'}, el('b', {text: on ? `On call ${r.num}` : `New call ${r.num}`}), el('span', {text: [r.type, r.area].filter(Boolean).join(' · ')}), el('span', {class: 'grow'}),
       el('button', {type: 'button', class: 'go', text: on ? 'Open response' : 'Respond', onclick: () => openResponse(r.id)}),
       on ? el('button', {type: 'button', class: 'x', text: 'Clear response', title: 'Stop showing this call as your response. The call is not changed.', onclick: () => endResponse(r.id)})
-        : el('button', {type: 'button', class: 'x', text: 'Not mine', onclick: () => { store.set('respOffer', ''); renderCalls(); }}));
+        : el('button', {type: 'button', class: 'x', text: 'Clear', title: 'Hide this new-call bar (not responding). The call is not changed.', onclick: () => { store.set('respOffer', ''); $('#respAlert') && $('#respAlert').remove(); renderCalls(); }}));
   }
   // 2.23.0: Respond opens the call in the Drafting desk. Its Response card stamps En route / On scene and clears the call
   // (Patient contact was dropped). The old full-screen response overlay is retired.

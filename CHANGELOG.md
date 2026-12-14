@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.40.3 - New call bar clears (2026-12-13)
+
+- Respond bar: offer dropped for cleared/cancelled/Completed calls; endResponse clears the offer for the call; Not mine renamed Clear.
+
 ## 2.40.2 - Stray green dot (2026-12-13)
 
 - Drafting desk: save status hidden when empty (no call open).
