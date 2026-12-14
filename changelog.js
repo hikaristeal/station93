@@ -1,6 +1,8 @@
 // Station 93 change log - newest first. Every release adds an entry at the top; older entries stay as the record.
 // The app shows the top entry once after an update (What's new) and the full list in Settings > App > Version history.
 window.ST93_CHANGES = [
+  {v: '2.40.4', date: '2026-12-13', title: 'No more interruptions while typing', items: [
+    'Background syncs no longer redraw the page while you are typing - the Mileage Add a row form (and any other form) keeps what you entered. The page catches up once you save or leave the form.']},
   {v: '2.40.3', date: '2026-12-13', title: 'New call bar clears', items: [
     'The red New call bar now has a Clear button (it was Not mine) and goes away by itself once the call is cleared or its response is cleared - on every device.']},
   {v: '2.40.2', date: '2026-12-13', title: 'Stray green dot', items: [

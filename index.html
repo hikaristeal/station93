@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-DqEkWPRSL8wLtqW2Gp+o3XjrNcVFvigfRvUyg+1sXBI=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pUwniBMx6WLPW0hmDmeaPjwNk9FusK/gtY2qiuopchE=' 'sha256-aGqjzgDc9n9PHZ5V0g8r9SM8NVtZSJclohEL+xnsEM0=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://*.gstatic.com 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://*.a.run.app https://*.cloudfunctions.net https://*.googleapis.com https://*.gstatic.com https://*.google.com https://accounts.google.com/gsi/ https://api.weather.gov data: blob:; frame-src https://accounts.google.com/gsi/ https://*.google.com; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <!-- 2.21.0 CSP: only what the app uses - Google sign-in (gsi), Drive/Gmail/Calendar (googleapis), Maps (Google lists unsafe-eval and blob: for it), Fonts, api.weather.gov (Stats weather). Inline scripts are allowed by hash: run node build/csp-hash.js after editing one. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#b3261e">
@@ -641,7 +641,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 <script>
 (function () {
   'use strict';
-  const APPV = '2.40.3';
+  const APPV = '2.40.4';
   const safeText = (s) => window.NerisStaff ? window.NerisStaff.redact(s) : String(s == null ? '' : s);
   const safeResult = (res) => res ? Object.assign({}, res, {summary: safeText(res.summary), detail: safeText(res.detail)}) : res;
   const safeApproval = (ap) => ap ? Object.assign({}, ap, {text: safeText(ap.text)}) : ap;
@@ -1428,7 +1428,8 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
       if (manual) toast(got ? `Synced - ${got} update${got > 1 ? 's' : ''} received` : 'Synced - nothing new');
     } catch (e) {
       cfg.last_err = e.message; saveCfg(); logSync({mode: manual ? 'manual' : 'auto', error: e.message}); setNet(e.code === 'auth' ? 'tap' : 'bad', e.code === 'auth' ? 'Tap to sync' : 'Sync problem - see Settings'); if (manual) toast('Sync problem: ' + e.message);
-    } finally { syncing = false; if (window.__st93wiped) return; if (!$('#sheetHost').children.length && !document.querySelector('.sheet') && view !== 'settings') render(); else if (view === 'settings') renderSettings(); }
+    } finally { syncing = false; if (window.__st93wiped) return; if (formBusy()) { bgRenderPending = true; return; }   // 2.40.4: never redraw a page under someone typing
+      if (!$('#sheetHost').children.length && !document.querySelector('.sheet') && view !== 'settings') render(); else if (view === 'settings') renderSettings(); }
   }
   // ----- Bryx dispatch watch: reads Bryx dispatch emails from Gmail while the app is open -----
   // Keeps time, CAD ID, call type, street, units, box and coordinates. The dispatch narrative is never kept.
@@ -1641,7 +1642,7 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
     } catch (e) {
       cfg.bryx_err = /accessNotConfigured|has not been used|is disabled/i.test(e.message) ? 'The Gmail API is turned off in the Google Cloud project - see the link below' : e.code === 403 ? 'Gmail permission missing - tap Turn on again' : e.message; saveCfg();
       if (manual) toast('Bryx watch: ' + cfg.bryx_err);
-    } finally { bryxBusy = false; if (made && !document.querySelector('.sheet') && !$('#respHost') && view === 'calls') render(); else if (view === 'settings') renderSettings(); }
+    } finally { bryxBusy = false; if (made && formBusy()) bgRenderPending = true; else if (made && !document.querySelector('.sheet') && !$('#respHost') && view === 'calls') render(); else if (view === 'settings') renderSettings(); }
   }
   // ----- 2.21.0: downloaded backups are encrypted with a password chosen for that file (PBKDF2-SHA256 + AES-GCM, like the locked notes) -----
   const BITER = 210000;
@@ -2560,6 +2561,17 @@ body.is-admin .rail .tabbtn.adminonly{display:flex}
 
   // ---------- views ----------
   function show(v) { if (view === 'drafting' && v !== 'drafting' && window.ST93Drafting) window.ST93Drafting.leave(); view = v; document.querySelectorAll('.tabbtn').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); $('#deskBtn').classList.toggle('on', v === 'drafting'); ['calls', 'command', 'mileage', 'crew', 'map', 'stats', 'settings', 'drafting', 'exchange'].forEach((x) => { $('#v-' + x).hidden = x !== v; }); store.set('view', v); render(); }
+  // 2.40.4: background syncs (every 30 s since 2.38.0) redrew the page and wiped a half-typed form (the Mileage "Add a row").
+  // While a text field has focus, or something was typed in the last 3 minutes into a field that is still on screen and not
+  // saved, background redraws wait; they catch up once the field is left and the form is saved or dropped.
+  let lastTypeEl = null, lastTypeAt = 0, bgRenderPending = false;
+  document.addEventListener('input', (e) => { const t = e.target; if (t && t.matches && t.matches('input,textarea,select') && !t.closest('header') && t.type !== 'search' && !/^Search/i.test(t.placeholder || '')) { lastTypeEl = t; lastTypeAt = Date.now(); } }, true);
+  function formBusy() {
+    const a = document.activeElement;
+    if (a && a !== document.body && a.matches && a.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,select,[contenteditable="true"]') && !a.closest('header')) return true;
+    return !!(lastTypeEl && lastTypeEl.isConnected && Date.now() - lastTypeAt < 3 * 60000);
+  }
+  setInterval(() => { if (!bgRenderPending || formBusy() || syncing) return; bgRenderPending = false; if (!$('#sheetHost').children.length && !document.querySelector('.sheet') && view !== 'settings') render(); else if (view === 'settings') renderSettings(); }, 2000);
   function render() { applyAdmin(); updateBackdrop(); ({calls: renderCalls, command: renderCommand, mileage: renderMileage, crew: renderCrew, map: renderMap, stats: renderStats, settings: renderSettings, drafting: renderDrafting, exchange: renderExchange}[view] || renderCalls)(); renderSvc(); cmdCount(); }
   document.querySelectorAll('.tabbtn').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
   $('#deskBtn').addEventListener('click', () => show('drafting'));

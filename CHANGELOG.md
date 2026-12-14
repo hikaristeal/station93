@@ -2,6 +2,10 @@
 
 Newest first. Kept in sync with changelog.js (the app shows the same list in Settings > Updates > Change log).
 
+## 2.40.4 - No more interruptions while typing (2026-12-13)
+
+- formBusy(): background sync / Bryx redraws wait while a field has focus or was typed in within 3 minutes (search boxes excepted).
+
 ## 2.40.3 - New call bar clears (2026-12-13)
 
 - Respond bar: offer dropped for cleared/cancelled/Completed calls; endResponse clears the offer for the call; Not mine renamed Clear.
